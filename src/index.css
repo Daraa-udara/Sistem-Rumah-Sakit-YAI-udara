@@ -1,0 +1,206 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+:root {
+  --bg-obsidian: #060a12;
+  --bg-panel: rgba(15, 23, 42, 0.62);
+  --bg-panel-elevated: rgba(15, 23, 42, 0.82);
+  --border-clinical: rgba(30, 41, 59, 0.85);
+
+  /* Neon Medical Status Palette */
+  --neon-emerald: #10b981;
+  --neon-cyan: #06b6d4;
+  --neon-amber: #f59e0b;
+  --neon-rose: #f43f5e;
+
+  /* Glow Shadows */
+  --glow-emerald: 0 0 24px rgba(16, 185, 129, 0.35), 0 0 6px rgba(16, 185, 129, 0.25);
+  --glow-cyan: 0 0 24px rgba(6, 182, 212, 0.35), 0 0 6px rgba(6, 182, 212, 0.25);
+  --glow-amber: 0 0 26px rgba(245, 158, 11, 0.38), 0 0 8px rgba(245, 158, 11, 0.25);
+  --glow-rose: 0 0 32px rgba(244, 63, 94, 0.5), 0 0 10px rgba(244, 63, 94, 0.35);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-obsidian);
+  color: #f1f5f9;
+  font-family: var(--font-sans);
+  scroll-behavior: smooth;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+}
+
+/* Subtle Clinical Telemetry Grid Background */
+.bg-medical-grid {
+  background-color: var(--bg-obsidian);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.11), transparent 55%),
+    radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.07), transparent 45%),
+    linear-gradient(to right, rgba(30, 41, 59, 0.32) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.32) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+}
+
+.bg-medical-subgrid {
+  background-image:
+    linear-gradient(to right, rgba(51, 65, 85, 0.16) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(51, 65, 85, 0.16) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Glassmorphic Command-Center Surfaces */
+.glass-panel {
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  background-color: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(30, 41, 59, 0.8);
+}
+
+.glass-panel-interactive {
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  background-color: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(30, 41, 59, 0.8);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+}
+
+.glass-panel-interactive:hover {
+  background-color: rgba(15, 23, 42, 0.78);
+  border-color: rgba(6, 182, 212, 0.45);
+}
+
+/* Neon Medical Status Glows */
+.glow-emerald {
+  box-shadow: var(--glow-emerald);
+  border-color: rgba(16, 185, 129, 0.65);
+}
+
+.glow-cyan {
+  box-shadow: var(--glow-cyan);
+  border-color: rgba(6, 182, 212, 0.65);
+}
+
+.glow-amber {
+  box-shadow: var(--glow-amber);
+  border-color: rgba(245, 158, 11, 0.7);
+}
+
+.glow-rose {
+  box-shadow: var(--glow-rose);
+  border-color: rgba(244, 63, 94, 0.8);
+}
+
+.text-glow-emerald {
+  text-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+}
+
+.text-glow-cyan {
+  text-shadow: 0 0 14px rgba(6, 182, 212, 0.55);
+}
+
+.text-glow-amber {
+  text-shadow: 0 0 14px rgba(245, 158, 11, 0.55);
+}
+
+.text-glow-rose {
+  text-shadow: 0 0 16px rgba(244, 63, 94, 0.7);
+}
+
+/* Code-Blue Critical Pulse Keyframes */
+@keyframes codeBluePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 18px rgba(244, 63, 94, 0.4), inset 0 0 12px rgba(244, 63, 94, 0.15);
+    border-color: rgba(244, 63, 94, 0.85);
+  }
+  50% {
+    box-shadow: 0 0 38px rgba(244, 63, 94, 0.85), inset 0 0 22px rgba(244, 63, 94, 0.3);
+    border-color: rgba(251, 113, 133, 1);
+  }
+}
+
+.animate-code-blue {
+  animation: codeBluePulse 1.5s infinite ease-in-out;
+}
+
+@keyframes scanlineSweep {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(400%);
+  }
+}
+
+.hud-scanline {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(6, 182, 212, 0.14) 50%,
+    rgba(6, 182, 212, 0.35) 95%,
+    transparent
+  );
+  animation: scanlineSweep 4.5s linear infinite;
+}
+
+/* Custom Range Slider for Interactive HUD Sandbox */
+input[type='range'].hud-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(30, 41, 59, 0.9);
+  height: 6px;
+  border-radius: 999px;
+  outline: none;
+}
+
+input[type='range'].hud-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #06b6d4;
+  border: 2px solid #cffafe;
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.8);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+input[type='range'].hud-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  background: #22d3ee;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #060a12;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}

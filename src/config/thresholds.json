@@ -1,0 +1,7 @@
+{
+  "earThreshold": 0.18,
+  "headTiltCriticalDeg": 30,
+  "grimaceThreshold": 0.65,
+  "realModeSleepTimerSec": 300,
+  "judgeModeSleepTimerSec": 5
+}
