@@ -56,6 +56,124 @@ body {
   background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
 }
 
+/* Animated Panning Telemetry Grid for Landing Page */
+@keyframes medicalGridPan {
+  0% {
+    background-position: 0px 0px, 0px 0px, 0px 0px, 0px 0px;
+  }
+  100% {
+    background-position: 0px 0px, 0px 0px, 40px 40px, 40px 40px;
+  }
+}
+
+.bg-medical-grid-animated {
+  background-color: var(--bg-obsidian);
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.14), transparent 60%),
+    radial-gradient(circle at 85% 25%, rgba(16, 185, 129, 0.09), transparent 50%),
+    linear-gradient(to right, rgba(30, 41, 59, 0.34) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 41, 59, 0.34) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+  animation: medicalGridPan 18s linear infinite;
+}
+
+/* Floating Bioluminescent Aurora Orbs */
+.blurred-aurora-orb {
+  position: absolute;
+  will-change: transform;
+}
+
+@keyframes auroraFloat1 {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(90px, 60px, 0) scale(1.12);
+  }
+  66% {
+    transform: translate3d(-40px, 110px, 0) scale(0.94);
+  }
+}
+
+@keyframes auroraFloat2 {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  40% {
+    transform: translate3d(-110px, 75px, 0) scale(1.15);
+  }
+  75% {
+    transform: translate3d(-50px, -65px, 0) scale(0.92);
+  }
+}
+
+@keyframes auroraFloat3 {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(85px, -80px, 0) scale(1.18);
+  }
+}
+
+.animate-aurora-float-1 {
+  animation: auroraFloat1 22s ease-in-out infinite;
+}
+
+.animate-aurora-float-2 {
+  animation: auroraFloat2 26s ease-in-out infinite;
+}
+
+.animate-aurora-float-3 {
+  animation: auroraFloat3 20s ease-in-out infinite;
+}
+
+/* Optical Telemetry Grid Laser Sweeps */
+@keyframes telemetryBeamY {
+  0% {
+    top: -5%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    top: 105%;
+    opacity: 0;
+  }
+}
+
+@keyframes telemetryBeamX {
+  0% {
+    left: -5%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    left: 105%;
+    opacity: 0;
+  }
+}
+
+.animate-telemetry-beam-y {
+  animation: telemetryBeamY 11s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-telemetry-beam-x {
+  animation: telemetryBeamX 15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 .bg-medical-subgrid {
   background-image:
     linear-gradient(to right, rgba(51, 65, 85, 0.16) 1px, transparent 1px),

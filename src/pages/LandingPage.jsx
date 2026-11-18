@@ -31,6 +31,7 @@ import thresholds from '../config/thresholds.json';
 import useWaitingRoomStore from '../store/useWaitingRoomStore';
 import MagneticButton from '../components/ui/MagneticButton';
 import TiltBentoCard from '../components/ui/TiltBentoCard';
+import AnimatedMedicalBackground from '../components/ui/AnimatedMedicalBackground';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -471,7 +472,12 @@ export function LandingPage() {
   );
 
   return (
-    <div ref={pageRef} className="min-h-screen bg-medical-grid text-slate-100">
+    <div ref={pageRef} className="relative min-h-screen bg-[#060A12] text-slate-100 overflow-x-hidden">
+      {/* =====================================================================
+          0. ANIMATED INTERACTIVE BIOMETRIC & TELEMETRY BACKGROUND
+         ===================================================================== */}
+      <AnimatedMedicalBackground alertLevel={sandboxTriage.alertLevel} />
+
       {/* =====================================================================
           A. STICKY GLASSMORPHIC NAVBAR
          ===================================================================== */}
@@ -550,7 +556,7 @@ export function LandingPage() {
          ===================================================================== */}
       <section
         id="interactive-hud"
-        className="mx-auto max-w-7xl px-6 pt-12 pb-20 lg:pt-16"
+        className="relative z-10 mx-auto max-w-7xl px-6 pt-12 pb-20 lg:pt-16"
       >
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
           {/* Left Column: Headline + Dual Action Buttons */}
@@ -843,7 +849,7 @@ export function LandingPage() {
          ===================================================================== */}
       <section
         id="scrollytelling-workflow"
-        className="mx-auto max-w-7xl px-6 py-20 border-t border-slate-800/70"
+        className="relative z-10 mx-auto max-w-7xl px-6 py-20 border-t border-slate-800/70"
       >
         <div className="mx-auto max-w-3xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-950/30 px-3.5 py-1 font-mono-tech text-xs text-cyan-300">
@@ -974,7 +980,7 @@ export function LandingPage() {
          ===================================================================== */}
       <section
         id="bento-architecture"
-        className="mx-auto max-w-7xl px-6 pb-24 pt-6"
+        className="relative z-10 mx-auto max-w-7xl px-6 pb-24 pt-6"
       >
         <div id="math-logic" className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
