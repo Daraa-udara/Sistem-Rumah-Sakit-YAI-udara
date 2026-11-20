@@ -216,8 +216,8 @@ export function AnimatedMedicalBackground({ alertLevel = 'GREEN' }) {
         ctx.restore();
       };
 
-      drawEcgLine(height * 0.28, 0.85, 0.18, 0);
-      drawEcgLine(height * 0.76, 0.65, 0.13, 420);
+      drawEcgLine(height * 0.28, 0.8, 0.13, 0);
+      drawEcgLine(height * 0.78, 0.6, 0.1, 420);
 
       // 4. Update & Draw Biometric Landmark Constellation Nodes
       for (let i = 0; i < nodes.length; i++) {
@@ -280,17 +280,13 @@ export function AnimatedMedicalBackground({ alertLevel = 'GREEN' }) {
         ctx.arc(n.x, n.y, n.radius * (0.85 + 0.25 * pulse), 0, Math.PI * 2);
         ctx.fill();
 
-        // Outer ring + micro-telemetry tag on selected anchor nodes
+        // Outer ring on selected anchor nodes (keep clean without noisy text overlap)
         if (n.tag) {
-          ctx.strokeStyle = `rgba(${rgb}, 0.22)`;
+          ctx.strokeStyle = `rgba(${rgb}, 0.2)`;
           ctx.lineWidth = 0.8;
           ctx.beginPath();
           ctx.arc(n.x, n.y, n.radius + 4.5, 0, Math.PI * 2);
           ctx.stroke();
-
-          ctx.font = '500 9px "JetBrains Mono", monospace';
-          ctx.fillStyle = `rgba(${rgb}, 0.28)`;
-          ctx.fillText(n.tag, n.x + 8, n.y + 3);
         }
       }
 

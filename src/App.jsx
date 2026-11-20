@@ -59,7 +59,7 @@ function CommandShellWorkspace() {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-display text-lg font-bold text-white">
-                  AegisMed{' '}
+                  Waiting Guard{' '}
                   <span className="text-cyan-400">
                     {currentView === 'FRONTDESK'
                       ? 'Frontdesk Command Center'
