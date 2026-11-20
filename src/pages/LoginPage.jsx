@@ -73,14 +73,14 @@ export function LoginPage() {
       });
     } catch (err) {
       if (err?.code === 'auth/popup-closed-by-user') {
-        setAuthError('Popup login Google ditutup sebelum autentikasi selesai.');
+        setAuthError('Google sign-in popup was closed before authentication completed.');
       } else if (err?.code === 'auth/unauthorized-domain') {
         setAuthError(
-          'Domain ini belum diizinkan di Firebase Console (Authentication -> Settings -> Authorized domains).'
+          'This domain is not authorized in Firebase Console (Authentication -> Settings -> Authorized domains).'
         );
       } else {
         setAuthError(
-          err?.message || 'Gagal login dengan Google. Pastikan konfigurasi .env Firebase sudah benar.'
+          err?.message || 'Google sign-in failed. Please verify your Firebase .env configuration.'
         );
       }
     } finally {
@@ -140,7 +140,7 @@ export function LoginPage() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-950/40 px-3.5 py-1 font-mono-tech text-xs text-cyan-300">
               <HeartPulse className="h-3.5 w-3.5 text-cyan-400" />
-              <span>WAITING GUARD • PORTAL SISTEM</span>
+              <span>WAITING GUARD • SYSTEM PORTAL</span>
             </div>
             <h1 className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">
               Select Device Operating Role

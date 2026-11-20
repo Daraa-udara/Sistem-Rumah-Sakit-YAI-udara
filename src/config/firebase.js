@@ -65,14 +65,14 @@ if (isFirebaseConfigured) {
         .catch(() => {});
     }
   } catch (err) {
-    console.error('[AegisMed Firebase Init Error]:', err);
+    console.error('[WaitingGuard Firebase Init Error]:', err);
   }
 }
 
 export async function signInWithGoogle() {
   if (!isFirebaseConfigured || !auth || !googleProvider) {
     throw new Error(
-      'Konfigurasi Firebase belum aktif. Periksa kembali kredensial di file .env.'
+      'Firebase configuration is not active. Please check your credentials in the .env file.'
     );
   }
 
@@ -92,7 +92,7 @@ export async function logoutFirebase() {
     try {
       await signOut(auth);
     } catch (err) {
-      console.warn('[AegisMed Firebase SignOut Warning]:', err);
+      console.warn('[WaitingGuard Firebase SignOut Warning]:', err);
     }
   }
 }
