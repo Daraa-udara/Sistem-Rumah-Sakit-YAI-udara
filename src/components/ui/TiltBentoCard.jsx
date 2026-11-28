@@ -4,6 +4,7 @@ const SPOTLIGHT_PALETTE = {
   cyan: 'rgba(6, 182, 212, 0.16)',
   emerald: 'rgba(16, 185, 129, 0.16)',
   amber: 'rgba(245, 158, 11, 0.18)',
+  orange: 'rgba(249, 115, 22, 0.2)',
   rose: 'rgba(244, 63, 94, 0.22)',
 };
 
@@ -11,6 +12,7 @@ const BORDER_HOVER_PALETTE = {
   cyan: 'hover:border-cyan-500/50',
   emerald: 'hover:border-emerald-500/50',
   amber: 'hover:border-amber-500/50',
+  orange: 'hover:border-orange-500/60',
   rose: 'hover:border-rose-500/60',
 };
 

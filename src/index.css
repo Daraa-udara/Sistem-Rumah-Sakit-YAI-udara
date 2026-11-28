@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --bg-obsidian: #060a12;
   --bg-panel: rgba(15, 23, 42, 0.62);
@@ -11,12 +13,14 @@
   --neon-emerald: #10b981;
   --neon-cyan: #06b6d4;
   --neon-amber: #f59e0b;
+  --neon-orange: #f97316;
   --neon-rose: #f43f5e;
 
   /* Glow Shadows */
   --glow-emerald: 0 0 24px rgba(16, 185, 129, 0.35), 0 0 6px rgba(16, 185, 129, 0.25);
   --glow-cyan: 0 0 24px rgba(6, 182, 212, 0.35), 0 0 6px rgba(6, 182, 212, 0.25);
   --glow-amber: 0 0 26px rgba(245, 158, 11, 0.38), 0 0 8px rgba(245, 158, 11, 0.25);
+  --glow-orange: 0 0 28px rgba(249, 115, 22, 0.45), 0 0 9px rgba(249, 115, 22, 0.3);
   --glow-rose: 0 0 32px rgba(244, 63, 94, 0.5), 0 0 10px rgba(244, 63, 94, 0.35);
 
   /* Typography */
@@ -31,10 +35,17 @@
 
 html,
 body {
-  background-color: var(--bg-obsidian);
-  color: #f1f5f9;
+  background-color: #eef9fb;
+  color: #0f172a;
   font-family: var(--font-sans);
   scroll-behavior: smooth;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+html.dark,
+html.dark body {
+  background-color: var(--bg-obsidian);
+  color: #f1f5f9;
 }
 
 .font-display {
@@ -73,6 +84,17 @@ body {
     radial-gradient(circle at 85% 25%, rgba(16, 185, 129, 0.09), transparent 50%),
     linear-gradient(to right, rgba(30, 41, 59, 0.34) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(30, 41, 59, 0.34) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+  animation: medicalGridPan 18s linear infinite;
+}
+
+.bg-medical-grid-animated-light {
+  background-color: #ebf8fa;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(113, 201, 206, 0.28), transparent 60%),
+    radial-gradient(circle at 85% 25%, rgba(56, 189, 248, 0.18), transparent 50%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
   animation: medicalGridPan 18s linear infinite;
 }
@@ -218,6 +240,11 @@ body {
   border-color: rgba(245, 158, 11, 0.7);
 }
 
+.glow-orange {
+  box-shadow: var(--glow-orange);
+  border-color: rgba(249, 115, 22, 0.75);
+}
+
 .glow-rose {
   box-shadow: var(--glow-rose);
   border-color: rgba(244, 63, 94, 0.8);
@@ -235,8 +262,29 @@ body {
   text-shadow: 0 0 14px rgba(245, 158, 11, 0.55);
 }
 
+.text-glow-orange {
+  text-shadow: 0 0 15px rgba(249, 115, 22, 0.65);
+}
+
 .text-glow-rose {
   text-shadow: 0 0 16px rgba(244, 63, 94, 0.7);
+}
+
+/* Orange Pain Distress Pulse Keyframes */
+@keyframes painDistressPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 16px rgba(249, 115, 22, 0.35), inset 0 0 10px rgba(249, 115, 22, 0.12);
+    border-color: rgba(249, 115, 22, 0.8);
+  }
+  50% {
+    box-shadow: 0 0 32px rgba(249, 115, 22, 0.72), inset 0 0 18px rgba(249, 115, 22, 0.25);
+    border-color: rgba(251, 146, 60, 1);
+  }
+}
+
+.animate-pain-distress {
+  animation: painDistressPulse 1.8s infinite ease-in-out;
 }
 
 /* Code-Blue Critical Pulse Keyframes */
@@ -321,4 +369,74 @@ input[type='range'].hud-slider::-webkit-slider-thumb:hover {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #334155;
+}
+
+/* Hospital A4 Standard Clinical SBAR Report Print Stylesheet */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+  }
+
+  #root,
+  .no-print {
+    display: none !important;
+  }
+
+  #sbar-print-portal {
+    position: static !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    backdrop-filter: none !important;
+    overflow: visible !important;
+  }
+
+  #sbar-printable-sheet {
+    max-width: 100% !important;
+    width: 100% !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    padding: 20px !important;
+  }
+
+  .sbar-print-title,
+  .sbar-print-strong {
+    color: #0f172a !important;
+  }
+
+  .sbar-print-meta,
+  .sbar-print-body {
+    color: #1e293b !important;
+  }
+
+  .sbar-print-box {
+    background: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    break-inside: avoid;
+  }
+
+  .sbar-print-letter,
+  .sbar-print-badge {
+    background: #0f172a !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .sbar-print-pill {
+    border: 1px solid #64748b !important;
+    color: #0f172a !important;
+    background: #f1f5f9 !important;
+  }
 }
