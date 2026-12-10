@@ -1,0 +1,156 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { Check, Copy, FileText, Loader2, Sparkles, X } from "lucide-react";
+import type { SbarReport, SeatState } from "@/lib/types";
+
+export default function SbarReportModal({
+  seat,
+  onClose,
+}: {
+  seat: SeatState;
+  onClose: () => void;
+}) {
+  const [report, setReport] = useState<SbarReport | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    fetch("/api/triage-agent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        mode: "sbar",
+        incident: {
+          seatId: seat.id,
+          zoneLabel: seat.zoneLabel,
+          patientCode: seat.patientCode,
+          status: seat.status,
+          metrics: seat.metrics,
+        },
+      }),
+    })
+      .then((r) => r.json())
+      .then((data: { report?: SbarReport }) => {
+        if (alive && data.report) setReport(data.report);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      alive = false;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [seat, onClose]);
+
+  const copySbar = async () => {
+    if (!report) return;
+    const text = `[AEGISMED SBAR CLINICAL HANDOFF]\nPriority: ${report.priorityCode}\nSeat: ${seat.label} (${seat.patientCode})\n\nS - SITUATION:\n${report.situation}\n\nB - BACKGROUND:\n${report.background}\n\nA - ASSESSMENT:\n${report.assessment}\n\nR - RECOMMENDATION:\n${report.recommendation}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 grid place-items-center bg-[#02050B]/82 p-4 backdrop-blur-md"
+      onClick={onClose}
+    >
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="SBAR Clinical Handoff Report"
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 8 }}
+        className="panel neon-sweep-border max-h-[88dvh] w-full max-w-xl overflow-y-auto p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-cyan-400/20 pb-4">
+          <div className="flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-[#B537F2]/60 bg-[#B537F2]/18 text-[#E4B8FF]">
+              <FileText className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="font-display text-lg font-bold text-white">
+                SBAR Clinical Handoff · {seat.label}
+              </h2>
+              <p className="font-mono text-[11px] text-cyan-300/80">
+                Patient {seat.patientCode} · {seat.zoneLabel}
+              </p>
+            </div>
+          </div>
+          <button onClick={onClose} className="btn-ghost !h-8 !w-8 !p-0" aria-label="Close">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="grid place-items-center gap-2 py-12 text-xs text-cyan-200">
+            <Loader2 className="h-6 w-6 animate-spin text-[#00F0FF]" />
+            Synthesizing Gemini 2.5 Flash SBAR Handoff from Edge Biometrics…
+          </div>
+        ) : report ? (
+          <div className="mt-4 space-y-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FF0055]/50 bg-[#FF0055]/14 px-3 py-2">
+              <span className="font-mono font-extrabold text-[#FF85AE]">
+                {report.priorityCode}
+              </span>
+              <span className="chip border border-[#B537F2]/50 bg-[#B537F2]/20 text-[#E4B8FF]">
+                <Sparkles className="h-3 w-3" />
+                {report.poweredBy}
+              </span>
+            </div>
+
+            {[
+              { k: "S · SITUATION", v: report.situation, accent: "text-[#00F0FF]" },
+              { k: "B · BACKGROUND", v: report.background, accent: "text-[#D48BFF]" },
+              { k: "A · BIOMETRIC ASSESSMENT", v: report.assessment, accent: "text-[#FFB800]" },
+              { k: "R · CLINICAL RECOMMENDATION", v: report.recommendation, accent: "text-[#00FF9D]" },
+            ].map((sec) => (
+              <div
+                key={sec.k}
+                className="rounded-xl border border-cyan-400/20 bg-[#040A17] p-3"
+              >
+                <div className={`font-mono text-[10px] font-bold uppercase tracking-wider ${sec.accent}`}>
+                  {sec.k}
+                </div>
+                <p className="mt-1 leading-relaxed text-slate-200">{sec.v}</p>
+              </div>
+            ))}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button onClick={() => void copySbar()} className="btn-ghost">
+                {copied ? <Check className="h-3.5 w-3.5 text-[#00FF9D]" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? "Copied SBAR" : "Copy Handoff Text"}
+              </button>
+              <button onClick={onClose} className="btn-primary">
+                Done
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="py-8 text-center text-xs text-slate-400">
+            Could not generate SBAR report right now.
+          </div>
+        )}
+      </motion.div>
+    </motion.div>
+  );
+}

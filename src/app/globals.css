@@ -1,0 +1,267 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: var(--font-display), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* High-Intensity Futuristic Neon MedTech Spectrum */
+  --color-obsidian: #03060D;
+  --color-abyss: #060B18;
+  --color-panel: #070D1C;
+  --color-neon-cyan: #00F0FF;
+  --color-neon-emerald: #00FF9D;
+  --color-neon-amber: #FFB800;
+  --color-neon-orange: #FF5E00;
+  --color-neon-crimson: #FF0055;
+  --color-neon-violet: #B537F2;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  background-color: #03060D;
+  color: #E2F1FF;
+  overflow-x: clip;
+}
+
+body {
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-image:
+    radial-gradient(circle at 12% -10%, rgba(0, 240, 255, 0.12), transparent 36%),
+    radial-gradient(circle at 88% 4%, rgba(181, 55, 242, 0.1), transparent 34%),
+    radial-gradient(circle at 50% 100%, rgba(0, 255, 157, 0.06), transparent 44%);
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* ---------- Animated Neon Cyber Grid Backdrop ---------- */
+.neon-cyber-grid {
+  background-image:
+    linear-gradient(to right, rgba(0, 240, 255, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 240, 255, 0.065) 1px, transparent 1px);
+  background-size: 40px 40px;
+  animation: grid-drift 28s linear infinite;
+}
+
+@keyframes grid-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 40px 40px;
+  }
+}
+
+/* ---------- Luminous Neon Scrollbars ---------- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(6, 11, 24, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(0, 240, 255, 0.55), rgba(181, 55, 242, 0.45));
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(0, 240, 255, 0.9), rgba(181, 55, 242, 0.8));
+}
+
+/* ---------- High-Neon Glassmorphic Panels ---------- */
+@utility panel {
+  @apply relative rounded-2xl border border-cyan-400/25 bg-[#070D1C]/82 backdrop-blur-2xl;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.55),
+    0 0 22px rgba(0, 240, 255, 0.09),
+    inset 0 1px 0 rgba(0, 240, 255, 0.16);
+}
+
+@utility panel-subtle {
+  @apply relative rounded-xl border border-cyan-400/15 bg-[#060B18]/85 backdrop-blur-xl;
+  box-shadow: inset 0 0 16px rgba(0, 240, 255, 0.04);
+}
+
+@utility panel-title {
+  @apply text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-300/85;
+}
+
+/* ---------- Luminous Neon KPI Text Glows ---------- */
+.glow-cyan {
+  text-shadow: 0 0 12px rgba(0, 240, 255, 0.6), 0 0 26px rgba(0, 240, 255, 0.22);
+}
+.glow-emerald {
+  text-shadow: 0 0 12px rgba(0, 255, 157, 0.55), 0 0 24px rgba(0, 255, 157, 0.2);
+}
+.glow-amber {
+  text-shadow: 0 0 12px rgba(255, 184, 0, 0.6), 0 0 24px rgba(255, 184, 0, 0.22);
+}
+.glow-orange {
+  text-shadow: 0 0 12px rgba(255, 94, 0, 0.65), 0 0 26px rgba(255, 94, 0, 0.25);
+}
+.glow-crimson {
+  text-shadow: 0 0 14px rgba(255, 0, 85, 0.8), 0 0 32px rgba(255, 0, 85, 0.35);
+}
+.glow-violet {
+  text-shadow: 0 0 12px rgba(181, 55, 242, 0.65), 0 0 26px rgba(181, 55, 242, 0.25);
+}
+
+/* ---------- High-Neon Controls ---------- */
+@utility btn {
+  @apply relative inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00F0FF]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#03060D];
+}
+
+@utility btn-primary {
+  @apply btn border border-[#00F0FF]/70 bg-gradient-to-r from-[#00F0FF]/25 via-[#00D2FF]/20 to-[#B537F2]/25 text-[#E8FCFF] hover:border-[#00F0FF] hover:from-[#00F0FF]/35 hover:to-[#B537F2]/35;
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+@utility btn-ghost {
+  @apply btn border border-cyan-400/25 bg-[#0A1328]/80 text-cyan-100/85 hover:border-cyan-400/60 hover:bg-[#0D1A36] hover:text-white;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.08);
+}
+
+@utility btn-danger {
+  @apply btn border border-[#FF0055]/65 bg-[#FF0055]/18 text-[#FF85AE] hover:border-[#FF0055] hover:bg-[#FF0055]/30 hover:text-white;
+  box-shadow: 0 0 20px rgba(255, 0, 85, 0.3);
+}
+
+@utility btn-emerald {
+  @apply btn border border-[#00FF9D]/60 bg-[#00FF9D]/15 text-[#8BFFCE] hover:border-[#00FF9D] hover:bg-[#00FF9D]/25 hover:text-white;
+  box-shadow: 0 0 18px rgba(0, 255, 157, 0.25);
+}
+
+@utility chip {
+  @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider;
+}
+
+/* ---------- High-Neon Sliders ---------- */
+input[type="range"].neon-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(0, 240, 255, 0.28), rgba(181, 55, 242, 0.28));
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"].neon-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 9999px;
+  background: #00F0FF;
+  border: 2px solid #03060D;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.9), 0 0 22px rgba(0, 240, 255, 0.45);
+  transition: transform 0.15s ease;
+}
+input[type="range"].neon-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+input[type="range"].neon-slider::-moz-range-thumb {
+  width: 17px;
+  height: 17px;
+  border-radius: 9999px;
+  background: #00F0FF;
+  border: 2px solid #03060D;
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.9);
+}
+
+/* ---------- Code Blue Hyper Crimson Strobe Sonar Ring ---------- */
+@keyframes code-blue-sonar {
+  0% {
+    transform: scale(0.99);
+    opacity: 0.92;
+    box-shadow: 0 0 22px rgba(255, 0, 85, 0.65);
+  }
+  100% {
+    transform: scale(1.035);
+    opacity: 0;
+    box-shadow: 0 0 42px rgba(255, 0, 85, 0.05);
+  }
+}
+
+.code-blue-pulse {
+  position: relative;
+  box-shadow: 0 0 28px rgba(255, 0, 85, 0.35), inset 0 0 18px rgba(255, 0, 85, 0.16);
+}
+.code-blue-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 1.8px solid rgba(255, 0, 85, 0.9);
+  pointer-events: none;
+  animation: code-blue-sonar 1.05s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* ---------- Animated Neon Border Sweep on Active Alert Cards ---------- */
+@keyframes neon-sweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.neon-sweep-border {
+  position: relative;
+}
+.neon-sweep-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(90deg, rgba(0, 240, 255, 0.15), rgba(0, 240, 255, 0.85), rgba(181, 55, 242, 0.85), rgba(0, 240, 255, 0.15));
+  background-size: 200% 100%;
+  animation: neon-sweep 4s linear infinite;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.fade-up {
+  animation: fade-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .neon-cyber-grid,
+  .code-blue-pulse::after,
+  .neon-sweep-border::before,
+  .fade-up {
+    animation: none !important;
+  }
+}

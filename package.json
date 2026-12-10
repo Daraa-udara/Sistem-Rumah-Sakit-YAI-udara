@@ -1,32 +1,40 @@
 {
-  "name": "aegismed-vision",
+  "name": "aegismed-waiting-guard",
+  "version": "2.0.0",
   "private": true,
-  "version": "1.0.0",
-  "type": "module",
+  "description": "AegisMed WaitingGuard AI — High-Neon Hospital Waiting Room Patient-Safety & Triage Command System (MediaPipe Edge CV + 3D R3F + Gemini Flash HITL)",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
-    "@gsap/react": "^2.1.2",
     "@mediapipe/tasks-vision": "^1.2.3",
-    "chart.js": "^4.6.1",
-    "firebase": "^13.3.0",
-    "gsap": "^3.15.1",
-    "katex": "^0.19.1",
-    "lucide-react": "^1.73.0",
-    "qrcode.react": "^4.2.0",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@types/three": "^0.187.0",
+    "firebase": "^13.4.0",
+    "framer-motion": "^15.0.2",
+    "lucide-react": "^1.89.0",
+    "next": "^15.5.29",
     "react": "^19.3.1",
-    "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "three": "^0.170.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.3.8"
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "postcss": "^8.5.34"
   }
 }

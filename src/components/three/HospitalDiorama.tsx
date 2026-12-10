@@ -1,0 +1,260 @@
+"use client";
+
+import { memo, useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
+import { useWardStore } from "@/store/useWardStore";
+import NeonLightingRig from "./NeonLightingRig";
+import WaitingRoomInterior, {
+  DOCTOR_DOOR,
+  FRONTDESK_STATION,
+  SEAT_COORDS,
+} from "./WaitingRoomInterior";
+import WardCharacters from "./WardCharacters";
+import NeonTelemetryOverlays from "./NeonTelemetryOverlays";
+
+export interface StationCamera {
+  position: [number, number, number];
+  target: [number, number, number];
+}
+
+export const STATION_CAMERAS: StationCamera[] = [
+  // 0: Exterior & Mission
+  { position: [19.2, 13.0, 20.0], target: [0.0, 1.2, 0.5] },
+  // 1: Cutaway Roof -> Live Waiting Room (A1-A4, B1-B4)
+  { position: [12.5, 13.8, 14.0], target: [0.0, 0.7, 0.1] },
+  // 2: Code Blue Syncope Focus (Seat A4)
+  { position: [-6.8, 5.8, 6.8], target: [-1.85, 0.9, 1.55] },
+  // 3: Emergency / Doctor Room Entrance & Illuminated Guidance Path
+  { position: [10.4, 7.8, 8.8], target: [2.2, 1.0, -3.2] },
+  // 4: Frontdesk Triage Console & HITL Dispatch Gate
+  {
+    position: [FRONTDESK_STATION.x - 5.2, 5.8, FRONTDESK_STATION.z + 7.8],
+    target: [FRONTDESK_STATION.x + 0.4, 1.0, FRONTDESK_STATION.z + 0.4],
+  },
+  // 5: Full Ecosystem Aerial Command View
+  { position: [20.5, 18.2, 20.5], target: [0.0, 0.6, 0.0] },
+];
+
+const DESIGN_ASPECT = 1.35;
+
+function framePull(size: { width: number; height: number }) {
+  return Math.min(2.3, Math.max(1, DESIGN_ASPECT / (size.width / Math.max(1, size.height))));
+}
+
+function NeonFog() {
+  const size = useThree((st) => st.size);
+  const pull = framePull(size);
+  return <fog attach="fog" args={["#03060D", 32 * pull, 66 * pull]} />;
+}
+
+function TourCameraRig({
+  station,
+  resetTick,
+  focusSeatId,
+}: {
+  station: number;
+  resetTick: number;
+  focusSeatId: string | null;
+}) {
+  const { camera, size } = useThree();
+  const pull = framePull(size);
+  const lookAtCurrent = useRef(new THREE.Vector3(...STATION_CAMERAS[0].target));
+  const pointer = useRef({ x: 0, y: 0 });
+  const initRef = useRef(false);
+
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      pointer.current.x = (e.clientX / window.innerWidth - 0.5) * 2;
+      pointer.current.y = (e.clientY / window.innerHeight - 0.5) * 2;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
+
+  useEffect(() => {
+    pointer.current.x = 0;
+    pointer.current.y = 0;
+  }, [resetTick]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.1);
+    const base = STATION_CAMERAS[station] ?? STATION_CAMERAS[0];
+    const picked = focusSeatId ? SEAT_COORDS[focusSeatId] : undefined;
+    const focus = picked ?? SEAT_COORDS.A4;
+    const closeUp = Boolean(picked) || station === 2;
+    const shotPos: [number, number, number] = closeUp
+      ? [focus[0] - 4.9, 5.4, focus[1] + 6.9]
+      : base.position;
+    const targetLook: [number, number, number] = closeUp
+      ? [focus[0], 0.9, focus[1]]
+      : base.target;
+    const targetPos = shotPos.map(
+      (v, i) => targetLook[i] + (v - targetLook[i]) * pull,
+    ) as [number, number, number];
+
+    if (!initRef.current) {
+      camera.position.set(...targetPos);
+      lookAtCurrent.current.set(...targetLook);
+      camera.lookAt(lookAtCurrent.current);
+      initRef.current = true;
+      return;
+    }
+
+    const px = pointer.current.x * 0.45;
+    const py = pointer.current.y * 0.25;
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, targetPos[0] + px, 4, dt);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, targetPos[1] - py, 4, dt);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, targetPos[2] + px * 0.3, 4, dt);
+
+    lookAtCurrent.current.x = THREE.MathUtils.damp(lookAtCurrent.current.x, targetLook[0], 4, dt);
+    lookAtCurrent.current.y = THREE.MathUtils.damp(lookAtCurrent.current.y, targetLook[1], 4, dt);
+    lookAtCurrent.current.z = THREE.MathUtils.damp(lookAtCurrent.current.z, targetLook[2], 4, dt);
+    camera.lookAt(lookAtCurrent.current);
+  });
+
+  return null;
+}
+
+function SeatHitTargets({
+  selected,
+  onSelect,
+}: {
+  selected: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const seats = useWardStore((s) => s.seats);
+  const [hover, setHover] = useState<string | null>(null);
+  const gl = useThree((st) => st.gl);
+
+  useEffect(() => {
+    gl.domElement.style.cursor = hover ? "pointer" : "";
+    return () => {
+      gl.domElement.style.cursor = "";
+    };
+  }, [hover, gl]);
+
+  return (
+    <group>
+      {seats.map((seat) => {
+        const coords = SEAT_COORDS[seat.id];
+        if (!coords) return null;
+        const on = hover === seat.id || selected === seat.id;
+        return (
+          <group key={seat.id} position={[coords[0], 0, coords[1]]}>
+            <mesh
+              position={[0, 0.72, 0]}
+              onPointerOver={(e) => {
+                e.stopPropagation();
+                setHover(seat.id);
+              }}
+              onPointerOut={() => setHover((h) => (h === seat.id ? null : h))}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(seat.id);
+              }}
+            >
+              <boxGeometry args={[1.35, 1.5, 1.35]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+            {on && (
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.024, 0]}>
+                <ringGeometry args={[0.78, 0.88, 40]} />
+                <meshBasicMaterial
+                  color={selected === seat.id ? "#00F0FF" : "#FFFFFF"}
+                  transparent
+                  opacity={selected === seat.id ? 0.95 : 0.45}
+                  toneMapped={false}
+                />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
+      {/* Subtle hover ring at Emergency / Doctor Door */}
+      <mesh position={[DOCTOR_DOOR.x, 0.015, DOCTOR_DOOR.z + 0.5]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.9, 0.98, 32]} />
+        <meshBasicMaterial color="#FF0055" transparent opacity={0.35} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function HospitalDiorama({
+  station = 1,
+  roofOpen = true,
+  resetTick = 0,
+  showLabels = true,
+  focusSeatId = null,
+  onSelectSeat,
+  orbitEnabled = false,
+  active = true,
+}: {
+  station?: number;
+  roofOpen?: boolean;
+  resetTick?: number;
+  showLabels?: boolean;
+  focusSeatId?: string | null;
+  onSelectSeat?: (id: string) => void;
+  orbitEnabled?: boolean;
+  active?: boolean;
+}) {
+  return (
+    <Canvas
+      shadows
+      dpr={[1, 1.35]}
+      camera={{
+        fov: orbitEnabled ? 34 : 28,
+        near: 0.1,
+        far: 200,
+        position: orbitEnabled ? [11.5, 11.2, 13.0] : STATION_CAMERAS[station]?.position ?? [13, 13, 14],
+      }}
+      gl={{
+        antialias: true,
+        powerPreference: "high-performance",
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.12,
+      }}
+      frameloop={active ? "always" : "never"}
+      className="h-full w-full"
+    >
+      <color attach="background" args={["#03060D"]} />
+      <NeonFog />
+
+      <NeonLightingRig />
+
+      {orbitEnabled ? (
+        <OrbitControls
+          makeDefault
+          enableDamping
+          dampingFactor={0.07}
+          maxPolarAngle={Math.PI / 2.12}
+          minDistance={5.5}
+          maxDistance={28}
+          target={[0, 0.7, -0.3]}
+        />
+      ) : (
+        <TourCameraRig
+          station={station}
+          resetTick={resetTick}
+          focusSeatId={focusSeatId}
+        />
+      )}
+
+      <WaitingRoomInterior roofOpen={roofOpen} />
+      <WardCharacters />
+      <NeonTelemetryOverlays
+        roofOpen={roofOpen}
+        showLabels={showLabels}
+        selectedSeatId={focusSeatId}
+      />
+      {onSelectSeat && (
+        <SeatHitTargets selected={focusSeatId} onSelect={onSelectSeat} />
+      )}
+    </Canvas>
+  );
+}
+
+export default memo(HospitalDiorama);
