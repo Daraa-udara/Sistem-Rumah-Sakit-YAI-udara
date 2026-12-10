@@ -46,7 +46,7 @@ function framePull(size: { width: number; height: number }) {
 function NeonFog() {
   const size = useThree((st) => st.size);
   const pull = framePull(size);
-  return <fog attach="fog" args={["#03060D", 32 * pull, 66 * pull]} />;
+  return <fog attach="fog" args={["#E8F0F8", 36 * pull, 76 * pull]} />;
 }
 
 function TourCameraRig({
@@ -163,20 +163,19 @@ function SeatHitTargets({
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.024, 0]}>
                 <ringGeometry args={[0.78, 0.88, 40]} />
                 <meshBasicMaterial
-                  color={selected === seat.id ? "#00F0FF" : "#FFFFFF"}
+                  color={selected === seat.id ? "#0284C7" : "#475569"}
                   transparent
-                  opacity={selected === seat.id ? 0.95 : 0.45}
-                  toneMapped={false}
+                  opacity={selected === seat.id ? 0.9 : 0.45}
                 />
               </mesh>
             )}
           </group>
         );
       })}
-      {/* Subtle hover ring at Emergency / Doctor Door */}
+      {/* Subtle marker ring at Emergency / Doctor Door */}
       <mesh position={[DOCTOR_DOOR.x, 0.015, DOCTOR_DOOR.z + 0.5]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.9, 0.98, 32]} />
-        <meshBasicMaterial color="#FF0055" transparent opacity={0.35} toneMapped={false} />
+        <meshBasicMaterial color="#E11D48" transparent opacity={0.35} />
       </mesh>
     </group>
   );
@@ -220,7 +219,7 @@ function HospitalDiorama({
       frameloop={active ? "always" : "never"}
       className="h-full w-full"
     >
-      <color attach="background" args={["#03060D"]} />
+      <color attach="background" args={["#E8F0F8"]} />
       <NeonFog />
 
       <NeonLightingRig />

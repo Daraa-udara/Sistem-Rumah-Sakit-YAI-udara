@@ -187,7 +187,7 @@ function FrontdeskNurse() {
       </mesh>
       <mesh position={[0, 1.24, 0.16]}>
         <boxGeometry args={[0.12, 0.04, 0.02]} />
-        <meshBasicMaterial color="#00F0FF" toneMapped={false} />
+        <meshBasicMaterial color="#0284C7" />
       </mesh>
       {/* Head */}
       <mesh position={[0, 1.56, 0]}>
@@ -209,12 +209,12 @@ function DispatchedNurseRunner({ dispatch }: { dispatch: DispatchAnimation }) {
 
   const color =
     dispatch.kind === "code_blue"
-      ? "#FF0055"
+      ? "#E11D48"
       : dispatch.kind === "pain"
-        ? "#FF5E00"
+        ? "#EA580C"
         : dispatch.kind === "sleep_check"
-          ? "#FFB800"
-          : "#B537F2";
+          ? "#D97706"
+          : "#7C3AED";
 
   const waypoints = useMemo<[number, number, number][]>(() => {
     const start: [number, number, number] = [FRONTDESK_STATION.x + 1.4, 0.04, FRONTDESK_STATION.z + 0.85];

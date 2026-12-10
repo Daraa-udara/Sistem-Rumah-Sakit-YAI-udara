@@ -7,7 +7,6 @@ function KpiCard({
   value,
   sub,
   toneClass,
-  glowClass,
   barColor,
   pulse = false,
 }: {
@@ -15,29 +14,28 @@ function KpiCard({
   value: string;
   sub: string;
   toneClass: string;
-  glowClass: string;
   barColor: string;
   pulse?: boolean;
 }) {
   return (
     <div
-      className={`panel relative overflow-hidden !rounded-xl px-3.5 py-2.5 transition-all hover:border-cyan-400/50 ${
-        pulse ? "code-blue-pulse !border-[#FF0055]/85" : ""
+      className={`panel relative overflow-hidden !rounded-xl px-3.5 py-2.5 transition-all hover:border-slate-300 ${
+        pulse ? "code-blue-pulse !border-rose-400 !bg-rose-50/70" : ""
       }`}
     >
       <div
-        className="absolute inset-x-0 top-0 h-[2.5px]"
-        style={{ backgroundColor: barColor, boxShadow: `0 0 12px ${barColor}` }}
+        className="absolute inset-x-0 top-0 h-[3px]"
+        style={{ backgroundColor: barColor }}
       />
-      <div className="truncate text-[9.5px] font-bold uppercase tracking-[0.12em] text-slate-400">
+      <div className="truncate text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
         {label}
       </div>
       <div
-        className={`mt-1 font-mono text-lg font-extrabold tabular-nums tracking-tight ${toneClass} ${glowClass}`}
+        className={`mt-1 font-mono text-xl font-extrabold tabular-nums tracking-tight ${toneClass}`}
       >
         {value}
       </div>
-      <div className="truncate text-[10px] text-slate-400">{sub}</div>
+      <div className="truncate text-[10.5px] text-slate-500">{sub}</div>
     </div>
   );
 }
@@ -52,26 +50,23 @@ export default function KpiStrip() {
         label="Monitored Patients"
         value={`${m.occupied} / ${m.totalSeats}`}
         sub={`${state.kpis.falsePositivesSuppressed} phone lookdowns safe`}
-        toneClass="text-[#00FF9D]"
-        glowClass="glow-emerald"
-        barColor="#00FF9D"
+        toneClass="text-emerald-700"
+        barColor="#059669"
       />
       <KpiCard
         label="Code Blue Faint"
         value={String(m.codeBlueCount)}
         sub={m.codeBlueCount > 0 ? "IMMEDIATE NURSE RUSH" : "Zero active syncope"}
-        toneClass="text-[#FF0055]"
-        glowClass="glow-crimson"
-        barColor="#FF0055"
+        toneClass="text-rose-600"
+        barColor="#E11D48"
         pulse={m.codeBlueCount > 0}
       />
       <KpiCard
         label="Acute Pain / Grimace"
         value={String(m.painCount)}
         sub="Blendshape + clutch pose"
-        toneClass="text-[#FF5E00]"
-        glowClass="glow-orange"
-        barColor="#FF5E00"
+        toneClass="text-orange-600"
+        barColor="#EA580C"
       />
       <KpiCard
         label="Sleeping Check-Ins"
@@ -81,25 +76,22 @@ export default function KpiStrip() {
             ? "Judge 5s Time-Warp"
             : "Real 5m (300s) Timer"
         }
-        toneClass="text-[#FFB800]"
-        glowClass="glow-amber"
-        barColor="#FFB800"
+        toneClass="text-amber-700"
+        barColor="#D97706"
       />
       <KpiCard
         label="Avg Nurse Response"
         value={`${m.avgResponseSec}s`}
         sub={`SLA ${m.slaCompliancePct}% (≤${state.settings.codeBlueSlaSec}s)`}
-        toneClass="text-[#00F0FF]"
-        glowClass="glow-cyan"
-        barColor="#00F0FF"
+        toneClass="text-sky-700"
+        barColor="#0284C7"
       />
       <KpiCard
         label="Dispatches & Sync"
         value={String(state.dispatches.length)}
         sub={state.syncTransport === "FIREBASE_RTDB" ? "Firebase RTDB Live" : "BroadcastChannel Live"}
-        toneClass="text-[#D48BFF]"
-        glowClass="glow-violet"
-        barColor="#B537F2"
+        toneClass="text-violet-700"
+        barColor="#7C3AED"
       />
     </div>
   );

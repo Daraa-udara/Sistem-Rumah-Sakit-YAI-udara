@@ -46,15 +46,17 @@ function BrandMark({ href, compact = false }: { href: string; compact?: boolean 
     <Link
       href={href}
       aria-label="AegisMed Vision AI home"
-      className="group flex shrink-0 items-center gap-2 font-display text-sm font-bold tracking-tight text-white"
+      className="group flex shrink-0 items-center gap-2 font-display text-sm font-bold tracking-tight text-slate-900"
     >
-      <span className="relative grid h-8 w-8 place-items-center rounded-xl border border-[#00F0FF]/60 bg-[#061529] text-[#00F0FF] shadow-[0_0_16px_rgba(0,240,255,0.38)] transition-transform duration-200 group-hover:scale-105">
+      <span className="relative grid h-8 w-8 place-items-center rounded-xl border border-sky-200 bg-sky-50 text-sky-600 shadow-2xs transition-transform duration-150 group-hover:scale-105">
         <Activity className="h-4 w-4" />
-        <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[#FF0055] shadow-[0_0_8px_#FF0055]" />
+        <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
       </span>
       <span className={compact ? "hidden sm:inline" : ""}>
-        Aegis<span className="text-[#00F0FF] glow-cyan">Med</span>{" "}
-        <span className="font-mono text-[11px] font-semibold text-[#B537F2]">NEON</span>
+        Aegis<span className="text-sky-600">Med</span>{" "}
+        <span className="rounded bg-sky-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-800">
+          AI
+        </span>
       </span>
     </Link>
   );
@@ -76,7 +78,7 @@ function ClinicianAccountChip() {
   if (!user) {
     return (
       <Link href="/login" className="btn-ghost !px-2.5 !py-1 !text-[11px]">
-        <LogIn className="h-3.5 w-3.5 text-[#00F0FF]" />
+        <LogIn className="h-3.5 w-3.5 text-sky-600" />
         <span className="hidden sm:inline">Sign In</span>
       </Link>
     );
@@ -94,24 +96,24 @@ function ClinicianAccountChip() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-2 rounded-xl border border-cyan-400/30 bg-[#071124] px-2 py-1 text-left transition-colors hover:border-[#00F0FF]"
+        className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2 py-1 text-left shadow-2xs transition-colors hover:border-sky-300"
       >
         {user.picture ? (
           <img
             src={user.picture}
             alt={user.name}
             referrerPolicy="no-referrer"
-            className="h-6 w-6 rounded-full object-cover ring-1 ring-[#00F0FF]/60"
+            className="h-6 w-6 rounded-full object-cover ring-1 ring-sky-300"
           />
         ) : (
-          <span className="grid h-6 w-6 place-items-center rounded-full bg-[#00F0FF]/20 text-[10px] font-bold text-[#00F0FF]">
+          <span className="grid h-6 w-6 place-items-center rounded-full bg-sky-100 text-[10px] font-bold text-sky-700">
             {initials || "DR"}
           </span>
         )}
-        <span className="hidden max-w-[120px] truncate text-xs font-semibold text-cyan-100 sm:inline">
+        <span className="hidden max-w-[120px] truncate text-xs font-semibold text-slate-800 sm:inline">
           {user.name}
         </span>
-        <ChevronDown className="h-3.5 w-3.5 text-cyan-300/70" />
+        <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
       </button>
 
       <AnimatePresence>
@@ -120,13 +122,13 @@ function ClinicianAccountChip() {
             initial={{ opacity: 0, y: 6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.97 }}
-            className="panel absolute right-0 mt-2 w-60 p-2"
+            className="panel absolute right-0 mt-2 w-60 p-2 shadow-lg"
           >
-            <div className="border-b border-cyan-400/15 px-2.5 py-2">
-              <div className="truncate text-xs font-bold text-white">{user.name}</div>
-              <div className="truncate text-[11px] text-slate-400">{user.email}</div>
-              <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-[#00FF9D]/35 bg-[#00FF9D]/12 px-2 py-0.5 text-[10px] font-bold text-[#00FF9D]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#00FF9D]" />
+            <div className="border-b border-slate-200 px-2.5 py-2">
+              <div className="truncate text-xs font-bold text-slate-900">{user.name}</div>
+              <div className="truncate text-[11px] text-slate-500">{user.email}</div>
+              <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 {user.mode === "firebase" ? "Firebase Auth Verified" : "Judge Demo Session"}
               </span>
             </div>
@@ -134,9 +136,9 @@ function ClinicianAccountChip() {
               <Link
                 href="/"
                 onClick={() => setOpen(false)}
-                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-300 hover:bg-cyan-400/10 hover:text-white"
+                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-950"
               >
-                <ArrowLeft className="h-3.5 w-3.5 text-[#00F0FF]" />
+                <ArrowLeft className="h-3.5 w-3.5 text-sky-600" />
                 Public 3D Hospital Tour
               </Link>
               <button
@@ -144,7 +146,7 @@ function ClinicianAccountChip() {
                   setOpen(false);
                   void signOut();
                 }}
-                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-[#FF5C93] hover:bg-[#FF0055]/15"
+                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign out
@@ -159,7 +161,7 @@ function ClinicianAccountChip() {
 
 function PublicLandingHeader({ isLogin }: { isLogin: boolean }) {
   return (
-    <header className="sticky top-0 z-40 h-14 border-b border-cyan-400/20 bg-[#040814]/88 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 h-14 border-b border-slate-200 bg-white/92 backdrop-blur-md">
       <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">
         <BrandMark href="/" />
 
@@ -170,7 +172,7 @@ function PublicLandingHeader({ isLogin }: { isLogin: boolean }) {
                 <a
                   key={item.href}
                   href={item.href}
-                  className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:bg-cyan-400/10 hover:text-[#00F0FF]"
+                  className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-sky-50 hover:text-sky-700"
                 >
                   {item.label}
                 </a>
@@ -189,7 +191,7 @@ function PublicLandingHeader({ isLogin }: { isLogin: boolean }) {
           </>
         ) : (
           <Link href="/" className="btn-ghost !px-3.5 !py-2 text-xs">
-            <ArrowLeft className="h-3.5 w-3.5 text-[#00F0FF]" />
+            <ArrowLeft className="h-3.5 w-3.5 text-sky-600" />
             Back to 3D Hospital Tour
           </Link>
         )}
@@ -240,17 +242,17 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="neon-cyber-grid min-h-screen bg-[#03060D] text-slate-100">
-      <header className="sticky top-0 z-40 h-14 border-b border-cyan-400/25 bg-[#040916]/90 backdrop-blur-2xl shadow-[0_4px_24px_rgba(0,0,0,0.45)]">
+    <div className="neon-cyber-grid min-h-screen bg-[#F1F5F9] text-slate-900">
+      <header className="sticky top-0 z-40 h-14 border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-2xs">
         <div className="mx-auto flex h-full max-w-[1620px] items-center gap-2.5 px-4">
           <BrandMark href="/dashboard" compact={path === "/nurse"} />
 
           <Link
             href="/"
             title="Return to Public 3D Hospital Tour"
-            className="hidden items-center gap-1 rounded-lg border border-cyan-400/25 bg-[#071124] px-2.5 py-1 text-[11px] font-semibold text-cyan-200 transition-colors hover:border-[#00F0FF] hover:text-white xl:inline-flex"
+            className="hidden items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:border-sky-300 hover:bg-sky-50 hover:text-sky-800 xl:inline-flex"
           >
-            <ArrowLeft className="h-3 w-3 text-[#00F0FF]" />
+            <ArrowLeft className="h-3 w-3 text-sky-600" />
             3D Tour
           </Link>
 
@@ -258,7 +260,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             aria-label="Clinical Workspace"
             className="flex flex-1 items-center gap-1 overflow-x-auto"
           >
-            <div className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/20 bg-[#050B18] p-1">
+            <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
               {DASHBOARD_LINKS.map(({ href, label, icon: Icon }) => {
                 const active = path === href;
                 return (
@@ -268,20 +270,20 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                     prefetch={true}
                     aria-current={active ? "page" : undefined}
                     className={`relative flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
-                      active ? "text-[#00F0FF]" : "text-slate-400 hover:text-white"
+                      active ? "text-sky-700" : "text-slate-600 hover:text-slate-950"
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="neon-nav-pill"
                         transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-lg border border-[#00F0FF]/55 bg-[#00F0FF]/16 shadow-[0_0_16px_rgba(0,240,255,0.3)]"
+                        className="absolute inset-0 rounded-lg border border-sky-200 bg-white shadow-xs"
                       />
                     )}
                     <Icon className="relative z-10 h-3.5 w-3.5" />
                     <span className="relative z-10 hidden md:inline">{label}</span>
                     {href === "/nurse" && nurseBadge > 0 && (
-                      <span className="relative z-10 flex items-center gap-0.5 rounded-full bg-[#FF0055] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white shadow-[0_0_12px_#FF0055]">
+                      <span className="relative z-10 flex items-center gap-0.5 rounded-full bg-rose-600 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white">
                         {codeBlueCount > 0 && <AlertTriangle className="h-2.5 w-2.5" />}
                         {nurseBadge}
                       </span>
@@ -302,8 +304,8 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             title="Toggle Real Hospital 5m vs Judge Demo 5s Eyes-Closed Timer"
             className={`hidden items-center gap-1 rounded-xl border px-2.5 py-1 font-mono text-[10.5px] font-bold transition-all md:inline-flex ${
               settings.timeWarpMode === "JUDGE_5S"
-                ? "border-[#FFB800]/65 bg-[#FFB800]/16 text-[#FFB800] shadow-[0_0_12px_rgba(255,184,0,0.28)]"
-                : "border-cyan-400/35 bg-[#00F0FF]/12 text-[#00F0FF]"
+                ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                : "border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100"
             }`}
           >
             <Clock className="h-3 w-3" />
@@ -315,7 +317,9 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             onClick={toggleMute}
             title={settings.audioMuted ? "Unmute Clinical Alarms & Voice PA" : "Mute Alarms"}
             className={`btn-ghost !h-8 !px-2 !text-[10.5px] ${
-              !settings.audioMuted ? "!border-[#00FF9D]/45 !text-[#00FF9D]" : "!text-slate-400"
+              !settings.audioMuted
+                ? "!border-emerald-300 !bg-emerald-50 !text-emerald-700"
+                : "!text-slate-500"
             }`}
           >
             {settings.audioMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
@@ -328,14 +332,14 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
               })
             }
             title="Switch Voice PA Language (English / Bahasa Indonesia)"
-            className="btn-ghost hidden !h-8 !px-2 font-mono !text-[10.5px] font-bold text-[#00F0FF] sm:inline-flex"
+            className="btn-ghost hidden !h-8 !px-2 font-mono !text-[10.5px] font-bold !text-sky-700 sm:inline-flex"
           >
             {settings.paLanguage === "en-US" ? "PA:EN" : "PA:ID"}
           </button>
 
           <div className="hidden items-center lg:flex">
             <span
-              className="chip border border-[#00FF9D]/35 bg-[#00FF9D]/10 text-[#00FF9D]"
+              className="chip border border-emerald-200 bg-emerald-50 text-emerald-700"
               title="Zero-Video Privacy: MediaPipe runs 100% locally in-browser."
             >
               <Lock className="h-3 w-3" />
@@ -349,7 +353,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             aria-label="Clinical Settings"
             title="Clinical Thresholds & Policy Settings"
           >
-            <Settings2 className="h-4 w-4 text-[#00F0FF]" />
+            <Settings2 className="h-4 w-4 text-sky-700" />
           </button>
 
           <ClinicianAccountChip />
@@ -387,7 +391,7 @@ function ShellRouter({ children }: { children: React.ReactNode }) {
 
   if (isLanding || isLogin) {
     return (
-      <div className="min-h-screen bg-[#03060D] text-slate-100">
+      <div className="min-h-screen bg-[#F1F5F9] text-slate-900">
         <PublicLandingHeader isLogin={isLogin} />
         <main className="relative z-10">{children}</main>
       </div>

@@ -50,27 +50,27 @@ const SeatCard = memo(function SeatCard({
         compact ? "p-2.5" : "p-3"
       } ${
         isCodeBlue
-          ? "code-blue-pulse border-[#FF0055] bg-[#2D0518]/80"
+          ? "code-blue-pulse border-rose-400 bg-rose-50/90"
           : isPain
-            ? "neon-sweep-border border-[#FF5E00]/75 bg-[#2A1105]/75"
+            ? "border-orange-300 bg-orange-50/85"
             : isSleep
-              ? "border-[#FFB800]/65 bg-[#261B04]/70"
+              ? "border-amber-300 bg-amber-50/80"
               : selected
-                ? "border-[#00F0FF] bg-[#071830]/90 shadow-[0_0_20px_rgba(0,240,255,0.22)]"
-                : "border-cyan-400/20 bg-[#060C1C]/85 hover:border-cyan-400/50"
+                ? "border-sky-500 bg-sky-50/75 ring-2 ring-sky-200"
+                : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60"
       }`}
     >
       <div>
         <div className="flex items-center justify-between gap-1">
           <div className="flex items-center gap-1.5">
-            <span className="font-display text-xs font-bold text-white">{seat.label}</span>
-            <span className="font-mono text-[9.5px] text-slate-400">{seat.patientCode}</span>
+            <span className="font-display text-xs font-bold text-slate-900">{seat.label}</span>
+            <span className="font-mono text-[9.5px] text-slate-500">{seat.patientCode}</span>
           </div>
           <span
             className="chip border !px-1.5 !py-0.5 !text-[8.5px]"
             style={{
-              borderColor: `${meta.hex}75`,
-              backgroundColor: `${meta.hex}22`,
+              borderColor: `${meta.hex}45`,
+              backgroundColor: `${meta.hex}14`,
               color: meta.hex,
             }}
           >
@@ -79,40 +79,40 @@ const SeatCard = memo(function SeatCard({
             ) : (
               <span
                 className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: meta.hex, boxShadow: `0 0 6px ${meta.hex}` }}
+                style={{ backgroundColor: meta.hex }}
               />
             )}
             {meta.shortLabel}
           </span>
         </div>
 
-        {/* Glowing Numeric Clinical KPIs */}
-        <div className="mt-2 grid grid-cols-3 gap-1 rounded-lg border border-cyan-400/12 bg-[#030712]/80 px-2 py-1.5 font-mono text-[10px]">
+        {/* Crisp High-Contrast Numeric Clinical KPIs */}
+        <div className="mt-2 grid grid-cols-3 gap-1 rounded-lg border border-slate-200/80 bg-white/95 px-2 py-1.5 font-mono text-[10.5px]">
           <div>
-            <div className="text-[8.5px] text-slate-500">EAR</div>
+            <div className="text-[8.5px] font-semibold text-slate-500">EAR</div>
             <div
               className={`font-bold ${
-                seat.metrics.ear < 0.18 ? "text-[#FFB800]" : "text-[#00F0FF]"
+                seat.metrics.ear < 0.18 ? "text-amber-700" : "text-sky-700"
               }`}
             >
               {seat.metrics.ear.toFixed(2)}
             </div>
           </div>
           <div>
-            <div className="text-[8.5px] text-slate-500">TILT</div>
+            <div className="text-[8.5px] font-semibold text-slate-500">TILT</div>
             <div
               className={`font-bold ${
-                seat.metrics.headTiltDeg >= 28 ? "text-[#FF0055]" : "text-white"
+                seat.metrics.headTiltDeg >= 28 ? "text-rose-600" : "text-slate-900"
               }`}
             >
               {seat.metrics.headTiltDeg.toFixed(0)}°
             </div>
           </div>
           <div>
-            <div className="text-[8.5px] text-slate-500">PAIN</div>
+            <div className="text-[8.5px] font-semibold text-slate-500">PAIN</div>
             <div
               className={`font-bold ${
-                seat.metrics.painScore >= 62 ? "text-[#FF5E00]" : "text-[#00FF9D]"
+                seat.metrics.painScore >= 62 ? "text-orange-600" : "text-emerald-700"
               }`}
             >
               {seat.metrics.painScore}%
@@ -121,15 +121,15 @@ const SeatCard = memo(function SeatCard({
         </div>
 
         {/* Context & Timer Line */}
-        <div className="mt-1.5 flex items-center justify-between text-[9.5px] text-slate-400">
+        <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-600">
           <span className="truncate">
             Zone {seat.zone} ·{" "}
             {seat.postureContext === "LOOKING_DOWN_PHONE" && seat.status === "SAFE" ? (
-              <span className="inline-flex items-center gap-0.5 text-[#00F0FF]">
+              <span className="inline-flex items-center gap-0.5 font-semibold text-sky-700">
                 <Smartphone className="h-2.5 w-2.5" /> Phone Safe
               </span>
             ) : seat.metrics.eyesClosedSec > 0 ? (
-              <span className="inline-flex items-center gap-0.5 text-[#FFB800]">
+              <span className="inline-flex items-center gap-0.5 font-semibold text-amber-700">
                 <Eye className="h-2.5 w-2.5" /> {Math.round(seat.metrics.eyesClosedSec)}s closed
               </span>
             ) : (
@@ -202,7 +202,7 @@ const SeatCard = memo(function SeatCard({
                 actor: "frontdesk",
               })
             }
-            className="w-full rounded-lg border border-cyan-400/20 bg-[#040914] py-1 text-[10px] font-semibold text-slate-300 transition-colors hover:border-[#FF0055]/60 hover:bg-[#FF0055]/15 hover:text-[#FF85AE]"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1 text-[10px] font-semibold text-slate-700 transition-colors hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
           >
             Test Code Blue
           </button>
@@ -224,24 +224,21 @@ export default function SeatTelemetry({ layout = "side" }: { layout?: "side" | "
       <div className="mb-2.5 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#00FF9D] shadow-[0_0_8px_#00FF9D]" />
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
             <h2 className="panel-title">Live Seat Telemetry</h2>
           </div>
-          <span className="chip border border-cyan-400/25 bg-[#050B18] font-mono text-cyan-200">
+          <span className="chip border border-slate-200 bg-slate-100 font-mono text-slate-700">
             {seats.length} seats
           </span>
         </div>
 
-        <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-[9.5px] font-semibold text-slate-400">
+        <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-[10px] font-semibold text-slate-600">
           {(["SAFE", "SLEEPING_WARNING", "PAIN_DISTRESS", "CRITICAL_FAINT", "DISPATCHED"] as const).map(
             (st) => (
               <span key={st} className="flex items-center gap-1">
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{
-                    backgroundColor: STATUS_META[st].hex,
-                    boxShadow: `0 0 6px ${STATUS_META[st].hex}`,
-                  }}
+                  style={{ backgroundColor: STATUS_META[st].hex }}
                 />
                 {STATUS_META[st].shortLabel}
               </span>

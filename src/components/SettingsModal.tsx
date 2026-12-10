@@ -32,14 +32,14 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
   };
 
   const field =
-    "w-full rounded-xl border border-cyan-400/25 bg-[#040914] px-3 py-2 font-mono text-sm text-white outline-none transition-colors focus:border-[#00F0FF]";
+    "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900 outline-none transition-colors focus:border-sky-500 focus:ring-2 focus:ring-sky-100";
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 grid place-items-center bg-[#02050B]/80 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 grid place-items-center bg-slate-900/45 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -49,19 +49,19 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
         initial={{ opacity: 0, scale: 0.96, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 8 }}
-        className="panel max-h-[90dvh] w-full max-w-lg overflow-y-auto p-6"
+        className="panel max-h-[90dvh] w-full max-w-lg overflow-y-auto p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl border border-[#00F0FF]/50 bg-[#00F0FF]/15 text-[#00F0FF]">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-sky-200 bg-sky-50 text-sky-600">
               <SlidersHorizontal className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="font-display text-lg font-bold text-white">
+              <h2 className="font-display text-lg font-bold text-slate-900">
                 Clinical Vision &amp; Triage Thresholds
               </h2>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-500">
                 MediaPipe biometric limits, Time-Warp timer &amp; bilingual PA alerts
               </p>
             </div>
@@ -77,8 +77,8 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
 
         <div className="space-y-4">
           {/* Judge Time-Warp Mode */}
-          <div className="rounded-xl border border-[#FFB800]/35 bg-[#FFB800]/8 p-3.5">
-            <div className="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-[#FFB800]">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
+            <div className="mb-2 text-[10.5px] font-bold uppercase tracking-wider text-amber-800">
               Eyes-Closed Sleeping Check-In Timer (Time-Warp)
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -87,8 +87,8 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
                 onClick={() => setDraft({ ...draft, timeWarpMode: "REAL_5M" })}
                 className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition-all ${
                   draft.timeWarpMode === "REAL_5M"
-                    ? "border-[#00F0FF] bg-[#00F0FF]/20 text-[#00F0FF]"
-                    : "border-cyan-400/20 bg-[#040914] text-slate-400"
+                    ? "border-sky-500 bg-sky-50 text-sky-800 ring-1 ring-sky-200"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                 }`}
               >
                 <div>Real Hospital Mode</div>
@@ -99,8 +99,8 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
                 onClick={() => setDraft({ ...draft, timeWarpMode: "JUDGE_5S" })}
                 className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition-all ${
                   draft.timeWarpMode === "JUDGE_5S"
-                    ? "border-[#FFB800] bg-[#FFB800]/22 text-[#FFB800]"
-                    : "border-cyan-400/20 bg-[#040914] text-slate-400"
+                    ? "border-amber-500 bg-amber-100 text-amber-900 ring-1 ring-amber-200"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                 }`}
               >
                 <div>Judge Demo Mode</div>
@@ -111,7 +111,7 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
 
           <div className="grid grid-cols-3 gap-3">
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-300">EAR Closed</span>
+              <span className="mb-1 block text-xs font-medium text-slate-700">EAR Closed</span>
               <input
                 type="number"
                 step={0.01}
@@ -125,7 +125,7 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-300">Faint Tilt (°)</span>
+              <span className="mb-1 block text-xs font-medium text-slate-700">Faint Tilt (°)</span>
               <input
                 type="number"
                 min={18}
@@ -138,7 +138,7 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-300">Pain Index (%)</span>
+              <span className="mb-1 block text-xs font-medium text-slate-700">Pain Index (%)</span>
               <input
                 type="number"
                 min={40}
@@ -152,7 +152,7 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-300">
+              <span className="mb-1 block text-xs font-medium text-slate-700">
                 Voice PA Language
               </span>
               <select
@@ -167,7 +167,7 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-xs font-medium text-slate-300">
+              <span className="mb-1 block text-xs font-medium text-slate-700">
                 Code Blue SLA (sec)
               </span>
               <input
@@ -184,10 +184,10 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-medium text-slate-300">
+            <span className="mb-1.5 block text-xs font-medium text-slate-700">
               2D Surge Simulator Clock Speed
             </span>
-            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-cyan-400/20 bg-[#040914] p-1">
+            <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1">
               {SIM_SPEEDS.map((v) => (
                 <button
                   key={v}
@@ -196,8 +196,8 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
                   title={speedHint(v)}
                   className={`rounded-lg py-1.5 font-mono text-xs font-bold transition-all ${
                     draft.demoSpeed === v
-                      ? "bg-[#00F0FF] text-[#03060D] shadow-[0_0_12px_rgba(0,240,255,0.6)]"
-                      : "text-slate-400 hover:text-white"
+                      ? "bg-sky-600 text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
                   {v}×
@@ -206,13 +206,13 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3 pt-1 text-xs text-slate-300">
+          <div className="flex flex-wrap gap-3 pt-1 text-xs text-slate-700">
             <label className="inline-flex cursor-pointer items-center gap-2">
               <input
                 type="checkbox"
                 checked={draft.privacyWireframe}
                 onChange={(e) => setDraft({ ...draft, privacyWireframe: e.target.checked })}
-                className="accent-[#00FF9D]"
+                className="accent-emerald-600"
               />
               Zero-Video Privacy Wireframe
             </label>
@@ -221,7 +221,7 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
                 type="checkbox"
                 checked={draft.voicePaEnabled}
                 onChange={(e) => setDraft({ ...draft, voicePaEnabled: e.target.checked })}
-                className="accent-[#00F0FF]"
+                className="accent-sky-600"
               />
               Bilingual Voice PA Alerts
             </label>

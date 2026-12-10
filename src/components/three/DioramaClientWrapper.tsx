@@ -35,10 +35,10 @@ import { SeatInspector, StatusLegend, SurgeTourControl, TourEventFeed } from "./
 const HospitalDiorama = dynamic(() => import("./HospitalDiorama"), {
   ssr: false,
   loading: () => (
-    <div className="grid h-full w-full place-items-center bg-[#03060D]">
-      <div className="flex items-center gap-2.5 rounded-full border border-cyan-400/40 bg-[#060D1E]/90 px-4 py-2 text-xs font-semibold text-cyan-200 shadow-[0_0_24px_rgba(0,240,255,0.25)] backdrop-blur-md">
-        <span className="h-2 w-2 animate-ping rounded-full bg-[#00F0FF]" />
-        Initializing High-Neon 3D Hospital Waiting Room…
+    <div className="grid h-full w-full place-items-center bg-[#E8F0F8]">
+      <div className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white/95 px-4 py-2 text-xs font-semibold text-slate-700 shadow-md backdrop-blur-md">
+        <span className="h-2 w-2 animate-ping rounded-full bg-sky-500" />
+        Initializing 3D Hospital Waiting Room…
       </div>
     </div>
   ),
@@ -126,13 +126,13 @@ function detectWebGL(): boolean {
 function NeonIsometricFallback({ roofOpen }: { roofOpen: boolean }) {
   const seats = useWardStore((s) => s.seats);
   return (
-    <div className="grid h-full w-full place-items-center bg-[#03060D] p-6">
+    <div className="grid h-full w-full place-items-center bg-[#E8F0F8] p-6">
       <svg viewBox="0 0 900 520" className="max-h-[70vh] w-full max-w-4xl select-none">
-        <polygon points="450,60 810,240 450,430 90,240" fill="#070E20" stroke="#00F0FF" strokeWidth="2" />
-        <line x1="450" y1="360" x2="620" y2="180" stroke="#FF0055" strokeWidth="5" strokeDasharray="8 6" />
+        <polygon points="450,60 810,240 450,430 90,240" fill="#FFFFFF" stroke="#0284C7" strokeWidth="2" />
+        <line x1="450" y1="360" x2="620" y2="180" stroke="#E11D48" strokeWidth="5" strokeDasharray="8 6" />
         {!roofOpen ? (
-          <text x="450" y="245" textAnchor="middle" fill="#00F0FF" fontSize="22" fontWeight="800">
-            AEGISMED HIGH-NEON WAITING ROOM
+          <text x="450" y="245" textAnchor="middle" fill="#0369A1" fontSize="22" fontWeight="800">
+            AEGISMED HOSPITAL WAITING ROOM
           </text>
         ) : (
           seats.map((seat, i) => {
@@ -143,8 +143,8 @@ function NeonIsometricFallback({ roofOpen }: { roofOpen: boolean }) {
             const meta = getStatusMeta(seat.status);
             return (
               <g key={seat.id}>
-                <rect x={cx - 38} y={cy - 22} width={76} height={44} rx={10} fill="#0A1429" stroke={meta.hex} strokeWidth={2.5} />
-                <text x={cx} y={cy - 2} textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800">
+                <rect x={cx - 38} y={cy - 22} width={76} height={44} rx={10} fill="#FFFFFF" stroke={meta.hex} strokeWidth={2.5} />
+                <text x={cx} y={cy - 2} textAnchor="middle" fill="#0F172A" fontSize="11" fontWeight="800">
                   {seat.label}
                 </text>
                 <text x={cx} y={cy + 13} textAnchor="middle" fill={meta.hex} fontSize="9" fontWeight="700">
@@ -287,9 +287,9 @@ export default function DioramaClientWrapper() {
     <div
       id="tour"
       ref={rootRef}
-      className="relative h-[calc(100dvh-3.5rem)] min-h-[640px] max-h-[960px] w-full overflow-hidden border-b border-cyan-400/25 bg-[#03060D] text-slate-100"
+      className="relative h-[calc(100dvh-3.5rem)] min-h-[640px] max-h-[960px] w-full overflow-hidden border-b border-slate-200 bg-[#E8F0F8] text-slate-900"
     >
-      {/* Full-Stage High-Neon 3D Canvas */}
+      {/* Full-Stage Bright 3D Canvas */}
       <div className="absolute inset-0">
         {webglOk ? (
           <WebGLErrorBoundary fallback={<NeonIsometricFallback roofOpen={roofOpen} />}>
@@ -312,26 +312,26 @@ export default function DioramaClientWrapper() {
       {/* Top-Left Legend & Hint */}
       <div className="pointer-events-none absolute left-5 top-4 z-20 hidden flex-col items-start gap-1.5 lg:flex">
         <StatusLegend />
-        <span className="rounded-full border border-cyan-400/20 bg-[#050C1C]/80 px-3 py-0.5 text-[10.5px] text-cyan-200/80 backdrop-blur-md">
+        <span className="rounded-full border border-slate-200 bg-white/92 px-3 py-0.5 text-[10.5px] font-medium text-slate-600 shadow-sm backdrop-blur-md">
           Click any 3D seat to inspect biometrics · Toggle OrbitControls bottom-right
         </span>
       </div>
 
       {/* Top-Right Telemetry Strip + Live Surge Control + Event Feed */}
       <div className="pointer-events-none absolute right-5 top-4 z-20 hidden flex-col items-end gap-2 sm:flex">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-cyan-400/35 bg-[#050C1C]/90 px-3.5 py-1.5 text-[11px] font-semibold text-cyan-100 shadow-[0_0_20px_rgba(0,240,255,0.16)] backdrop-blur-xl">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[#00FF9D]" />
-          <span>High-Neon 3D Waiting Room Twin</span>
-          <span className="text-cyan-500/50">·</span>
-          <span className="font-mono text-[#00F0FF]">{metrics.slaCompliancePct}% SLA</span>
+        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-200 bg-white/94 px-3.5 py-1.5 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-md">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+          <span>3D Waiting Room Digital Twin</span>
+          <span className="text-slate-300">·</span>
+          <span className="font-mono font-bold text-sky-700">{metrics.slaCompliancePct}% SLA</span>
         </div>
 
         {metrics.codeBlueCount > 0 && (
           <Link
             href="/dashboard"
-            className="code-blue-pulse pointer-events-auto flex items-center gap-1.5 rounded-full border border-[#FF0055] bg-[#360318]/92 px-3.5 py-1 text-[11px] font-bold text-[#FF85AE]"
+            className="code-blue-pulse pointer-events-auto flex items-center gap-1.5 rounded-full border border-rose-400 bg-rose-600 px-3.5 py-1 text-[11px] font-bold text-white shadow-md"
           >
-            <AlertTriangle className="h-3.5 w-3.5 text-[#FF0055]" />
+            <AlertTriangle className="h-3.5 w-3.5" />
             {metrics.codeBlueCount} CODE BLUE FAINT ALERT
           </Link>
         )}
@@ -356,39 +356,39 @@ export default function DioramaClientWrapper() {
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            className="absolute bottom-20 right-5 z-30 w-[calc(100vw-2.5rem)] max-w-[355px] rounded-2xl border border-[#FF0055]/65 bg-[#080B1C]/95 p-4 shadow-[0_0_32px_rgba(255,0,85,0.28)] backdrop-blur-2xl"
+            className="absolute bottom-20 right-5 z-30 w-[calc(100vw-2.5rem)] max-w-[355px] rounded-2xl border border-rose-300 bg-white/96 p-4 shadow-2xl backdrop-blur-md"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#FF5C93]">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-600">
                 <Bot className="h-3.5 w-3.5" />
                 Live Frontdesk Dispatch Gate
               </span>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                   tourDispatchApproved
-                    ? "border border-[#00FF9D]/45 bg-[#00FF9D]/15 text-[#00FF9D]"
-                    : "border border-[#FF0055]/60 bg-[#FF0055]/20 text-[#FF85AE]"
+                    ? "border border-emerald-200 bg-emerald-50 text-emerald-700"
+                    : "border border-rose-200 bg-rose-50 text-rose-700"
                 }`}
               >
                 {tourDispatchApproved ? "Dispatched" : "Code Blue · Ready"}
               </span>
             </div>
-            <div className="mt-2 font-display text-sm font-bold text-white">
+            <div className="mt-2 font-display text-sm font-bold text-slate-900">
               Rush Nurse → Seat A4 (Bring to Doctor)
             </div>
-            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
               MediaPipe locked lateral head slump{" "}
-              <span className="font-mono font-bold text-[#FF5C93]">
+              <span className="font-mono font-bold text-rose-600">
                 {seatA4?.metrics.headTiltDeg.toFixed(1) ?? "36.4"}°
               </span>{" "}
               with closed eyes{" "}
-              <span className="font-mono font-bold text-[#FFB800]">
+              <span className="font-mono font-bold text-amber-700">
                 EAR {seatA4?.metrics.ear.toFixed(2) ?? "0.09"}
               </span>{" "}
               sustained ≥2.0s.
             </p>
             {tourDispatchApproved ? (
-              <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#00FF9D]/45 bg-[#00FF9D]/12 px-3 py-2 text-xs font-semibold text-[#00FF9D]">
+              <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 3D Nurse dispatched · Guiding patient to Doctor Bay
               </div>
@@ -424,23 +424,23 @@ export default function DioramaClientWrapper() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.24 }}
-            className="panel neon-sweep-border p-5"
+            className="panel p-5 shadow-xl"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#00F0FF]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#00F0FF] shadow-[0_0_8px_#00F0FF]" />
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-sky-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
                 {currentStation.badge}
               </span>
-              <span className="font-mono text-[10px] font-bold text-slate-400">
+              <span className="font-mono text-[10px] font-bold text-slate-500">
                 {station + 1} / {STATIONS.length}
               </span>
             </div>
 
             {autoTour && (
-              <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-cyan-950">
+              <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-slate-200">
                 <motion.div
                   key={`prog-${station}`}
-                  className="h-full rounded-full bg-gradient-to-r from-[#00F0FF] to-[#B537F2]"
+                  className="h-full rounded-full bg-gradient-to-r from-sky-500 to-violet-500"
                   initial={{ width: "0%" }}
                   animate={{ width: "100%" }}
                   transition={{ duration: AUTO_TOUR_MS / 1000, ease: "linear" }}
@@ -448,15 +448,15 @@ export default function DioramaClientWrapper() {
               </div>
             )}
 
-            <h1 className="mt-2 font-display text-xl font-bold leading-snug tracking-tight text-white sm:text-[22px]">
+            <h1 className="mt-2 font-display text-xl font-bold leading-snug tracking-tight text-slate-900 sm:text-[22px]">
               {currentStation.headline}
             </h1>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-300 sm:text-[13px]">
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-[13px]">
               {currentStation.body}
             </p>
 
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-cyan-400/20 bg-[#040914] px-3 py-1.5 text-[11px] text-cyan-200">
-              <Compass className="h-3.5 w-3.5 shrink-0 text-[#00F0FF]" />
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-700">
+              <Compass className="h-3.5 w-3.5 shrink-0 text-sky-600" />
               <span className="truncate font-mono text-[10.5px]">{telemetryPill}</span>
             </div>
 
@@ -479,7 +479,7 @@ export default function DioramaClientWrapper() {
         <div
           role="tablist"
           aria-label="3D Hospital Tour Stations"
-          className="grid grid-cols-6 gap-1.5 rounded-2xl border border-cyan-400/25 bg-[#050C1C]/90 p-1.5 shadow-[0_0_25px_rgba(0,240,255,0.14)] backdrop-blur-xl"
+          className="grid grid-cols-6 gap-1.5 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-lg backdrop-blur-md"
         >
           {STATIONS.map((s) => {
             const Icon = s.icon;
@@ -492,8 +492,8 @@ export default function DioramaClientWrapper() {
                 onClick={() => goStation(s.id)}
                 className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-[10px] font-bold transition-all active:scale-95 ${
                   active
-                    ? "bg-[#00F0FF]/20 text-[#00F0FF] shadow-[0_0_14px_rgba(0,240,255,0.35)] ring-1 ring-[#00F0FF]/60"
-                    : "text-slate-400 hover:bg-cyan-400/10 hover:text-white"
+                    ? "bg-sky-600 text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -507,10 +507,10 @@ export default function DioramaClientWrapper() {
       {/* Bottom-Center Scroll Prompt */}
       <a
         href="#capabilities"
-        className="absolute bottom-5 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-1.5 rounded-full border border-cyan-400/30 bg-[#050C1C]/90 px-3.5 py-2 text-[11px] font-semibold text-cyan-200 backdrop-blur-xl hover:border-[#00F0FF] hover:text-white xl:inline-flex"
+        className="absolute bottom-5 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-[11px] font-semibold text-slate-700 shadow-md backdrop-blur-md hover:border-sky-400 hover:text-sky-700 xl:inline-flex"
       >
         <span>Explore Clinical Architecture</span>
-        <ArrowDown className="h-3.5 w-3.5 text-[#00F0FF]" />
+        <ArrowDown className="h-3.5 w-3.5 text-sky-600" />
       </a>
 
       {/* Bottom-Right Micro Controls (Auto-Tour, Free Orbit, Roof Cutaway, Labels, Reset) */}
@@ -518,10 +518,10 @@ export default function DioramaClientWrapper() {
         <button
           onClick={() => setAutoTour((v) => !v)}
           title={autoTour ? "Pause Auto-Tour" : "Play Auto-Tour"}
-          className={`grid h-10 w-10 place-items-center rounded-full border backdrop-blur-xl transition-all active:scale-95 ${
+          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md backdrop-blur-md transition-all active:scale-95 ${
             autoTour
-              ? "border-[#00F0FF] bg-[#00F0FF]/25 text-[#00F0FF] shadow-[0_0_16px_rgba(0,240,255,0.45)]"
-              : "border-cyan-400/30 bg-[#050C1C]/90 text-slate-200 hover:border-[#00F0FF]"
+              ? "border-sky-600 bg-sky-600 text-white"
+              : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
           }`}
         >
           {autoTour ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -533,10 +533,10 @@ export default function DioramaClientWrapper() {
             setOrbitEnabled((v) => !v);
           }}
           title={orbitEnabled ? "Return to Station Camera" : "Enable 360° Orbit Controls"}
-          className={`grid h-10 w-10 place-items-center rounded-full border backdrop-blur-xl transition-all active:scale-95 ${
+          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md backdrop-blur-md transition-all active:scale-95 ${
             orbitEnabled
-              ? "border-[#B537F2] bg-[#B537F2]/25 text-[#E4B8FF] shadow-[0_0_16px_rgba(181,55,242,0.5)]"
-              : "border-cyan-400/30 bg-[#050C1C]/90 text-slate-200 hover:border-[#00F0FF]"
+              ? "border-violet-600 bg-violet-600 text-white"
+              : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
           }`}
         >
           <Orbit className="h-4 w-4" />
@@ -544,10 +544,10 @@ export default function DioramaClientWrapper() {
         <button
           onClick={() => setRoofOverride(!roofOpen)}
           title={roofOpen ? "Close Roof" : "Open Roof Cutaway"}
-          className={`grid h-10 w-10 place-items-center rounded-full border backdrop-blur-xl transition-all active:scale-95 ${
+          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md backdrop-blur-md transition-all active:scale-95 ${
             roofOpen
-              ? "border-[#00FF9D]/60 bg-[#00FF9D]/18 text-[#00FF9D]"
-              : "border-cyan-400/30 bg-[#050C1C]/90 text-slate-200 hover:border-[#00F0FF]"
+              ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+              : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
           }`}
         >
           <Layers className="h-4 w-4" />
@@ -555,10 +555,10 @@ export default function DioramaClientWrapper() {
         <button
           onClick={() => setShowLabels((v) => !v)}
           title={showLabels ? "Hide 3D Biometric Pills" : "Show 3D Biometric Pills"}
-          className={`grid h-10 w-10 place-items-center rounded-full border backdrop-blur-xl transition-all active:scale-95 ${
+          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md backdrop-blur-md transition-all active:scale-95 ${
             showLabels
-              ? "border-[#00F0FF]/55 bg-[#050C1C]/95 text-[#00F0FF]"
-              : "border-cyan-400/20 bg-[#050C1C]/70 text-slate-500"
+              ? "border-sky-300 bg-sky-50 text-sky-700"
+              : "border-slate-200 bg-white/80 text-slate-400"
           }`}
         >
           <Tag className="h-4 w-4" />
@@ -572,7 +572,7 @@ export default function DioramaClientWrapper() {
             setResetTick((n) => n + 1);
           }}
           title="Reset Camera"
-          className="grid h-10 w-10 place-items-center rounded-full border border-cyan-400/30 bg-[#050C1C]/90 text-slate-200 backdrop-blur-xl hover:border-[#00F0FF] hover:text-white active:scale-95"
+          className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-md backdrop-blur-md hover:border-sky-400 hover:text-sky-700 active:scale-95"
         >
           <RotateCcw className="h-4 w-4" />
         </button>
@@ -605,12 +605,12 @@ export function DashboardScene3D() {
       {/* Interactive 3D Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="chip border border-[#B537F2]/50 bg-[#B537F2]/18 text-[#E4B8FF]">
+          <span className="chip border border-violet-200 bg-violet-50 text-violet-700">
             <Orbit className="h-3 w-3" />
             Drag to Orbit · Scroll to Zoom · Click Seat
           </span>
-          <span className="font-mono text-xs text-cyan-200">
-            Focused: <strong className="text-white">{focused.label}</strong>{" "}
+          <span className="font-mono text-xs text-slate-600">
+            Focused: <strong className="text-slate-900">{focused.label}</strong>{" "}
             <span style={{ color: meta.hex }}>({meta.shortLabel})</span>
           </span>
         </div>
@@ -620,21 +620,21 @@ export function DashboardScene3D() {
             onClick={() => setRoofOpen((v) => !v)}
             className="btn-ghost !px-2.5 !py-1 !text-[11px]"
           >
-            <Layers className="h-3.5 w-3.5 text-[#00F0FF]" />
+            <Layers className="h-3.5 w-3.5 text-sky-600" />
             {roofOpen ? "Hide Roof" : "Show Roof"}
           </button>
           <button
             onClick={() => setShowLabels((v) => !v)}
             className="btn-ghost !px-2.5 !py-1 !text-[11px]"
           >
-            <Eye className="h-3.5 w-3.5 text-[#00FF9D]" />
+            <Eye className="h-3.5 w-3.5 text-emerald-600" />
             {showLabels ? "Labels On" : "Labels Off"}
           </button>
         </div>
       </div>
 
       {/* Interactive 3D Stage */}
-      <div className="relative h-[470px] w-full overflow-hidden rounded-2xl border border-cyan-400/40 bg-[#03060D] shadow-[0_0_32px_rgba(0,240,255,0.16)] sm:h-[520px]">
+      <div className="relative h-[470px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#E8F0F8] shadow-inner sm:h-[520px]">
         {webglOk ? (
           <WebGLErrorBoundary fallback={<NeonIsometricFallback roofOpen={roofOpen} />}>
             <HospitalDiorama
@@ -656,38 +656,38 @@ export function DashboardScene3D() {
         </div>
 
         {/* Bottom-Left Quick Scenario Injector for Clicked 3D Seat */}
-        <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-400/35 bg-[#050C1C]/90 px-3 py-2 text-[11px] backdrop-blur-xl">
+        <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-[11px] shadow-md backdrop-blur-md">
           <div className="flex items-center gap-2 font-mono">
-            <Activity className="h-3.5 w-3.5 text-[#00F0FF]" />
-            <span className="font-bold text-white">{focused.label}</span>
-            <span className="text-slate-400">
-              EAR <b className="text-[#00F0FF]">{focused.metrics.ear.toFixed(2)}</b> · Tilt{" "}
-              <b className="text-white">{focused.metrics.headTiltDeg.toFixed(1)}°</b> · Pain{" "}
-              <b className="text-[#FF8533]">{focused.metrics.painScore}%</b>
+            <Activity className="h-3.5 w-3.5 text-sky-600" />
+            <span className="font-bold text-slate-900">{focused.label}</span>
+            <span className="text-slate-600">
+              EAR <b className="text-sky-700">{focused.metrics.ear.toFixed(2)}</b> · Tilt{" "}
+              <b className="text-slate-900">{focused.metrics.headTiltDeg.toFixed(1)}°</b> · Pain{" "}
+              <b className="text-orange-600">{focused.metrics.painScore}%</b>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               onClick={() => wardEngine.triggerScenario(focused.id, "trigger_sleeping")}
-              className="rounded-lg border border-[#FFB800]/50 bg-[#FFB800]/15 px-2 py-0.5 font-semibold text-[#FFB800] hover:bg-[#FFB800]/25"
+              className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 hover:bg-amber-100"
             >
               Sleeping
             </button>
             <button
               onClick={() => wardEngine.triggerScenario(focused.id, "trigger_pain")}
-              className="rounded-lg border border-[#FF5E00]/50 bg-[#FF5E00]/15 px-2 py-0.5 font-semibold text-[#FF8533] hover:bg-[#FF5E00]/25"
+              className="rounded-lg border border-orange-300 bg-orange-50 px-2 py-0.5 font-semibold text-orange-800 hover:bg-orange-100"
             >
               Pain
             </button>
             <button
               onClick={() => wardEngine.triggerScenario(focused.id, "trigger_faint")}
-              className="rounded-lg border border-[#FF0055]/65 bg-[#FF0055]/20 px-2 py-0.5 font-bold text-[#FF5C93] hover:bg-[#FF0055]/35"
+              className="rounded-lg border border-rose-300 bg-rose-50 px-2 py-0.5 font-bold text-rose-700 hover:bg-rose-100"
             >
               Code Blue
             </button>
             <button
               onClick={() => wardEngine.triggerScenario(focused.id, "dispatch_nurse")}
-              className="rounded-lg border border-[#B537F2]/65 bg-[#B537F2]/20 px-2 py-0.5 font-bold text-[#E4B8FF] hover:bg-[#B537F2]/35"
+              className="rounded-lg border border-violet-300 bg-violet-50 px-2 py-0.5 font-bold text-violet-800 hover:bg-violet-100"
             >
               Dispatch Nurse
             </button>

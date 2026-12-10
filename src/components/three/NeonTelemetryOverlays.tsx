@@ -10,7 +10,7 @@ import { getStatusMeta, isAlertStatus } from "@/lib/status";
 import { FRONTDESK_STATION, SEAT_COORDS } from "./WaitingRoomInterior";
 import type { SeatState } from "@/lib/types";
 
-/** Expanding neon violet/cyan pulse ring above Frontdesk Console whenever a nurse is dispatched. */
+/** Expanding clean clinical pulse ring above Frontdesk Console whenever a nurse is dispatched. */
 function FrontdeskDispatchPulseRing() {
   const meshRef = useRef<THREE.Mesh>(null);
   const matRef = useRef<THREE.MeshBasicMaterial>(null);
@@ -44,7 +44,7 @@ function FrontdeskDispatchPulseRing() {
     const scale = THREE.MathUtils.lerp(0.2, 1.35, 1 - Math.pow(1 - p, 2));
     mesh.visible = true;
     mesh.scale.set(scale, scale, 1);
-    mat.opacity = 0.85 * (1 - p);
+    mat.opacity = 0.75 * (1 - p);
   });
 
   return (
@@ -57,19 +57,17 @@ function FrontdeskDispatchPulseRing() {
       <ringGeometry args={[0.38, 0.52, 32]} />
       <meshBasicMaterial
         ref={matRef}
-        color="#00F0FF"
+        color="#0284C7"
         transparent
         opacity={0}
         side={THREE.DoubleSide}
         depthWrite={false}
-        blending={THREE.AdditiveBlending}
-        toneMapped={false}
       />
     </mesh>
   );
 }
 
-/** Floating Holographic Glowing Status Halo hovering above every 3D waiting seat */
+/** Clean Floating Status Ring hovering above every 3D waiting seat */
 function FloatingSeatHalo({
   x,
   z,
@@ -90,92 +88,71 @@ function FloatingSeatHalo({
   useFrame((state) => {
     const t = state.clock.elapsedTime;
     if (haloRef.current) {
-      haloRef.current.position.y = 1.62 + Math.sin(t * (isCodeBlue ? 4.2 : 2.1) + x) * 0.05;
-      haloRef.current.rotation.z = t * (isCodeBlue ? 1.8 : 0.65);
+      haloRef.current.position.y = 1.62 + Math.sin(t * (isCodeBlue ? 3.5 : 1.8) + x) * 0.04;
+      haloRef.current.rotation.z = t * (isCodeBlue ? 1.4 : 0.5);
     }
     if (isCodeBlue && strobeRingRef.current && strobeMatRef.current) {
-      const wave = (t * 1.45) % 1;
-      const s = 0.65 + wave * 1.25;
+      const wave = (t * 1.2) % 1;
+      const s = 0.65 + wave * 1.15;
       strobeRingRef.current.scale.set(s, s, 1);
-      strobeMatRef.current.opacity = 0.9 * (1 - wave);
+      strobeMatRef.current.opacity = 0.75 * (1 - wave);
     }
   });
 
   return (
     <group position={[x, 0, z]}>
-      {/* Hovering Holographic Halo Ring */}
+      {/* Hovering Status Ring */}
       <group ref={haloRef} position={[0, 1.62, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <mesh>
           <torusGeometry args={[0.42, isCodeBlue ? 0.032 : 0.02, 10, 32]} />
           <meshStandardMaterial
             color={hex}
             emissive={hex}
-            emissiveIntensity={isCodeBlue ? 3.2 : isAlert ? 2.4 : 1.7}
-            toneMapped={false}
+            emissiveIntensity={isCodeBlue ? 0.85 : isAlert ? 0.55 : 0.25}
+            roughness={0.3}
           />
         </mesh>
-        {/* Additive Bloom Glow Disc */}
         <mesh>
-          <ringGeometry args={[0.3, 0.56, 32]} />
+          <ringGeometry args={[0.34, 0.5, 32]} />
           <meshBasicMaterial
             color={hex}
             transparent
-            opacity={isCodeBlue ? 0.42 : isAlert ? 0.28 : 0.16}
+            opacity={isCodeBlue ? 0.22 : isAlert ? 0.14 : 0.08}
             side={THREE.DoubleSide}
             depthWrite={false}
-            blending={THREE.AdditiveBlending}
-            toneMapped={false}
           />
         </mesh>
       </group>
 
-      {/* Floor Neon Strobe Ring + Vertical Code Blue Hologram Beam */}
+      {/* Floor Code Blue Alert Ring */}
       {isCodeBlue && (
-        <>
-          <mesh
-            ref={strobeRingRef}
-            rotation={[-Math.PI / 2, 0, 0]}
-            position={[0, 0.02, 0]}
-          >
-            <ringGeometry args={[0.68, 0.84, 32]} />
-            <meshBasicMaterial
-              ref={strobeMatRef}
-              color="#FF0055"
-              transparent
-              opacity={0.85}
-              side={THREE.DoubleSide}
-              depthWrite={false}
-              blending={THREE.AdditiveBlending}
-              toneMapped={false}
-            />
-          </mesh>
-          <mesh position={[0, 1.55, 0]}>
-            <cylinderGeometry args={[0.16, 0.62, 3.05, 18, 1, true]} />
-            <meshBasicMaterial
-              color="#FF0055"
-              transparent
-              opacity={0.14}
-              side={THREE.DoubleSide}
-              depthWrite={false}
-              blending={THREE.AdditiveBlending}
-              toneMapped={false}
-            />
-          </mesh>
-        </>
+        <mesh
+          ref={strobeRingRef}
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 0.02, 0]}
+        >
+          <ringGeometry args={[0.68, 0.82, 32]} />
+          <meshBasicMaterial
+            ref={strobeMatRef}
+            color="#E11D48"
+            transparent
+            opacity={0.75}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
       )}
 
-      {/* Subtle Alert Floor Aura for Pain / Sleeping / Dispatched */}
+      {/* Subtle Alert Floor Ring for Pain / Sleeping / Dispatched */}
       {isAlert && !isCodeBlue && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]}>
-          <ringGeometry args={[0.68, 0.78, 28]} />
+          <ringGeometry args={[0.68, 0.77, 28]} />
           <meshBasicMaterial
             color={hex}
             transparent
-            opacity={0.55}
+            opacity={0.45}
             side={THREE.DoubleSide}
             depthWrite={false}
-            blending={THREE.AdditiveBlending}
-            toneMapped={false}
           />
         </mesh>
       )}
@@ -197,7 +174,7 @@ export default function NeonTelemetryOverlays({
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const maxSegments = 8 * 8;
 
-  // Instanced neon floor corner brackets around all 8 seats (1 draw call total!)
+  // Instanced floor corner brackets around all 8 seats
   useEffect(() => {
     if (!bracketRef.current) return;
     const halfW = 0.64;
@@ -247,13 +224,13 @@ export default function NeonTelemetryOverlays({
     <group>
       <FrontdeskDispatchPulseRing />
 
-      {/* Instanced Neon Corner Perimeter Brackets */}
+      {/* Instanced Corner Perimeter Brackets */}
       <instancedMesh ref={bracketRef} args={[undefined, undefined, maxSegments]}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshBasicMaterial color="#FFFFFF" toneMapped={false} />
+        <meshBasicMaterial color="#FFFFFF" />
       </instancedMesh>
 
-      {/* Floating Holographic Status Halos above Every Seat */}
+      {/* Floating Status Halos above Every Seat */}
       {seats.map((seat) => {
         const coords = SEAT_COORDS[seat.id];
         if (!coords) return null;
@@ -270,7 +247,7 @@ export default function NeonTelemetryOverlays({
         );
       })}
 
-      {/* Floating High-Neon Dark-Glass <Html> Biometric Pills */}
+      {/* Floating Bright Crisp <Html> Biometric Pills */}
       {showLabels &&
         roofOpen &&
         seats.map((seat: SeatState) => {
@@ -288,20 +265,20 @@ export default function NeonTelemetryOverlays({
               zIndexRange={[18, 0]}
             >
               <div
-                className={`pointer-events-none flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold backdrop-blur-md ${
+                className={`pointer-events-none flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold shadow-md backdrop-blur-md ${
                   isCodeBlue
-                    ? "border-[#FF0055] bg-[#360318]/92 text-[#FF85AE] shadow-[0_0_16px_rgba(255,0,85,0.65)]"
+                    ? "border-rose-400 bg-rose-50/95 text-rose-800"
                     : isSel
-                      ? "border-[#00F0FF] bg-[#04182B]/92 text-[#00F0FF] shadow-[0_0_14px_rgba(0,240,255,0.5)]"
-                      : "border-cyan-400/35 bg-[#050C1C]/90 text-slate-100"
+                      ? "border-sky-500 bg-sky-50/95 text-sky-900"
+                      : "border-slate-200 bg-white/95 text-slate-800"
                 }`}
               >
                 {isCodeBlue ? (
-                  <AlertTriangle className="h-3 w-3 text-[#FF0055]" />
+                  <AlertTriangle className="h-3 w-3 text-rose-600" />
                 ) : (
                   <span
                     className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: meta.hex, boxShadow: `0 0 8px ${meta.hex}` }}
+                    style={{ backgroundColor: meta.hex }}
                   />
                 )}
                 <span>{seat.id}</span>
@@ -309,7 +286,7 @@ export default function NeonTelemetryOverlays({
                   {meta.shortLabel}
                 </span>
                 {seat.status !== "EMPTY" && (
-                  <span className="font-mono text-[9.5px] text-cyan-200/80">
+                  <span className="font-mono text-[9.5px] text-slate-500">
                     {seat.metrics.headTiltDeg.toFixed(0)}°
                   </span>
                 )}

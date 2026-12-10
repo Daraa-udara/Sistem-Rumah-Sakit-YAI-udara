@@ -35,15 +35,15 @@ const PRESETS = [
 ];
 
 const TRACE_ICON: Record<TraceKind, { icon: typeof Bot; tone: string }> = {
-  goal: { icon: Flag, tone: "text-white" },
-  plan: { icon: ListTree, tone: "text-[#00F0FF]" },
-  thought: { icon: BrainCircuit, tone: "text-[#D48BFF]" },
-  tool_call: { icon: Wrench, tone: "text-cyan-300" },
-  tool_result: { icon: ChevronRight, tone: "text-slate-300" },
-  hitl_request: { icon: PauseCircle, tone: "text-[#FFB800]" },
-  hitl_decision: { icon: Hand, tone: "text-[#00FF9D]" },
-  final: { icon: CheckCircle2, tone: "text-[#00FF9D]" },
-  error: { icon: CircleAlert, tone: "text-[#FF5C93]" },
+  goal: { icon: Flag, tone: "text-slate-900" },
+  plan: { icon: ListTree, tone: "text-sky-700" },
+  thought: { icon: BrainCircuit, tone: "text-violet-700" },
+  tool_call: { icon: Wrench, tone: "text-sky-600" },
+  tool_result: { icon: ChevronRight, tone: "text-slate-600" },
+  hitl_request: { icon: PauseCircle, tone: "text-amber-700" },
+  hitl_decision: { icon: Hand, tone: "text-emerald-700" },
+  final: { icon: CheckCircle2, tone: "text-emerald-700" },
+  error: { icon: CircleAlert, tone: "text-rose-600" },
 };
 
 function TraceRow({ s }: { s: TraceStep }) {
@@ -66,7 +66,7 @@ function TraceRow({ s }: { s: TraceStep }) {
           expandable ? "hover:underline" : "cursor-default"
         }`}
       >
-        <span className="mr-1.5 rounded bg-cyan-400/12 px-1 py-0.5 font-mono text-[9px] uppercase text-cyan-300">
+        <span className="mr-1.5 rounded bg-sky-100 px-1 py-0.5 font-mono text-[9px] uppercase text-sky-800">
           {s.kind.replace("_", " ")}
         </span>
         {s.title}
@@ -77,7 +77,7 @@ function TraceRow({ s }: { s: TraceStep }) {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="mt-1.5 overflow-hidden whitespace-pre-wrap rounded-xl border border-cyan-400/18 bg-[#040914] p-2.5 font-sans text-[11px] leading-relaxed text-slate-300"
+            className="mt-1.5 overflow-hidden whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-sans text-[11px] leading-relaxed text-slate-700"
           >
             {s.detail}
           </motion.pre>
@@ -87,7 +87,7 @@ function TraceRow({ s }: { s: TraceStep }) {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="mt-1.5 max-h-36 overflow-auto rounded-xl border border-cyan-400/15 bg-[#040914] p-2 font-mono text-[10px] text-cyan-200/85"
+            className="mt-1.5 max-h-36 overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-2 font-mono text-[10px] text-slate-700"
           >
             {JSON.stringify(s.data, null, 2)}
           </motion.pre>
@@ -205,13 +205,13 @@ export default function TriageCopilotPanel() {
     <section className="panel flex flex-col p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="panel-title flex items-center gap-2">
-          <span className="grid h-7 w-7 place-items-center rounded-xl border border-[#B537F2]/60 bg-[#B537F2]/20 text-[#E4B8FF] shadow-[0_0_14px_rgba(181,55,242,0.35)]">
+          <span className="grid h-7 w-7 place-items-center rounded-xl border border-violet-200 bg-violet-50 text-violet-600">
             <Bot className="h-3.5 w-3.5" />
           </span>
           Gemini Clinical Triage Copilot
         </h2>
         {engine && (
-          <span className="chip border border-[#B537F2]/45 bg-[#B537F2]/16 text-[#E4B8FF]">
+          <span className="chip border border-violet-200 bg-violet-50 text-violet-700">
             {engine}
           </span>
         )}
@@ -223,9 +223,9 @@ export default function TriageCopilotPanel() {
         onClick={() => void runAudit("")}
       >
         {busy ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00F0FF]" />
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
         ) : (
-          <Sparkles className="h-3.5 w-3.5 text-[#00F0FF]" />
+          <Sparkles className="h-3.5 w-3.5 text-white" />
         )}
         Run Waiting Room Patient-Safety Audit
       </button>
@@ -242,10 +242,10 @@ export default function TriageCopilotPanel() {
           onChange={(e) => setGoal(e.target.value)}
           placeholder="Ask Copilot to triage waiting bays…"
           maxLength={400}
-          className="min-w-0 flex-1 rounded-xl border border-cyan-400/25 bg-[#040914] px-3 py-1.5 text-xs text-white placeholder:text-slate-500 outline-none focus:border-[#00F0FF]"
+          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"
         />
         <button className="btn-ghost !px-2.5" disabled={busy || !goal.trim()} aria-label="Send clinical goal">
-          <Send className="h-3.5 w-3.5 text-[#00F0FF]" />
+          <Send className="h-3.5 w-3.5 text-sky-600" />
         </button>
       </form>
 
@@ -258,7 +258,7 @@ export default function TriageCopilotPanel() {
               setGoal(p);
               void runAudit(p);
             }}
-            className="rounded-lg border border-cyan-400/18 bg-[#040914] px-2 py-1 text-left text-[10.5px] leading-snug text-slate-300 transition-colors hover:border-[#00F0FF]/55 hover:text-white disabled:opacity-40"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-left text-[10.5px] leading-snug text-slate-700 transition-colors hover:border-sky-300 hover:bg-sky-50 hover:text-sky-900 disabled:opacity-40"
           >
             {p}
           </button>
@@ -271,9 +271,9 @@ export default function TriageCopilotPanel() {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="mt-3 flex items-center gap-2 rounded-xl border border-[#FFB800]/55 bg-[#FFB800]/14 px-3 py-2 text-xs font-bold text-[#FFD147]"
+            className="mt-3 flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900"
           >
-            <PauseCircle className="h-4 w-4 shrink-0" />
+            <PauseCircle className="h-4 w-4 shrink-0 text-amber-600" />
             HITL Gate Active · {openPending} clinical dispatch{openPending > 1 ? "es" : ""} awaiting Nurse confirmation
           </motion.div>
         )}
@@ -292,15 +292,15 @@ export default function TriageCopilotPanel() {
         </div>
       )}
 
-      <div className="mt-4 flex items-center justify-between border-t border-cyan-400/15 pt-3">
+      <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3">
         <span className="panel-title">Clinical Reasoning &amp; Tool Trace</span>
-        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00F0FF]" />}
+        {busy && <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-600" />}
       </div>
 
       <ol ref={listRef} className="mt-2.5 max-h-[340px] space-y-2.5 overflow-y-auto pr-1">
         {trace.length === 0 && !busy && (
-          <li className="rounded-xl border border-cyan-400/15 bg-[#040914] p-2.5 text-[11px] leading-relaxed text-slate-400">
-            Click <strong className="text-cyan-200">Run Waiting Room Patient-Safety Audit</strong> to let Gemini Flash inspect all 8 seats, rank clinical acuity, and draft nurse dispatches for Frontdesk confirmation.
+          <li className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] leading-relaxed text-slate-600">
+            Click <strong className="text-sky-700">Run Waiting Room Patient-Safety Audit</strong> to let Gemini Flash inspect all 8 seats, rank clinical acuity, and draft nurse dispatches for Frontdesk confirmation.
           </li>
         )}
         {trace.map((s) => (

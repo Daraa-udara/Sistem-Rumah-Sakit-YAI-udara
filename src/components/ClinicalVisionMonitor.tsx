@@ -434,7 +434,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
       <div className="flex flex-wrap items-center gap-1.5">
         {mode === "demo" ? (
           <>
-            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-cyan-400/20 bg-[#050B18] p-0.5">
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-0.5">
               {DEMO_CLIPS.map((clip) => {
                 const active = !customFileName && !syntheticFallback && activeClipId === clip.id;
                 return (
@@ -444,8 +444,8 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
                     title={clip.hint}
                     className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-all ${
                       active
-                        ? "bg-[#00F0FF]/20 text-[#00F0FF] shadow-[0_0_12px_rgba(0,240,255,0.3)]"
-                        : "text-slate-400 hover:text-white"
+                        ? "bg-sky-600 text-white shadow-2xs"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     <Film className="h-3 w-3" />
@@ -458,7 +458,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
               onClick={() => fileInputRef.current?.click()}
               className="btn-ghost !px-2.5 !py-1 !text-[11px]"
             >
-              <Upload className="h-3.5 w-3.5 text-[#00F0FF]" />
+              <Upload className="h-3.5 w-3.5 text-sky-600" />
               Upload CCTV
             </button>
             <button
@@ -467,7 +467,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
                 setSyntheticFallback((v) => !v);
               }}
               className={`btn-ghost !px-2.5 !py-1 !text-[11px] ${
-                syntheticFallback ? "!border-[#B537F2] !bg-[#B537F2]/20 !text-[#E4B8FF]" : ""
+                syntheticFallback ? "!border-violet-400 !bg-violet-50 !text-violet-800" : ""
               }`}
             >
               <Cpu className="h-3.5 w-3.5" />
@@ -510,7 +510,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
               className="btn-ghost !px-2.5 !py-1.5 !text-[11px]"
               title="Flip between front webcam and rear mobile camera"
             >
-              <SwitchCamera className="h-3.5 w-3.5 text-[#00F0FF]" />
+              <SwitchCamera className="h-3.5 w-3.5 text-sky-600" />
               {facing === "user" ? "Front Cam" : "Rear Cam"}
             </button>
             <button
@@ -518,32 +518,32 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
               className="btn-ghost !px-2.5 !py-1.5 !text-[11px]"
               title="Capture hospital CCTV NVR app window"
             >
-              <MonitorUp className="h-3.5 w-3.5 text-[#B537F2]" />
+              <MonitorUp className="h-3.5 w-3.5 text-violet-600" />
               NVR Window
             </button>
             <button
               onClick={() => fileInputRef.current?.click()}
               className="btn-ghost !px-2.5 !py-1.5 !text-[11px]"
             >
-              <FileVideo className="h-3.5 w-3.5 text-[#00FF9D]" />
+              <FileVideo className="h-3.5 w-3.5 text-emerald-600" />
               Local Video
             </button>
           </>
         )}
 
-        {/* Zero-Video Privacy Neon Wireframe Toggle */}
+        {/* Zero-Video Privacy Wireframe Toggle */}
         <button
           onClick={() => updateSettings({ privacyWireframe: !settings.privacyWireframe })}
           className={`ml-auto flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-all ${
             settings.privacyWireframe
-              ? "border-[#00FF9D] bg-[#00FF9D]/18 text-[#00FF9D] shadow-[0_0_16px_rgba(0,255,157,0.35)]"
-              : "border-cyan-400/25 bg-[#060C1C] text-slate-300 hover:border-cyan-400/60"
+              ? "border-emerald-400 bg-emerald-50 text-emerald-800"
+              : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
           }`}
         >
           {settings.privacyWireframe ? (
             <EyeOff className="h-3.5 w-3.5" />
           ) : (
-            <Eye className="h-3.5 w-3.5 text-[#00F0FF]" />
+            <Eye className="h-3.5 w-3.5 text-sky-600" />
           )}
           Zero-Video Wireframe
         </button>
@@ -557,8 +557,8 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
           }
           className={`flex items-center gap-1 rounded-xl border px-2.5 py-1 font-mono text-[11px] font-bold transition-all ${
             settings.timeWarpMode === "JUDGE_5S"
-              ? "border-[#FFB800]/70 bg-[#FFB800]/18 text-[#FFB800] shadow-[0_0_12px_rgba(255,184,0,0.3)]"
-              : "border-cyan-400/35 bg-[#00F0FF]/12 text-[#00F0FF]"
+              ? "border-amber-300 bg-amber-50 text-amber-800"
+              : "border-sky-200 bg-sky-50 text-sky-800"
           }`}
         >
           <Clock className="h-3 w-3" />
@@ -581,7 +581,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
       {/* Seat Binding Bar */}
       <div className="panel-subtle flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[11px]">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-bold uppercase tracking-wider text-cyan-300/80">
+          <span className="font-bold uppercase tracking-wider text-slate-600">
             Bound Seat:
           </span>
           {seats.map((seat) => {
@@ -595,8 +595,8 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
                 }}
                 className={`rounded-lg px-2 py-0.5 font-mono text-[10.5px] font-bold transition-all ${
                   active
-                    ? "border border-[#00F0FF] bg-[#00F0FF]/20 text-[#00F0FF] shadow-[0_0_10px_rgba(0,240,255,0.4)]"
-                    : "border border-cyan-400/15 bg-[#040914] text-slate-400 hover:text-white"
+                    ? "border border-sky-600 bg-sky-600 text-white"
+                    : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
                 }`}
               >
                 {seat.id}
@@ -607,30 +607,30 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
 
         <div className="flex items-center gap-2 font-mono text-[10.5px]">
           {modelState === "loading" && (
-            <span className="flex items-center gap-1 text-[#FFB800]">
+            <span className="flex items-center gap-1 font-semibold text-amber-700">
               <Loader2 className="h-3 w-3 animate-spin" /> Loading MediaPipe Face + Pose…
             </span>
           )}
           {modelState === "ready" && (
-            <span className="flex items-center gap-1 text-[#00FF9D]">
+            <span className="flex items-center gap-1 font-semibold text-emerald-700">
               <ShieldCheck className="h-3.5 w-3.5" />
               MediaPipe Ready ({delegate})
             </span>
           )}
           {modelState === "error" && (
-            <span className="text-[#FF5C93]">{modelErr ?? "Model load failed"}</span>
+            <span className="font-semibold text-rose-600">{modelErr ?? "Model load failed"}</span>
           )}
         </div>
       </div>
 
       {camErr && (
-        <div className="rounded-xl border border-[#FF0055]/50 bg-[#FF0055]/12 px-3 py-2 text-xs text-[#FF85AE]">
+        <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-700">
           {camErr}
         </div>
       )}
 
-      {/* High-Neon Video + 60 FPS Canvas 2D Biometric HUD Stage */}
-      <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-cyan-400/40 bg-[#03060D] shadow-[0_0_32px_rgba(0,240,255,0.16)]">
+      {/* Bright Video + 60 FPS Canvas 2D Biometric HUD Stage */}
+      <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#EEF4FA] shadow-inner">
         <video
           ref={videoRef}
           muted
@@ -650,8 +650,8 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
 
         {/* Top-Left Live Feed Badge */}
         <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
-          <span className="chip border border-cyan-400/45 bg-[#040914]/90 text-[#00F0FF] backdrop-blur-md">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#00FF9D]" />
+          <span className="chip border border-slate-200 bg-white/95 text-slate-800 shadow-sm backdrop-blur-md">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
             {mode === "demo"
               ? customFileName
                 ? `UPLOADED CCTV · ${customFileName}`
@@ -664,7 +664,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
           </span>
 
           {hudSummary.phoneGuard && (
-            <span className="chip border border-[#00F0FF]/60 bg-[#042436]/90 text-[#8DF8FF]">
+            <span className="chip border border-sky-300 bg-sky-50/95 text-sky-800 shadow-sm">
               <Smartphone className="h-3 w-3" />
               Phone-Lookdown Guard Active
             </span>
@@ -673,12 +673,12 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
 
         {/* Autoplay Tap Overlay if Browser Blocked Video Autoplay */}
         {needsPlayTap && (
-          <div className="absolute inset-0 grid place-items-center bg-[#03060D]/70 backdrop-blur-xs">
+          <div className="absolute inset-0 grid place-items-center bg-slate-900/35 backdrop-blur-xs">
             <button
               onClick={() => {
                 void videoRef.current?.play().then(() => setNeedsPlayTap(false));
               }}
-              className="btn-primary !rounded-full !px-5 !py-2.5 text-sm"
+              className="btn-primary !rounded-full !px-5 !py-2.5 text-sm shadow-lg"
             >
               <Play className="h-4 w-4" />
               Play Hospital CCTV Stream
@@ -693,25 +693,25 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
           <span style={{ color: seatMeta.hex }} className="font-bold">
             ● {boundSeat.label}: {seatMeta.shortLabel}
           </span>
-          <span className="text-slate-300">
-            EAR <b className="text-[#00F0FF]">{boundSeat.metrics.ear.toFixed(2)}</b>
+          <span className="text-slate-600">
+            EAR <b className="text-sky-700">{boundSeat.metrics.ear.toFixed(2)}</b>
           </span>
-          <span className="text-slate-300">
-            TILT <b className="text-white">{boundSeat.metrics.headTiltDeg.toFixed(1)}°</b>
+          <span className="text-slate-600">
+            TILT <b className="text-slate-900">{boundSeat.metrics.headTiltDeg.toFixed(1)}°</b>
           </span>
-          <span className="text-slate-300">
-            PAIN <b className="text-[#FF8533]">{boundSeat.metrics.painScore}%</b>
+          <span className="text-slate-600">
+            PAIN <b className="text-orange-600">{boundSeat.metrics.painScore}%</b>
           </span>
-          <span className="text-slate-300">
-            EYES CLOSED <b className="text-[#FFB800]">{boundSeat.metrics.eyesClosedSec.toFixed(1)}s</b>
+          <span className="text-slate-600">
+            EYES CLOSED <b className="text-amber-700">{boundSeat.metrics.eyesClosedSec.toFixed(1)}s</b>
           </span>
-          <span className="text-slate-300">
-            LIGHT <b className="text-[#00FF9D]">{hudSummary.lum}%</b>
+          <span className="text-slate-600">
+            LIGHT <b className="text-emerald-700">{hudSummary.lum}%</b>
           </span>
         </div>
         <button
           onClick={() => analyzerRef.current.reset()}
-          className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/20 px-2 py-0.5 text-[10.5px] font-semibold text-cyan-300 hover:border-cyan-400/60"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-[10.5px] font-semibold text-slate-700 hover:border-sky-400 hover:text-sky-700"
         >
           <RefreshCcw className="h-3 w-3" />
           Reset Timer

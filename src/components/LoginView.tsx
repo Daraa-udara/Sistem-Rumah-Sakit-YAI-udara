@@ -46,7 +46,7 @@ export default function LoginView({ callbackUrl }: { callbackUrl: string }) {
   const [err, setErr] = useState<string | null>(null);
 
   return (
-    <div className="neon-cyber-grid relative min-h-[calc(100dvh-3.5rem)] overflow-hidden bg-[#03060D] px-4 py-10 sm:px-6 lg:py-16">
+    <div className="neon-cyber-grid relative min-h-[calc(100dvh-3.5rem)] overflow-hidden bg-[#F1F5F9] px-4 py-10 sm:px-6 lg:py-16">
       <div className="relative mx-auto grid max-w-5xl items-center gap-8 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
         <motion.div
           initial={{ opacity: 0, y: 14 }}
@@ -54,15 +54,15 @@ export default function LoginView({ callbackUrl }: { callbackUrl: string }) {
           className="space-y-6"
         >
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#00F0FF]/45 bg-[#00F0FF]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#00F0FF]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-sky-700">
               <ShieldCheck className="h-3.5 w-3.5" />
               Hospital Frontdesk Portal
             </span>
-            <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
               Enter the live{" "}
-              <span className="text-[#00F0FF] glow-cyan">Patient-Safety Command Center</span>.
+              <span className="text-sky-600">Patient-Safety Command Center</span>.
             </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
               Sign in with Google via Firebase Authentication or jump straight in with Instant Judge
               Demo Access—all 4 clinical monitoring modes run seamlessly out of the box.
             </p>
@@ -72,22 +72,22 @@ export default function LoginView({ callbackUrl }: { callbackUrl: string }) {
             {MODULES.map(({ icon: Icon, title, desc }) => (
               <div key={title} className="panel p-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-cyan-400/30 bg-[#050C1C] text-[#00F0FF]">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-sky-200 bg-sky-50 text-sky-600">
                     <Icon className="h-4 w-4" />
                   </span>
-                  <h2 className="font-display text-xs font-bold text-white">{title}</h2>
+                  <h2 className="font-display text-xs font-bold text-slate-900">{title}</h2>
                 </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-400">{desc}</p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600">{desc}</p>
               </div>
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-            <span className="chip border border-[#00FF9D]/40 bg-[#00FF9D]/12 text-[#00FF9D]">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+            <span className="chip border border-emerald-200 bg-emerald-50 text-emerald-700">
               <Lock className="h-3 w-3" />
               Zero-Video Edge Privacy
             </span>
-            <Link href="/" className="font-semibold text-cyan-300 hover:text-white">
+            <Link href="/" className="font-semibold text-sky-700 hover:text-sky-900">
               Explore the 3D Waiting Room Tour →
             </Link>
           </div>
@@ -96,23 +96,23 @@ export default function LoginView({ callbackUrl }: { callbackUrl: string }) {
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          className="panel neon-sweep-border p-6 sm:p-8"
+          className="panel p-6 shadow-xl sm:p-8"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="chip border border-[#FFB800]/40 bg-[#FFB800]/12 text-[#FFB800]">
+            <span className="chip border border-amber-200 bg-amber-50 text-amber-800">
               <Flame className="h-3 w-3" />
               Firebase · {FIREBASE_PROJECT_ID}
             </span>
-            <span className="font-mono text-[11px] text-slate-400">→ {callbackUrl}</span>
+            <span className="font-mono text-[11px] text-slate-500">→ {callbackUrl}</span>
           </div>
 
-          <h2 className="mt-4 font-display text-2xl font-bold text-white">Clinician Sign In</h2>
-          <p className="mt-1.5 text-sm text-slate-400">
+          <h2 className="mt-4 font-display text-2xl font-bold text-slate-900">Clinician Sign In</h2>
+          <p className="mt-1.5 text-sm text-slate-600">
             Authenticate as a Frontdesk Triage Nurse or launch an instant Judge Demo session.
           </p>
 
           {err && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-[#FF0055]/50 bg-[#FF0055]/14 p-3 text-xs text-[#FF85AE]">
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-700">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{err}</span>
             </div>
@@ -120,7 +120,7 @@ export default function LoginView({ callbackUrl }: { callbackUrl: string }) {
 
           <div className="mt-6 space-y-3">
             <GoogleSignInButton
-              callbackUrl={callbackUrl}
+              callbackUrl="/dashboard"
               label="Continue with Google"
               className="w-full"
               onError={setErr}

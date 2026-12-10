@@ -69,7 +69,7 @@ export default function SbarReportModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 grid place-items-center bg-[#02050B]/82 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 grid place-items-center bg-slate-900/45 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -79,19 +79,19 @@ export default function SbarReportModal({
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 8 }}
-        className="panel neon-sweep-border max-h-[88dvh] w-full max-w-xl overflow-y-auto p-6"
+        className="panel max-h-[88dvh] w-full max-w-xl overflow-y-auto p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-cyan-400/20 pb-4">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl border border-[#B537F2]/60 bg-[#B537F2]/18 text-[#E4B8FF]">
+            <span className="grid h-9 w-9 place-items-center rounded-xl border border-violet-200 bg-violet-50 text-violet-600">
               <FileText className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="font-display text-lg font-bold text-white">
+              <h2 className="font-display text-lg font-bold text-slate-900">
                 SBAR Clinical Handoff · {seat.label}
               </h2>
-              <p className="font-mono text-[11px] text-cyan-300/80">
+              <p className="font-mono text-[11px] text-slate-500">
                 Patient {seat.patientCode} · {seat.zoneLabel}
               </p>
             </div>
@@ -102,42 +102,42 @@ export default function SbarReportModal({
         </div>
 
         {loading ? (
-          <div className="grid place-items-center gap-2 py-12 text-xs text-cyan-200">
-            <Loader2 className="h-6 w-6 animate-spin text-[#00F0FF]" />
+          <div className="grid place-items-center gap-2 py-12 text-xs text-slate-600">
+            <Loader2 className="h-6 w-6 animate-spin text-sky-600" />
             Synthesizing Gemini 2.5 Flash SBAR Handoff from Edge Biometrics…
           </div>
         ) : report ? (
           <div className="mt-4 space-y-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#FF0055]/50 bg-[#FF0055]/14 px-3 py-2">
-              <span className="font-mono font-extrabold text-[#FF85AE]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2">
+              <span className="font-mono font-extrabold text-rose-700">
                 {report.priorityCode}
               </span>
-              <span className="chip border border-[#B537F2]/50 bg-[#B537F2]/20 text-[#E4B8FF]">
+              <span className="chip border border-violet-200 bg-violet-50 text-violet-700">
                 <Sparkles className="h-3 w-3" />
                 {report.poweredBy}
               </span>
             </div>
 
             {[
-              { k: "S · SITUATION", v: report.situation, accent: "text-[#00F0FF]" },
-              { k: "B · BACKGROUND", v: report.background, accent: "text-[#D48BFF]" },
-              { k: "A · BIOMETRIC ASSESSMENT", v: report.assessment, accent: "text-[#FFB800]" },
-              { k: "R · CLINICAL RECOMMENDATION", v: report.recommendation, accent: "text-[#00FF9D]" },
+              { k: "S · SITUATION", v: report.situation, accent: "text-sky-700" },
+              { k: "B · BACKGROUND", v: report.background, accent: "text-violet-700" },
+              { k: "A · BIOMETRIC ASSESSMENT", v: report.assessment, accent: "text-amber-700" },
+              { k: "R · CLINICAL RECOMMENDATION", v: report.recommendation, accent: "text-emerald-700" },
             ].map((sec) => (
               <div
                 key={sec.k}
-                className="rounded-xl border border-cyan-400/20 bg-[#040A17] p-3"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3"
               >
                 <div className={`font-mono text-[10px] font-bold uppercase tracking-wider ${sec.accent}`}>
                   {sec.k}
                 </div>
-                <p className="mt-1 leading-relaxed text-slate-200">{sec.v}</p>
+                <p className="mt-1 leading-relaxed text-slate-800">{sec.v}</p>
               </div>
             ))}
 
             <div className="flex justify-end gap-2 pt-2">
               <button onClick={() => void copySbar()} className="btn-ghost">
-                {copied ? <Check className="h-3.5 w-3.5 text-[#00FF9D]" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? "Copied SBAR" : "Copy Handoff Text"}
               </button>
               <button onClick={onClose} className="btn-primary">
@@ -146,7 +146,7 @@ export default function SbarReportModal({
             </div>
           </div>
         ) : (
-          <div className="py-8 text-center text-xs text-slate-400">
+          <div className="py-8 text-center text-xs text-slate-500">
             Could not generate SBAR report right now.
           </div>
         )}

@@ -35,7 +35,7 @@ const CORE_PILLARS = [
     title: "Every waiting seat gains a 60 FPS safety sentinel",
     desc: "MediaPipe FaceLandmarker (with Blendshapes) and PoseLandmarker run 100% locally in the browser to monitor blink cadence (EAR), lateral head roll, torso slump, pain grimaces, and chest clutching.",
     icon: Camera,
-    accent: "text-[#00F0FF]",
+    accent: "text-sky-600",
     points: [
       "Phone-Lookdown Anti-False-Positive Filter keeps normal browsing SAFE",
       "Judge Time-Warp toggle: Real Hospital 5m (300s) vs. Judge Demo 5s",
@@ -45,13 +45,13 @@ const CORE_PILLARS = [
   {
     eyebrow: "02 · Instant Code Blue & Pain Triage",
     title: "Detect silent fainting in 2 seconds—not 5 minutes",
-    desc: "When closed eyes (EAR < 0.18) combine with a sudden head slump (≥ 28°) for ≥ 2 seconds, AegisMed fires a Hyper Crimson Code Blue alert, Web Audio siren, and bilingual EN/ID Voice PA.",
+    desc: "When closed eyes (EAR < 0.18) combine with a sudden head slump (≥ 28°) for ≥ 2 seconds, AegisMed fires a Code Blue alert, Web Audio siren, and bilingual EN/ID Voice PA.",
     icon: HeartPulse,
-    accent: "text-[#FF0055]",
+    accent: "text-rose-600",
     points: [
       "4-tier clinical acuity: SAFE, SLEEPING, PAIN DISTRESS & CODE BLUE",
-      "Zero-Video Privacy Neon Wireframe blacks out patient identity on-screen",
-      "Glowing 3D neon pathways guide rapid transfers to the Doctor Door",
+      "Zero-Video Privacy Blueprint Wireframe masks patient identity on-screen",
+      "Clear 3D floor pathways guide rapid transfers to the Doctor Door",
     ],
   },
   {
@@ -59,7 +59,7 @@ const CORE_PILLARS = [
     title: "AI drafts SBAR handoffs. Nurses command care.",
     desc: "Gemini 2.5 Flash synthesizes live biometric readings into structured SBAR Clinical Handoff Reports and queues priority nurse dispatches behind one-tap Frontdesk verification.",
     icon: Bot,
-    accent: "text-[#D48BFF]",
+    accent: "text-violet-600",
     points: [
       "Automatic fallback clinical rule engine works with zero API keys",
       "Firebase RTDB (0ms status push / 1.5s heartbeat) + BroadcastChannel",
@@ -100,11 +100,11 @@ const PIPELINE_STEPS = [
 ];
 
 const CLINICAL_STATES = [
-  { name: "SAFE", hex: "#00FF9D", desc: "EAR ≥ 0.18 · Upright · Phone Guard OK" },
-  { name: "SLEEPING", hex: "#FFB800", desc: "Eyes closed ≥ 5m (5s Demo) · Check-In" },
-  { name: "PAIN DISTRESS", hex: "#FF5E00", desc: "Grimace ≥ 62% or Chest/Head Clutch" },
-  { name: "CODE BLUE", hex: "#FF0055", desc: "Eyes closed + Tilt ≥ 28° for ≥ 2s" },
-  { name: "DISPATCHED", hex: "#B537F2", desc: "Nurse rushing patient → Doctor Bay" },
+  { name: "SAFE", hex: "#059669", desc: "EAR ≥ 0.18 · Upright · Phone Guard OK" },
+  { name: "SLEEPING", hex: "#D97706", desc: "Eyes closed ≥ 5m (5s Demo) · Check-In" },
+  { name: "PAIN DISTRESS", hex: "#EA580C", desc: "Grimace ≥ 62% or Chest/Head Clutch" },
+  { name: "CODE BLUE", hex: "#E11D48", desc: "Eyes closed + Tilt ≥ 28° for ≥ 2s" },
+  { name: "DISPATCHED", hex: "#7C3AED", desc: "Nurse rushing patient → Doctor Bay" },
 ];
 
 const WORKSPACE_MODULES = [
@@ -118,7 +118,7 @@ const WORKSPACE_MODULES = [
     icon: BarChart3,
     route: "/analytics",
     title: "Clinical Response Analytics",
-    desc: "Interactive neon Recharts comparing Manual vs. AegisMed AI detection latency, Code Blue SLA compliance, and cumulative nurse triage minutes saved.",
+    desc: "Interactive clinical charts comparing Manual vs. AegisMed AI detection latency, Code Blue SLA compliance, and cumulative nurse triage minutes saved.",
   },
   {
     icon: Smartphone,
@@ -132,7 +132,7 @@ const PRIVACY_PILLARS = [
   {
     icon: EyeOff,
     title: "Zero-Video Privacy Wireframe",
-    desc: "Toggle one switch to black out patient faces into an obsidian neon cyber-grid, showing ONLY glowing biometric mesh and skeletal posture vectors.",
+    desc: "Toggle one switch to replace raw video with a clean clinical blueprint grid showing ONLY biometric mesh and skeletal posture vectors.",
   },
   {
     icon: ShieldCheck,
@@ -162,27 +162,27 @@ export default function LandingPage() {
   );
 
   return (
-    <div className="bg-[#03060D] text-slate-100">
-      {/* 1. Interactive High-Neon 3D Hospital Waiting Room Architectural Tour */}
+    <div className="bg-[#F1F5F9] text-slate-900">
+      {/* 1. Interactive Bright 3D Hospital Waiting Room Architectural Tour */}
       <DioramaClientWrapper />
 
       {/* 2. Clinical Capabilities & Architecture */}
       <section
         id="capabilities"
-        className="scroll-mt-16 border-b border-cyan-400/15 bg-[#040915] py-20 sm:py-24"
+        className="scroll-mt-16 border-b border-slate-200 bg-white py-20 sm:py-24"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
           <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#00F0FF]/40 bg-[#00F0FF]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#00F0FF]">
+              <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-sky-700">
                 <Sparkles className="h-3.5 w-3.5" />
                 Clinical Edge-AI Architecture
               </span>
-              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                Futuristic hospital waiting room safety, engineered for real patient emergencies.
+              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                Modern hospital waiting room safety, engineered for real patient emergencies.
               </h2>
             </div>
-            <p className="text-sm leading-relaxed text-slate-300 sm:text-[15px]">
+            <p className="text-sm leading-relaxed text-slate-600 sm:text-[15px]">
               Crowded outpatient and ER waiting rooms leave vulnerable patients unseen between
               check-in and physician call. AegisMed monitors ocular closure, acute pain expressions,
               and syncope collapse continuously at 60 FPS so Frontdesk nurses intervene in seconds.
@@ -191,19 +191,19 @@ export default function LandingPage() {
 
           <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { label: "Video Egress", value: "0 Bytes", sub: "100% browser edge CV", cls: "text-[#00FF9D] glow-emerald" },
-              { label: "Syncope Trigger", value: "2.0 sec", sub: "EAR < 0.18 + Tilt ≥ 28°", cls: "text-[#FF0055] glow-crimson" },
-              { label: "HUD Frame Rate", value: "60 FPS", sub: "Decoupled rAF canvas", cls: "text-[#00F0FF] glow-cyan" },
-              { label: "Cloud Sync", value: "0ms / 1.5s", sub: "RTDB + BroadcastChannel", cls: "text-[#D48BFF] glow-violet" },
+              { label: "Video Egress", value: "0 Bytes", sub: "100% browser edge CV", cls: "text-emerald-700" },
+              { label: "Syncope Trigger", value: "2.0 sec", sub: "EAR < 0.18 + Tilt ≥ 28°", cls: "text-rose-600" },
+              { label: "HUD Frame Rate", value: "60 FPS", sub: "Decoupled rAF canvas", cls: "text-sky-700" },
+              { label: "Cloud Sync", value: "0ms / 1.5s", sub: "RTDB + BroadcastChannel", cls: "text-violet-700" },
             ].map((item) => (
               <div key={item.label} className="panel p-4">
-                <div className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                <div className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-slate-500">
                   {item.label}
                 </div>
                 <div className={`mt-1.5 font-display text-2xl font-bold ${item.cls}`}>
                   {item.value}
                 </div>
-                <div className="mt-0.5 text-xs text-slate-400">{item.sub}</div>
+                <div className="mt-0.5 text-xs text-slate-500">{item.sub}</div>
               </div>
             ))}
           </div>
@@ -220,23 +220,23 @@ export default function LandingPage() {
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-cyan-300/80">
+                    <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-sky-700">
                       {eyebrow}
                     </span>
-                    <span className="grid h-10 w-10 place-items-center rounded-2xl border border-cyan-400/30 bg-[#050C1C]">
+                    <span className="grid h-10 w-10 place-items-center rounded-2xl border border-slate-200 bg-slate-50">
                       <Icon className={`h-5 w-5 ${accent}`} />
                     </span>
                   </div>
-                  <h3 className="mt-4 font-display text-xl font-bold tracking-tight text-white">
+                  <h3 className="mt-4 font-display text-xl font-bold tracking-tight text-slate-900">
                     {title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-300">{desc}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-600">{desc}</p>
                 </div>
 
-                <ul className="mt-5 space-y-2 border-t border-cyan-400/15 pt-4 text-xs text-slate-200">
+                <ul className="mt-5 space-y-2 border-t border-slate-200 pt-4 text-xs text-slate-700">
                   {points.map((pt) => (
                     <li key={pt} className="flex items-start gap-2">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00FF9D]" />
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                       <span>{pt}</span>
                     </li>
                   ))}
@@ -250,15 +250,15 @@ export default function LandingPage() {
       {/* 3. Clinical Pipeline & 5-State Patient Safety FSM */}
       <section
         id="how-it-works"
-        className="neon-cyber-grid scroll-mt-16 border-b border-cyan-400/15 bg-[#03060D] py-20 sm:py-24"
+        className="neon-cyber-grid scroll-mt-16 border-b border-slate-200 bg-[#F1F5F9] py-20 sm:py-24"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#B537F2]/45 bg-[#B537F2]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#E4B8FF]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-violet-700">
               <Cpu className="h-3.5 w-3.5" />
               End-to-End Clinical Pipeline
             </span>
-            <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
               From waiting room camera landmarks to bedside nurse arrival in seconds.
             </h2>
           </div>
@@ -268,17 +268,17 @@ export default function LandingPage() {
               <div key={item.step} className="panel flex flex-col justify-between p-5">
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold text-[#00F0FF]">
+                    <span className="font-mono text-xs font-bold text-sky-700">
                       STEP {item.step}
                     </span>
-                    <span className="rounded-full border border-cyan-400/25 bg-[#050C1C] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-cyan-200">
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
                       {item.tag}
                     </span>
                   </div>
-                  <h3 className="mt-3 font-display text-base font-bold text-white">
+                  <h3 className="mt-3 font-display text-base font-bold text-slate-900">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-300">{item.detail}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-600">{item.detail}</p>
                 </div>
               </div>
             ))}
@@ -288,12 +288,12 @@ export default function LandingPage() {
           <div className="panel mt-8 p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Radio className="h-4 w-4 text-[#00F0FF]" />
-                <span className="font-display text-sm font-bold text-white">
+                <Radio className="h-4 w-4 text-sky-600" />
+                <span className="font-display text-sm font-bold text-slate-900">
                   Real-Time Patient-Safety State Machine
                 </span>
               </div>
-              <span className="font-mono text-[11px] text-cyan-300/80">
+              <span className="font-mono text-[11px] text-slate-500">
                 Phone-Lookdown Guard · 5m/5s Time-Warp · Instant 2s Faint Escalation
               </span>
             </div>
@@ -301,17 +301,17 @@ export default function LandingPage() {
               {CLINICAL_STATES.map((st) => (
                 <div
                   key={st.name}
-                  className="rounded-xl border bg-[#040914] p-3"
-                  style={{ borderColor: `${st.hex}55` }}
+                  className="rounded-xl border bg-slate-50 p-3"
+                  style={{ borderColor: `${st.hex}45` }}
                 >
                   <div className="flex items-center gap-1.5">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: st.hex, boxShadow: `0 0 8px ${st.hex}` }}
+                      style={{ backgroundColor: st.hex }}
                     />
-                    <span className="font-mono text-[11px] font-bold text-white">{st.name}</span>
+                    <span className="font-mono text-[11px] font-bold text-slate-900">{st.name}</span>
                   </div>
-                  <p className="mt-1 text-[11px] text-slate-400">{st.desc}</p>
+                  <p className="mt-1 text-[11px] text-slate-600">{st.desc}</p>
                 </div>
               ))}
             </div>
@@ -321,10 +321,10 @@ export default function LandingPage() {
           <div className="mt-10">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-display text-xl font-bold text-white">
+                <h3 className="font-display text-xl font-bold text-slate-900">
                   Synchronized Multi-Mode Clinical Workspace
                 </h3>
-                <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+                <p className="mt-1 text-xs text-slate-600 sm:text-sm">
                   Jump directly into any synchronized operational view—all 4 modes work out of the box.
                 </p>
               </div>
@@ -339,21 +339,21 @@ export default function LandingPage() {
                 <Link
                   key={route}
                   href={route}
-                  className="panel group flex flex-col justify-between p-5 transition-all hover:-translate-y-0.5 hover:border-[#00F0FF]/65"
+                  className="panel group flex flex-col justify-between p-5 transition-all hover:-translate-y-0.5 hover:border-sky-300"
                 >
                   <div>
                     <div className="flex items-center justify-between">
-                      <span className="grid h-10 w-10 place-items-center rounded-xl border border-cyan-400/30 bg-[#050C1C] text-[#00F0FF] group-hover:bg-[#00F0FF]/20">
+                      <span className="grid h-10 w-10 place-items-center rounded-xl border border-sky-200 bg-sky-50 text-sky-600 group-hover:bg-sky-100">
                         <Icon className="h-4 w-4" />
                       </span>
-                      <span className="rounded-full border border-cyan-400/20 bg-[#040914] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-cyan-300">
+                      <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-700">
                         {route}
                       </span>
                     </div>
-                    <h4 className="mt-4 font-display text-base font-bold text-white">{title}</h4>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{desc}</p>
+                    <h4 className="mt-4 font-display text-base font-bold text-slate-900">{title}</h4>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{desc}</p>
                   </div>
-                  <div className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#00F0FF]">
+                  <div className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-sky-700">
                     <span>Open module</span>
                     <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                   </div>
@@ -367,19 +367,19 @@ export default function LandingPage() {
       {/* 4. Interactive Patient-Safety & Nurse Response Impact Calculator */}
       <section
         id="impact"
-        className="scroll-mt-16 border-b border-cyan-400/15 bg-[#040915] py-20 sm:py-24"
+        className="scroll-mt-16 border-b border-slate-200 bg-white py-20 sm:py-24"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
           <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#00FF9D]/40 bg-[#00FF9D]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#00FF9D]">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700">
                 <TrendingUp className="h-3.5 w-3.5" />
                 Clinical Safety &amp; Response Model
               </span>
-              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
                 Quantify your waiting room’s emergency response speed-up.
               </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              <p className="mt-3 text-sm leading-relaxed text-slate-600">
                 Adjust waiting room seating capacity and daily patient volume. Compares manual
                 visual frontdesk checks ({CLINICAL_BASELINE.manualDetectionSec}s avg lag) against
                 AegisMed Edge-AI ({CLINICAL_BASELINE.aiDetectionSec}s instant detection).
@@ -388,10 +388,10 @@ export default function LandingPage() {
               <div className="panel mt-7 space-y-5 p-5">
                 <div>
                   <div className="flex items-center justify-between text-xs font-semibold">
-                    <label htmlFor="impact-seats" className="text-slate-300">
+                    <label htmlFor="impact-seats" className="text-slate-700">
                       Monitored Waiting Seats
                     </label>
-                    <span className="font-mono text-sm font-bold text-[#00F0FF]">
+                    <span className="font-mono text-sm font-bold text-sky-700">
                       {seatCount} seats
                     </span>
                   </div>
@@ -409,10 +409,10 @@ export default function LandingPage() {
 
                 <div>
                   <div className="flex items-center justify-between text-xs font-semibold">
-                    <label htmlFor="impact-patients" className="text-slate-300">
+                    <label htmlFor="impact-patients" className="text-slate-700">
                       Daily Outpatient / ER Waiting Volume
                     </label>
-                    <span className="font-mono text-sm font-bold text-[#00FF9D]">
+                    <span className="font-mono text-sm font-bold text-emerald-700">
                       {dailyPatients} patients/day
                     </span>
                   </div>
@@ -431,52 +431,52 @@ export default function LandingPage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="panel neon-sweep-border p-6 sm:col-span-2">
+              <div className="panel border-sky-200 bg-sky-50/40 p-6 sm:col-span-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-[0.14em] text-cyan-300">
+                  <span className="text-xs font-bold uppercase tracking-[0.12em] text-sky-700">
                     Emergency Detection Acceleration
                   </span>
-                  <span className="chip border border-[#FF0055]/60 bg-[#FF0055]/18 text-[#FF85AE]">
+                  <span className="chip border border-rose-200 bg-rose-50 text-rose-700">
                     <Zap className="h-3 w-3" />
                     Code Blue Ready
                   </span>
                 </div>
-                <div className="mt-3 font-display text-4xl font-bold tracking-tight text-[#00F0FF] glow-cyan sm:text-5xl">
+                <div className="mt-3 font-display text-4xl font-bold tracking-tight text-sky-700 sm:text-5xl">
                   {impact.speedMultiplier}× Faster Detection
                 </div>
-                <div className="mt-2 font-mono text-xs text-slate-300">
+                <div className="mt-2 font-mono text-xs text-slate-600">
                   {impact.avgManualLatencySec}s manual observation → {impact.avgAiLatencySec}s with AegisMed Edge-AI
                 </div>
               </div>
 
               <div className="panel p-5">
-                <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                   Code Blue SLA Compliance
                 </div>
                 <div className="mt-2 flex items-baseline gap-2">
-                  <span className="font-display text-3xl font-bold text-[#00FF9D] glow-emerald">
+                  <span className="font-display text-3xl font-bold text-emerald-700">
                     {impact.avgAiSlaPct}%
                   </span>
-                  <span className="font-mono text-xs text-slate-400">
+                  <span className="font-mono text-xs text-slate-500">
                     vs {impact.avgManualSlaPct}% manual
                   </span>
                 </div>
-                <p className="mt-1.5 text-xs text-slate-400">
+                <p className="mt-1.5 text-xs text-slate-600">
                   Instant alerts keep rapid-response arrival inside the 30-second clinical SLA.
                 </p>
               </div>
 
               <div className="panel p-5">
-                <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                   Critical Events Caught Early
                 </div>
                 <div className="mt-2 flex items-baseline gap-2">
-                  <span className="font-display text-3xl font-bold text-[#D48BFF] glow-violet">
+                  <span className="font-display text-3xl font-bold text-violet-700">
                     +{impact.criticalEventsCaughtMonthly}
                   </span>
-                  <span className="font-mono text-xs text-slate-400">/ month</span>
+                  <span className="font-mono text-xs text-slate-500">/ month</span>
                 </div>
-                <p className="mt-1.5 text-xs text-slate-400">
+                <p className="mt-1.5 text-xs text-slate-600">
                   Reclaims ~{impact.nurseMinsSavedPerDay} nurse triage minutes per shift.
                 </p>
               </div>
@@ -488,15 +488,15 @@ export default function LandingPage() {
       {/* 5. Zero-Video Privacy & Governance */}
       <section
         id="privacy"
-        className="scroll-mt-16 border-b border-cyan-400/15 bg-[#03060D] py-20 sm:py-24"
+        className="scroll-mt-16 border-b border-slate-200 bg-[#F1F5F9] py-20 sm:py-24"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#00FF9D]/40 bg-[#00FF9D]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#00FF9D]">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700">
               <Lock className="h-3.5 w-3.5" />
               Zero-Video Privacy &amp; Clinical Governance
             </span>
-            <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
               Patient dignity and HIPAA privacy built into every frame.
             </h2>
           </div>
@@ -504,11 +504,11 @@ export default function LandingPage() {
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PRIVACY_PILLARS.map(({ icon: Icon, title, desc }) => (
               <div key={title} className="panel p-5">
-                <span className="grid h-10 w-10 place-items-center rounded-xl border border-[#00FF9D]/35 bg-[#00FF9D]/10 text-[#00FF9D]">
+                <span className="grid h-10 w-10 place-items-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-600">
                   <Icon className="h-5 w-5" />
                 </span>
-                <h3 className="mt-4 font-display text-base font-bold text-white">{title}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{desc}</p>
+                <h3 className="mt-4 font-display text-base font-bold text-slate-900">{title}</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{desc}</p>
               </div>
             ))}
           </div>
@@ -516,30 +516,30 @@ export default function LandingPage() {
       </section>
 
       {/* 6. Portal Access CTA */}
-      <section className="bg-[#040915] py-20 sm:py-24">
+      <section className="bg-white py-20 sm:py-24">
         <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
-          <div className="panel neon-sweep-border relative overflow-hidden p-8 sm:p-12">
+          <div className="panel relative overflow-hidden border-sky-200 bg-sky-50/40 p-8 sm:p-12">
             <div className="relative grid items-center gap-8 lg:grid-cols-[1.15fr_0.85fr]">
               <div>
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#00F0FF]/40 bg-[#00F0FF]/12 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#00F0FF]">
+                <span className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-sky-700">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Hospital Triage Command Access
                 </span>
-                <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  Ready to monitor your hospital waiting room with AegisMed Neon?
+                <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+                  Ready to monitor your hospital waiting room with AegisMed AI?
                 </h2>
-                <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-[15px]">
+                <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
                   Test all 4 synchronized modes immediately: 2D Surge Simulation, real pre-recorded
                   Hospital CCTV clips, Live Webcam with Zero-Video Wireframe, and the 3D Waiting
                   Room Digital Twin.
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-cyan-400/25 bg-[#040914]/90 p-6 backdrop-blur-xl">
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-md">
                 {authenticated && user ? (
                   <div className="space-y-4">
-                    <div className="text-sm font-bold text-white">{user.name}</div>
-                    <div className="text-xs text-slate-400">{user.email}</div>
+                    <div className="text-sm font-bold text-slate-900">{user.name}</div>
+                    <div className="text-xs text-slate-500">{user.email}</div>
                     <Link href="/dashboard" className="btn-primary w-full !py-3 text-sm">
                       <LayoutDashboard className="h-4 w-4" />
                       Enter Clinical Command Center
@@ -548,7 +548,7 @@ export default function LandingPage() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="text-sm font-bold text-white">Clinician Portal Sign-In</div>
+                    <div className="text-sm font-bold text-slate-900">Clinician Portal Sign-In</div>
                     <GoogleSignInButton
                       callbackUrl="/dashboard"
                       label="Continue with Google"
@@ -570,19 +570,19 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <footer className="border-t border-cyan-400/15 bg-[#03060D] py-8">
-        <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-4 px-4 text-xs text-slate-400 sm:flex-row sm:px-6">
-          <div className="flex items-center gap-2 font-display font-bold text-white">
-            <span className="grid h-6 w-6 place-items-center rounded-lg border border-[#00F0FF]/50 bg-[#061529] text-[#00F0FF]">
+      <footer className="border-t border-slate-200 bg-[#F8FAFC] py-8">
+        <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-4 px-4 text-xs text-slate-500 sm:flex-row sm:px-6">
+          <div className="flex items-center gap-2 font-display font-bold text-slate-900">
+            <span className="grid h-6 w-6 place-items-center rounded-lg border border-sky-200 bg-sky-50 text-sky-600">
               <Activity className="h-3.5 w-3.5" />
             </span>
-            Aegis<span className="text-[#00F0FF]">Med</span> Vision AI
+            Aegis<span className="text-sky-600">Med</span> Vision AI
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            <a href="#tour" className="hover:text-[#00F0FF]">3D Tour</a>
-            <a href="#capabilities" className="hover:text-[#00F0FF]">Capabilities</a>
-            <a href="#how-it-works" className="hover:text-[#00F0FF]">Pipeline</a>
-            <Link href="/dashboard" className="font-semibold text-[#00F0FF]">Command Center</Link>
+            <a href="#tour" className="hover:text-sky-700">3D Tour</a>
+            <a href="#capabilities" className="hover:text-sky-700">Capabilities</a>
+            <a href="#how-it-works" className="hover:text-sky-700">Pipeline</a>
+            <Link href="/dashboard" className="font-semibold text-sky-700">Command Center</Link>
           </div>
           <div className="font-mono text-[11px] text-slate-500">
             MediaPipe Edge CV · 3D Digital Twin · Zero-Video Privacy

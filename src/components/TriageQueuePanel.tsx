@@ -25,7 +25,7 @@ import { getStatusMeta, isAlertStatus, sortSeatsByUrgency } from "@/lib/status";
 import type { SeatState } from "@/lib/types";
 import SbarReportModal from "./SbarReportModal";
 
-const GRID = "rgba(0, 240, 255, 0.08)";
+const GRID = "#E2E8F0";
 
 export default function TriageQueuePanel() {
   const seats = useWardStore((s) => s.seats);
@@ -45,38 +45,38 @@ export default function TriageQueuePanel() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-xl border border-[#FF0055]/50 bg-[#FF0055]/15 text-[#FF5C93] shadow-[0_0_16px_rgba(255,0,85,0.28)]">
+          <span className="grid h-8 w-8 place-items-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600">
             <HeartPulse className="h-4 w-4" />
           </span>
           <div>
             <h2 className="panel-title">
               Frontdesk Triage Priority Queue &amp; Live Biometric Telemetry
             </h2>
-            <p className="text-[11px] text-slate-400">
-              Focused: <span className="font-mono font-bold text-[#00F0FF]">{focusedSeat.label}</span> ({focusedSeat.patientCode}) · Instant Nurse Escalation &amp; SBAR Handoff
+            <p className="text-[11.5px] text-slate-600">
+              Focused: <span className="font-mono font-bold text-sky-700">{focusedSeat.label}</span> ({focusedSeat.patientCode}) · Instant Nurse Escalation &amp; SBAR Handoff
             </p>
           </div>
         </div>
 
         {activeAlerts.length > 0 ? (
-          <span className="chip border border-[#FF0055]/60 bg-[#FF0055]/18 text-[#FF85AE]">
+          <span className="chip border border-rose-300 bg-rose-50 text-rose-700">
             <AlertTriangle className="h-3 w-3" />
             {activeAlerts.length} Active Triage Alert{activeAlerts.length > 1 ? "s" : ""}
           </span>
         ) : (
-          <span className="chip border border-[#00FF9D]/40 bg-[#00FF9D]/12 text-[#00FF9D]">
+          <span className="chip border border-emerald-200 bg-emerald-50 text-emerald-700">
             <ShieldCheck className="h-3 w-3" />
             All Waiting Patients Stable
           </span>
         )}
       </div>
 
-      {/* Live Glowing Biometric Telemetry Charts (EAR, Head Tilt °, Pain %) */}
+      {/* Live Biometric Telemetry Charts (EAR, Head Tilt °, Pain %) */}
       <div className="grid gap-3 md:grid-cols-3">
         <div className="panel-subtle p-3">
           <div className="flex items-center justify-between text-[10.5px]">
-            <span className="font-bold uppercase tracking-wider text-slate-400">Eye Aspect Ratio</span>
-            <span className="font-mono font-bold text-[#00F0FF] glow-cyan">
+            <span className="font-bold uppercase tracking-wider text-slate-600">Eye Aspect Ratio</span>
+            <span className="font-mono font-bold text-sky-700">
               {focusedSeat.metrics.ear.toFixed(2)}
             </span>
           </div>
@@ -85,17 +85,17 @@ export default function TriageQueuePanel() {
               <AreaChart data={series} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                 <defs>
                   <linearGradient id="earGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#00F0FF" stopOpacity={0.45} />
-                    <stop offset="95%" stopColor="#00F0FF" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#0284C7" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#0284C7" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke={GRID} vertical={false} />
                 <XAxis dataKey="t" hide />
-                <YAxis domain={[0, 0.42]} tick={{ fill: "#6D93B5", fontSize: 9 }} tickLine={false} axisLine={false} />
+                <YAxis domain={[0, 0.42]} tick={{ fill: "#475569", fontSize: 9.5 }} tickLine={false} axisLine={false} />
                 <Tooltip
-                  contentStyle={{ background: "#050C1C", border: "1px solid rgba(0,240,255,0.4)", borderRadius: 10, fontSize: 11 }}
+                  contentStyle={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: 10, fontSize: 11, color: "#0F172A" }}
                 />
-                <Area isAnimationActive={false} type="monotone" dataKey="ear" stroke="#00F0FF" strokeWidth={2} fill="url(#earGrad)" />
+                <Area isAnimationActive={false} type="monotone" dataKey="ear" stroke="#0284C7" strokeWidth={2} fill="url(#earGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -103,8 +103,8 @@ export default function TriageQueuePanel() {
 
         <div className="panel-subtle p-3">
           <div className="flex items-center justify-between text-[10.5px]">
-            <span className="font-bold uppercase tracking-wider text-slate-400">Head Tilt Angle</span>
-            <span className="font-mono font-bold text-[#FF5C93] glow-crimson">
+            <span className="font-bold uppercase tracking-wider text-slate-600">Head Tilt Angle</span>
+            <span className="font-mono font-bold text-rose-600">
               {focusedSeat.metrics.headTiltDeg.toFixed(1)}°
             </span>
           </div>
@@ -113,17 +113,17 @@ export default function TriageQueuePanel() {
               <AreaChart data={series} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                 <defs>
                   <linearGradient id="tiltGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FF0055" stopOpacity={0.45} />
-                    <stop offset="95%" stopColor="#FF0055" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#E11D48" stopOpacity={0.26} />
+                    <stop offset="95%" stopColor="#E11D48" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke={GRID} vertical={false} />
                 <XAxis dataKey="t" hide />
-                <YAxis domain={[0, 50]} tick={{ fill: "#6D93B5", fontSize: 9 }} tickLine={false} axisLine={false} />
+                <YAxis domain={[0, 50]} tick={{ fill: "#475569", fontSize: 9.5 }} tickLine={false} axisLine={false} />
                 <Tooltip
-                  contentStyle={{ background: "#050C1C", border: "1px solid rgba(255,0,85,0.45)", borderRadius: 10, fontSize: 11 }}
+                  contentStyle={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: 10, fontSize: 11, color: "#0F172A" }}
                 />
-                <Area isAnimationActive={false} type="monotone" dataKey="headTiltDeg" stroke="#FF0055" strokeWidth={2} fill="url(#tiltGrad)" />
+                <Area isAnimationActive={false} type="monotone" dataKey="headTiltDeg" stroke="#E11D48" strokeWidth={2} fill="url(#tiltGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -131,8 +131,8 @@ export default function TriageQueuePanel() {
 
         <div className="panel-subtle p-3">
           <div className="flex items-center justify-between text-[10.5px]">
-            <span className="font-bold uppercase tracking-wider text-slate-400">Pain Grimace Index</span>
-            <span className="font-mono font-bold text-[#FF8533] glow-orange">
+            <span className="font-bold uppercase tracking-wider text-slate-600">Pain Grimace Index</span>
+            <span className="font-mono font-bold text-orange-600">
               {focusedSeat.metrics.painScore}%
             </span>
           </div>
@@ -141,17 +141,17 @@ export default function TriageQueuePanel() {
               <AreaChart data={series} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                 <defs>
                   <linearGradient id="painGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FF5E00" stopOpacity={0.45} />
-                    <stop offset="95%" stopColor="#FF5E00" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#EA580C" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#EA580C" stopOpacity={0.02} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke={GRID} vertical={false} />
                 <XAxis dataKey="t" hide />
-                <YAxis domain={[0, 100]} tick={{ fill: "#6D93B5", fontSize: 9 }} tickLine={false} axisLine={false} />
+                <YAxis domain={[0, 100]} tick={{ fill: "#475569", fontSize: 9.5 }} tickLine={false} axisLine={false} />
                 <Tooltip
-                  contentStyle={{ background: "#050C1C", border: "1px solid rgba(255,94,0,0.45)", borderRadius: 10, fontSize: 11 }}
+                  contentStyle={{ background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: 10, fontSize: 11, color: "#0F172A" }}
                 />
-                <Area isAnimationActive={false} type="monotone" dataKey="painScore" stroke="#FF5E00" strokeWidth={2} fill="url(#painGrad)" />
+                <Area isAnimationActive={false} type="monotone" dataKey="painScore" stroke="#EA580C" strokeWidth={2} fill="url(#painGrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -160,7 +160,7 @@ export default function TriageQueuePanel() {
 
       {/* Prioritized Frontdesk Alert Queue */}
       {activeAlerts.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-cyan-400/25 bg-[#040914]/70 p-5 text-center text-xs text-slate-400">
+        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-xs text-slate-500">
           No distressed waiting patients right now. Click any seat in 2D Simulation, 3D View, or Demo CCTV to test emergency escalations.
         </div>
       ) : (
@@ -174,23 +174,23 @@ export default function TriageQueuePanel() {
                 onClick={() => selectSeat(seat.id)}
                 className={`cursor-pointer rounded-xl border p-3.5 transition-all ${
                   isCodeBlue
-                    ? "code-blue-pulse border-[#FF0055] bg-[#2D0518]/80"
-                    : "neon-sweep-border border-cyan-400/35 bg-[#060E20]/90"
+                    ? "code-blue-pulse border-rose-400 bg-rose-50/90"
+                    : "border-amber-300 bg-amber-50/60"
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-display text-sm font-bold text-white">{seat.label}</span>
-                      <span className="font-mono text-[10px] text-cyan-300">{seat.patientCode}</span>
+                      <span className="font-display text-sm font-bold text-slate-900">{seat.label}</span>
+                      <span className="font-mono text-[10px] font-semibold text-sky-700">{seat.patientCode}</span>
                     </div>
-                    <div className="text-[10.5px] text-slate-400">{seat.zoneLabel}</div>
+                    <div className="text-[10.5px] text-slate-600">{seat.zoneLabel}</div>
                   </div>
                   <span
                     className="chip border"
                     style={{
-                      borderColor: `${meta.hex}80`,
-                      backgroundColor: `${meta.hex}24`,
+                      borderColor: `${meta.hex}45`,
+                      backgroundColor: `${meta.hex}15`,
                       color: meta.hex,
                     }}
                   >
@@ -198,16 +198,16 @@ export default function TriageQueuePanel() {
                   </span>
                 </div>
 
-                <div className="mt-2 flex flex-wrap gap-2 font-mono text-[10.5px] text-slate-200">
-                  <span>EAR <b className="text-[#00F0FF]">{seat.metrics.ear.toFixed(2)}</b></span>
-                  <span>TILT <b className="text-white">{seat.metrics.headTiltDeg.toFixed(1)}°</b></span>
-                  <span>PAIN <b className="text-[#FF8533]">{seat.metrics.painScore}%</b></span>
+                <div className="mt-2 flex flex-wrap gap-2 font-mono text-[10.5px] text-slate-700">
+                  <span>EAR <b className="text-sky-700">{seat.metrics.ear.toFixed(2)}</b></span>
+                  <span>TILT <b className="text-slate-900">{seat.metrics.headTiltDeg.toFixed(1)}°</b></span>
+                  <span>PAIN <b className="text-orange-600">{seat.metrics.painScore}%</b></span>
                   {seat.metrics.eyesClosedSec > 0 && (
-                    <span>CLOSED <b className="text-[#FFB800]">{Math.round(seat.metrics.eyesClosedSec)}s</b></span>
+                    <span>CLOSED <b className="text-amber-700">{Math.round(seat.metrics.eyesClosedSec)}s</b></span>
                   )}
                 </div>
 
-                <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-slate-300">
+                <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-slate-600">
                   {seat.aiTriageNote}
                 </p>
 
@@ -234,7 +234,7 @@ export default function TriageQueuePanel() {
                     className="btn-ghost !px-2 !py-1.5 !text-[10.5px]"
                     title="Generate Gemini SBAR Clinical Handoff Report"
                   >
-                    <FileText className="h-3.5 w-3.5 text-[#D48BFF]" />
+                    <FileText className="h-3.5 w-3.5 text-violet-600" />
                   </button>
                 </div>
               </div>
@@ -245,15 +245,15 @@ export default function TriageQueuePanel() {
 
       {/* Focused Seat Quick SBAR Strip */}
       <div className="panel-subtle flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs">
-        <div className="flex items-center gap-2 text-slate-300">
-          <Activity className="h-3.5 w-3.5 text-[#00F0FF]" />
+        <div className="flex items-center gap-2 text-slate-700">
+          <Activity className="h-3.5 w-3.5 text-sky-600" />
           <span>
-            Selected Bay <strong className="text-white">{focusedSeat.label}</strong> ({focusedSeat.chiefComplaint})
+            Selected Bay <strong className="text-slate-900">{focusedSeat.label}</strong> ({focusedSeat.chiefComplaint})
           </span>
         </div>
         <button
           onClick={() => setSbarSeat(focusedSeat)}
-          className="btn-ghost !border-[#B537F2]/50 !bg-[#B537F2]/15 !px-3 !py-1 !text-[11px] !text-[#E4B8FF]"
+          className="btn-ghost !border-violet-200 !bg-violet-50 !px-3 !py-1 !text-[11px] !text-violet-700 hover:!bg-violet-100"
         >
           <FileText className="h-3.5 w-3.5" />
           Generate Gemini SBAR Report

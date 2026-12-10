@@ -25,13 +25,13 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AegisMed Vision AI — High-Neon Hospital Waiting Room Patient-Safety & Triage",
+  title: "AegisMed Vision AI — Hospital Waiting Room Patient-Safety & Triage",
   description:
-    "Real-time Edge Computer Vision (MediaPipe FaceLandmarker & PoseLandmarker), 3D Emissive Waiting Room Digital Twin, and Gemini Flash HITL Nurse Triage Copilot. Zero-Video Privacy: frames never leave the browser.",
+    "Real-time Edge Computer Vision (MediaPipe FaceLandmarker & PoseLandmarker), 3D Waiting Room Digital Twin, and Gemini Flash HITL Nurse Triage Copilot. Zero-Video Privacy: frames never leave the browser.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#03060D",
+  themeColor: "#F1F5F9",
   width: "device-width",
   initialScale: 1,
 };
@@ -40,9 +40,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} dark`}
+      className={`${spaceGrotesk.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="font-sans antialiased selection:bg-[#00F0FF]/30 selection:text-white">
+      <body className="font-sans antialiased selection:bg-sky-200 selection:text-slate-900">
         <AppShell>{children}</AppShell>
       </body>
     </html>

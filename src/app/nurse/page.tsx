@@ -80,28 +80,28 @@ export default function NurseStationPage() {
         <div className="flex items-center justify-between gap-2">
           <div>
             <div className="panel-title">Mobile Nurse Station · Live Sync</div>
-            <h1 className="mt-0.5 font-display text-xl font-bold text-white">
+            <h1 className="mt-0.5 font-display text-xl font-bold text-slate-900">
               Bedside Triage Queue
             </h1>
           </div>
           <div className="flex gap-1.5 text-center text-[10px] font-bold">
-            <div className="rounded-xl border border-[#FF0055]/55 bg-[#FF0055]/18 px-2.5 py-1.5 text-[#FF85AE]">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-rose-700">
               <div className="font-mono text-base font-extrabold leading-none">{codeBlueCount}</div>
               <div className="mt-0.5 uppercase">Blue</div>
             </div>
-            <div className="rounded-xl border border-[#FF5E00]/50 bg-[#FF5E00]/16 px-2.5 py-1.5 text-[#FFA066]">
+            <div className="rounded-xl border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-orange-700">
               <div className="font-mono text-base font-extrabold leading-none">{painCount}</div>
               <div className="mt-0.5 uppercase">Pain</div>
             </div>
-            <div className="rounded-xl border border-[#FFB800]/50 bg-[#FFB800]/15 px-2.5 py-1.5 text-[#FFD147]">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-amber-800">
               <div className="font-mono text-base font-extrabold leading-none">{sleepCount}</div>
               <div className="mt-0.5 uppercase">Sleep</div>
             </div>
           </div>
         </div>
 
-        {/* Sliding High-Neon Zone Switcher */}
-        <div className="mt-3.5 grid grid-cols-3 gap-1 rounded-xl border border-cyan-400/20 bg-[#040914] p-1">
+        {/* Clean Zone Switcher */}
+        <div className="mt-3.5 grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
           {(["ALL", "A", "B"] as const).map((z) => {
             const active = zone === z;
             return (
@@ -109,14 +109,14 @@ export default function NurseStationPage() {
                 key={z}
                 onClick={() => setZone(z)}
                 className={`relative rounded-lg py-2 text-xs font-bold transition-colors ${
-                  active ? "text-[#03060D]" : "text-slate-400 hover:text-white"
+                  active ? "text-white" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="nurse-zone-pill"
                     transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-[#00F0FF] shadow-[0_0_14px_rgba(0,240,255,0.55)]"
+                    className="absolute inset-0 rounded-lg bg-sky-600 shadow-xs"
                   />
                 )}
                 <span className="relative z-10">{z === "ALL" ? "All Wings" : `Zone ${z}`}</span>
@@ -125,14 +125,14 @@ export default function NurseStationPage() {
           })}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500">
           <span className="uppercase tracking-wider">On shift:</span>
           {nurses
             .filter((n) => n.onShift)
             .map((n) => (
               <span
                 key={n.id}
-                className="rounded-full border border-cyan-400/20 bg-[#040914] px-2 py-0.5 font-semibold text-cyan-200"
+                className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 font-semibold text-slate-700"
               >
                 {n.name} · {n.zone}
               </span>
@@ -143,11 +143,11 @@ export default function NurseStationPage() {
       {/* Active Patient Distress Alerts */}
       {alertSeats.length === 0 && openHitlTasks.length === 0 ? (
         <div className="panel grid place-items-center gap-3 p-10 text-center">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl border border-[#00FF9D]/45 bg-[#00FF9D]/14">
-            <CheckCircle2 className="h-8 w-8 text-[#00FF9D]" />
+          <span className="grid h-14 w-14 place-items-center rounded-2xl border border-emerald-200 bg-emerald-50">
+            <CheckCircle2 className="h-8 w-8 text-emerald-600" />
           </span>
-          <div className="font-display text-lg font-bold text-white">All Waiting Bays Clear</div>
-          <p className="max-w-xs text-xs text-slate-400">
+          <div className="font-display text-lg font-bold text-slate-900">All Waiting Bays Clear</div>
+          <p className="max-w-xs text-xs text-slate-500">
             No patients require bedside intervention. New Code Blue, Pain, or Sleeping alerts from Command Center appear here instantly.
           </p>
         </div>
@@ -170,10 +170,10 @@ export default function NurseStationPage() {
                   exit={{ opacity: 0, scale: 0.96 }}
                   className={`rounded-2xl border-2 p-4 ${
                     isCodeBlue
-                      ? "code-blue-pulse border-[#FF0055] bg-[#2D0518]/90"
+                      ? "code-blue-pulse border-rose-400 bg-rose-50"
                       : isPain
-                        ? "border-[#FF5E00]/80 bg-[#2A1105]/85"
-                        : "border-[#FFB800]/75 bg-[#241A04]/85"
+                        ? "border-orange-300 bg-orange-50"
+                        : "border-amber-300 bg-amber-50"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -181,10 +181,10 @@ export default function NurseStationPage() {
                       <div
                         className={`flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider ${
                           isCodeBlue
-                            ? "text-[#FF5C93]"
+                            ? "text-rose-700"
                             : isPain
-                              ? "text-[#FF8533]"
-                              : "text-[#FFD147]"
+                              ? "text-orange-700"
+                              : "text-amber-800"
                         }`}
                       >
                         {isCodeBlue ? (
@@ -200,22 +200,22 @@ export default function NurseStationPage() {
                             ? "ACUTE PAIN / GRIMACE"
                             : "SLEEPING CHECK-IN"}
                       </div>
-                      <div className="mt-1 font-display text-2xl font-bold text-white">
+                      <div className="mt-1 font-display text-2xl font-bold text-slate-900">
                         {seat.label}
                       </div>
-                      <div className="mt-0.5 font-mono text-xs text-slate-300">
+                      <div className="mt-0.5 font-mono text-xs text-slate-600">
                         {seat.patientCode} · {seat.zoneLabel}
                       </div>
                     </div>
-                    <div className="font-mono text-xl font-extrabold text-white">
+                    <div className="font-mono text-xl font-extrabold text-slate-900">
                       {formatClock(elapsedMs)}
                     </div>
                   </div>
 
-                  <div className="mt-2.5 flex gap-3 rounded-xl border border-white/10 bg-[#040914]/80 px-3 py-1.5 font-mono text-[11px]">
-                    <span className="text-[#00F0FF]">EAR {seat.metrics.ear.toFixed(2)}</span>
-                    <span className="text-white">TILT {seat.metrics.headTiltDeg.toFixed(1)}°</span>
-                    <span className="text-[#FF8533]">PAIN {seat.metrics.painScore}%</span>
+                  <div className="mt-2.5 flex gap-3 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-mono text-[11px]">
+                    <span className="font-semibold text-sky-700">EAR {seat.metrics.ear.toFixed(2)}</span>
+                    <span className="font-semibold text-slate-900">TILT {seat.metrics.headTiltDeg.toFixed(1)}°</span>
+                    <span className="font-semibold text-orange-600">PAIN {seat.metrics.painScore}%</span>
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2">
@@ -244,24 +244,24 @@ export default function NurseStationPage() {
       {/* Dispatched HITL Tasks */}
       {openHitlTasks.length > 0 && (
         <div className="space-y-2.5">
-          <div className="panel-title flex items-center gap-1.5 px-1 !text-[#D48BFF]">
+          <div className="panel-title flex items-center gap-1.5 px-1 !text-violet-700">
             <Bot className="h-3.5 w-3.5" />
             Active Nurse Dispatch Tasks ({openHitlTasks.length})
           </div>
           {openHitlTasks.map((tk) => (
             <div
               key={tk.id}
-              className="rounded-2xl border border-[#B537F2]/60 bg-[#1B092C]/85 p-4"
+              className="rounded-2xl border border-violet-300 bg-violet-50 p-4"
             >
-              <div className="flex items-center justify-between text-[10.5px] font-bold uppercase text-[#E4B8FF]">
+              <div className="flex items-center justify-between text-[10.5px] font-bold uppercase text-violet-700">
                 <span className="flex items-center gap-1">
                   <Sparkles className="h-3.5 w-3.5" />
                   {tk.kind} · Zone {tk.zone}
                 </span>
                 <span className="font-mono">{tk.seatLabel}</span>
               </div>
-              <div className="mt-1 font-display text-base font-bold text-white">{tk.title}</div>
-              <p className="mt-1 text-xs text-slate-300">{tk.detail}</p>
+              <div className="mt-1 font-display text-base font-bold text-slate-900">{tk.title}</div>
+              <p className="mt-1 text-xs text-slate-600">{tk.detail}</p>
               <button
                 onClick={() => handleCompleteTask(tk.id, tk.title)}
                 className="btn-primary mt-3 w-full !py-2.5 text-xs"
@@ -276,11 +276,11 @@ export default function NurseStationPage() {
 
       {completedLog.length > 0 && (
         <div className="panel p-3.5 text-xs">
-          <div className="panel-title mb-2 !text-[#00FF9D]">Completed by You</div>
-          <ul className="space-y-1 text-slate-300">
+          <div className="panel-title mb-2 !text-emerald-700">Completed by You</div>
+          <ul className="space-y-1 text-slate-700">
             {completedLog.map((item, i) => (
               <li key={i} className="flex items-center gap-2">
-                <span className="font-bold text-[#00FF9D]">✓</span>
+                <span className="font-bold text-emerald-600">✓</span>
                 {item}
               </li>
             ))}

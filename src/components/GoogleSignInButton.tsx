@@ -33,10 +33,10 @@ export default function GoogleSignInButton({
       type="button"
       onClick={() => void handle()}
       disabled={busy}
-      className={`btn-primary !py-2.5 text-sm ${className}`}
+      className={`btn-ghost !border-slate-300 !bg-white !py-2.5 text-sm !text-slate-800 hover:!bg-slate-50 ${className}`}
     >
       {busy ? (
-        <Loader2 className="h-4 w-4 animate-spin text-[#00F0FF]" />
+        <Loader2 className="h-4 w-4 animate-spin text-sky-600" />
       ) : (
         <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
           <path
