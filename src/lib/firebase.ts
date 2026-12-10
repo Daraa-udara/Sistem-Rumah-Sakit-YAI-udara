@@ -1,7 +1,13 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from "firebase/app";
 import { GoogleAuthProvider, getAuth, type Auth } from "firebase/auth";
 import { getDatabase, onValue, ref, set, type Database } from "firebase/database";
-import { addDoc, collection, getFirestore, serverTimestamp, type Firestore } from "firebase/firestore";
+import {
+  addDoc,
+  collection,
+  getFirestore,
+  serverTimestamp,
+  type Firestore,
+} from "firebase/firestore/lite";
 import type { SeatState } from "./types";
 
 function cleanEnv(val: string | undefined): string {
@@ -40,7 +46,7 @@ let cachedRtdb: Database | null = null;
 let cachedDb: Firestore | null = null;
 
 export function getFirebaseApp(): FirebaseApp | null {
-  if (!isFirebaseConfigured) return null;
+  if (typeof window === "undefined" || !isFirebaseConfigured) return null;
   if (!cachedApp) {
     try {
       cachedApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
