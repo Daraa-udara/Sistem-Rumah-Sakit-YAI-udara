@@ -1,12 +1,16 @@
 {
-  "name": "aegismed-waiting-guard",
+  "name": "watchguard",
   "version": "2.0.0",
   "private": true,
   "description": "AegisMed WaitingGuard AI — High-Neon Hospital Waiting Room Patient-Safety & Triage Command System (MediaPipe Edge CV + 3D R3F + Gemini Flash HITL)",
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build",
+    "build:next": "next build",
+    "build": "opennextjs-cloudflare build",
     "start": "next start",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -26,13 +30,15 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.20",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.173.0"
   },
   "overrides": {
     "postcss": "^8.5.34"

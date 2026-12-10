@@ -33,8 +33,8 @@ export default function SbarReportModal({
         },
       }),
     })
-      .then((r) => r.json())
-      .then((data: { report?: SbarReport }) => {
+      .then((r) => r.json() as Promise<{ report?: SbarReport }>)
+      .then((data) => {
         if (alive && data.report) setReport(data.report);
       })
       .catch(() => {})
