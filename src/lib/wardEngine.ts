@@ -565,11 +565,13 @@ class WardEngine {
       const shownWorld = s.sim.aiMode ? this.simAI : this.simManual;
       const nextClock = s.clock + simDt;
 
+      let seatsChanged = false;
       const nextSeats = s.seats.map((seat) => {
         if (seat.overrideUntil && nextClock < seat.overrideUntil) return seat;
         const simSeat = shownWorld.seats.find((x) => x.id === seat.id);
         if (!simSeat) return seat;
         if (simSeat.status === seat.status) return seat;
+        seatsChanged = true;
         return {
           ...seat,
           status: simSeat.status,
@@ -586,6 +588,12 @@ class WardEngine {
         };
       });
 
+      // Immediate UI commit on seat status change, otherwise throttle to 4 Hz (250ms) for silky 60 FPS UI/3D
+      if (!seatsChanged && nowReal - this.lastUiCommit < 250) {
+        return;
+      }
+      this.lastUiCommit = nowReal;
+
       let history = s.sim.history;
       if (this.simAI.t - this.lastSampleSimMs >= 30_000) {
         this.lastSampleSimMs = this.simAI.t;
@@ -601,7 +609,7 @@ class WardEngine {
 
       useWardStore.setState({
         clock: nextClock,
-        seats: nextSeats,
+        ...(seatsChanged ? { seats: nextSeats } : {}),
         sim: {
           ...s.sim,
           ai: { ...this.simAI.stats },
@@ -610,16 +618,16 @@ class WardEngine {
           scene: shownWorld.scene(),
         },
       });
-      this.syncAudioAlarms();
+      if (seatsChanged) this.syncAudioAlarms();
       return;
     }
 
-    // Idle / Live showcase clock tick at 1 Hz + gentle biometric pulse history
+    // Idle / Live showcase clock tick at 1 Hz + gentle biometric pulse history (every 2s)
     if (nowReal - this.lastUiCommit < 1000) return;
     this.lastUiCommit = nowReal;
 
     const nextClock = s.clock + 1000;
-    const shouldAppendHist = nowReal - this.lastHistoryPush >= 1500;
+    const shouldAppendHist = nowReal - this.lastHistoryPush >= 2000;
     let nextHist = s.biometricHistory;
 
     if (shouldAppendHist && s.source !== "demo" && s.source !== "webcam") {

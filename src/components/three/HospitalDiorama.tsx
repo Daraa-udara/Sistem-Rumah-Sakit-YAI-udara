@@ -203,19 +203,20 @@ function HospitalDiorama({
 }) {
   return (
     <Canvas
-      shadows
-      dpr={[1, 1.35]}
+      shadows="percentage"
+      dpr={[1, 1.15]}
       camera={{
         fov: orbitEnabled ? 34 : 28,
-        near: 0.1,
-        far: 200,
+        near: 0.6,
+        far: 165,
         position: orbitEnabled ? [11.5, 11.2, 13.0] : STATION_CAMERAS[station]?.position ?? [13, 13, 14],
       }}
       gl={{
         antialias: true,
+        stencil: false,
         powerPreference: "high-performance",
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.12,
+        toneMappingExposure: 1.1,
       }}
       frameloop={active ? "always" : "never"}
       className="h-full w-full"

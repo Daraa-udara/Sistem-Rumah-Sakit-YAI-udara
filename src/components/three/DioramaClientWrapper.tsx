@@ -36,7 +36,7 @@ const HospitalDiorama = dynamic(() => import("./HospitalDiorama"), {
   ssr: false,
   loading: () => (
     <div className="grid h-full w-full place-items-center bg-[#E8F0F8]">
-      <div className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white/95 px-4 py-2 text-xs font-semibold text-slate-700 shadow-md backdrop-blur-md">
+      <div className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white/95 px-4 py-2 text-xs font-semibold text-slate-700 shadow-md">
         <span className="h-2 w-2 animate-ping rounded-full bg-sky-500" />
         Initializing 3D Hospital Waiting Room…
       </div>
@@ -312,14 +312,14 @@ export default function DioramaClientWrapper() {
       {/* Top-Left Legend & Hint */}
       <div className="pointer-events-none absolute left-5 top-4 z-20 hidden flex-col items-start gap-1.5 lg:flex">
         <StatusLegend />
-        <span className="rounded-full border border-slate-200 bg-white/92 px-3 py-0.5 text-[10.5px] font-medium text-slate-600 shadow-sm backdrop-blur-md">
+        <span className="rounded-full border border-slate-200 bg-white/92 px-3 py-0.5 text-[10.5px] font-medium text-slate-600 shadow-sm">
           Click any 3D seat to inspect biometrics · Toggle OrbitControls bottom-right
         </span>
       </div>
 
       {/* Top-Right Telemetry Strip + Live Surge Control + Event Feed */}
       <div className="pointer-events-none absolute right-5 top-4 z-20 hidden flex-col items-end gap-2 sm:flex">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-200 bg-white/94 px-3.5 py-1.5 text-[11px] font-semibold text-slate-800 shadow-md backdrop-blur-md">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-200 bg-white/94 px-3.5 py-1.5 text-[11px] font-semibold text-slate-800 shadow-md">
           <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
           <span>3D Waiting Room Digital Twin</span>
           <span className="text-slate-300">·</span>
@@ -356,7 +356,7 @@ export default function DioramaClientWrapper() {
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            className="absolute bottom-20 right-5 z-30 w-[calc(100vw-2.5rem)] max-w-[355px] rounded-2xl border border-rose-300 bg-white/96 p-4 shadow-2xl backdrop-blur-md"
+            className="absolute bottom-20 right-5 z-30 w-[calc(100vw-2.5rem)] max-w-[355px] rounded-2xl border border-rose-300 bg-white/96 p-4 shadow-2xl"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-600">
@@ -479,7 +479,7 @@ export default function DioramaClientWrapper() {
         <div
           role="tablist"
           aria-label="3D Hospital Tour Stations"
-          className="grid grid-cols-6 gap-1.5 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-lg backdrop-blur-md"
+          className="grid grid-cols-6 gap-1.5 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-lg"
         >
           {STATIONS.map((s) => {
             const Icon = s.icon;
@@ -507,7 +507,7 @@ export default function DioramaClientWrapper() {
       {/* Bottom-Center Scroll Prompt */}
       <a
         href="#capabilities"
-        className="absolute bottom-5 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-[11px] font-semibold text-slate-700 shadow-md backdrop-blur-md hover:border-sky-400 hover:text-sky-700 xl:inline-flex"
+        className="absolute bottom-5 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-[11px] font-semibold text-slate-700 shadow-md hover:border-sky-400 hover:text-sky-700 xl:inline-flex"
       >
         <span>Explore Clinical Architecture</span>
         <ArrowDown className="h-3.5 w-3.5 text-sky-600" />
@@ -518,7 +518,7 @@ export default function DioramaClientWrapper() {
         <button
           onClick={() => setAutoTour((v) => !v)}
           title={autoTour ? "Pause Auto-Tour" : "Play Auto-Tour"}
-          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md backdrop-blur-md transition-all active:scale-95 ${
+          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
             autoTour
               ? "border-sky-600 bg-sky-600 text-white"
               : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
@@ -533,7 +533,7 @@ export default function DioramaClientWrapper() {
             setOrbitEnabled((v) => !v);
           }}
           title={orbitEnabled ? "Return to Station Camera" : "Enable 360° Orbit Controls"}
-          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md backdrop-blur-md transition-all active:scale-95 ${
+          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
             orbitEnabled
               ? "border-violet-600 bg-violet-600 text-white"
               : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
@@ -544,7 +544,7 @@ export default function DioramaClientWrapper() {
         <button
           onClick={() => setRoofOverride(!roofOpen)}
           title={roofOpen ? "Close Roof" : "Open Roof Cutaway"}
-          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md backdrop-blur-md transition-all active:scale-95 ${
+          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
             roofOpen
               ? "border-emerald-300 bg-emerald-50 text-emerald-700"
               : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
@@ -555,7 +555,7 @@ export default function DioramaClientWrapper() {
         <button
           onClick={() => setShowLabels((v) => !v)}
           title={showLabels ? "Hide 3D Biometric Pills" : "Show 3D Biometric Pills"}
-          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md backdrop-blur-md transition-all active:scale-95 ${
+          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
             showLabels
               ? "border-sky-300 bg-sky-50 text-sky-700"
               : "border-slate-200 bg-white/80 text-slate-400"
@@ -572,7 +572,7 @@ export default function DioramaClientWrapper() {
             setResetTick((n) => n + 1);
           }}
           title="Reset Camera"
-          className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-md backdrop-blur-md hover:border-sky-400 hover:text-sky-700 active:scale-95"
+          className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-md hover:border-sky-400 hover:text-sky-700 active:scale-95"
         >
           <RotateCcw className="h-4 w-4" />
         </button>
@@ -656,7 +656,7 @@ export function DashboardScene3D() {
         </div>
 
         {/* Bottom-Left Quick Scenario Injector for Clicked 3D Seat */}
-        <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-[11px] shadow-md backdrop-blur-md">
+        <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-[11px] shadow-md">
           <div className="flex items-center gap-2 font-mono">
             <Activity className="h-3.5 w-3.5 text-sky-600" />
             <span className="font-bold text-slate-900">{focused.label}</span>

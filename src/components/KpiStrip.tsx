@@ -1,6 +1,7 @@
 "use client";
 
-import { selectLiveWardMetrics, useWardStore } from "@/store/useWardStore";
+import { memo, useMemo } from "react";
+import { useWardStore } from "@/store/useWardStore";
 
 function KpiCard({
   label,
@@ -19,7 +20,7 @@ function KpiCard({
 }) {
   return (
     <div
-      className={`panel relative overflow-hidden !rounded-xl px-3.5 py-2.5 transition-all hover:border-slate-300 ${
+      className={`panel relative overflow-hidden !rounded-xl px-3.5 py-2.5 transition-colors hover:border-slate-300 ${
         pulse ? "code-blue-pulse !border-rose-400 !bg-rose-50/70" : ""
       }`}
     >
@@ -40,16 +41,43 @@ function KpiCard({
   );
 }
 
-export default function KpiStrip() {
-  const state = useWardStore();
-  const m = selectLiveWardMetrics(state);
+function KpiStrip() {
+  const seats = useWardStore((s) => s.seats);
+  const dispatches = useWardStore((s) => s.dispatches);
+  const falsePositivesSuppressed = useWardStore((s) => s.kpis.falsePositivesSuppressed);
+  const timeWarpMode = useWardStore((s) => s.settings.timeWarpMode);
+  const codeBlueSlaSec = useWardStore((s) => s.settings.codeBlueSlaSec);
+  const syncTransport = useWardStore((s) => s.syncTransport);
+
+  const m = useMemo(() => {
+    const occupied = seats.filter((x) => x.status !== "EMPTY").length;
+    const codeBlueCount = seats.filter((x) => x.status === "CRITICAL_FAINT").length;
+    const painCount = seats.filter((x) => x.status === "PAIN_DISTRESS").length;
+    const sleepingCount = seats.filter((x) => x.status === "SLEEPING_WARNING").length;
+    const avgResponseSec = dispatches.length
+      ? Math.round(dispatches.reduce((acc, d) => acc + d.responseSec, 0) / dispatches.length)
+      : 16;
+    const slaHits = dispatches.filter((d) => d.responseSec <= codeBlueSlaSec).length;
+    const slaCompliancePct = dispatches.length
+      ? Math.round((slaHits / dispatches.length) * 100)
+      : 98;
+    return {
+      totalSeats: seats.length,
+      occupied,
+      codeBlueCount,
+      painCount,
+      sleepingCount,
+      avgResponseSec,
+      slaCompliancePct,
+    };
+  }, [seats, dispatches, codeBlueSlaSec]);
 
   return (
     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
       <KpiCard
         label="Monitored Patients"
         value={`${m.occupied} / ${m.totalSeats}`}
-        sub={`${state.kpis.falsePositivesSuppressed} phone lookdowns safe`}
+        sub={`${falsePositivesSuppressed} phone lookdowns safe`}
         toneClass="text-emerald-700"
         barColor="#059669"
       />
@@ -72,7 +100,7 @@ export default function KpiStrip() {
         label="Sleeping Check-Ins"
         value={String(m.sleepingCount)}
         sub={
-          state.settings.timeWarpMode === "JUDGE_5S"
+          timeWarpMode === "JUDGE_5S"
             ? "Judge 5s Time-Warp"
             : "Real 5m (300s) Timer"
         }
@@ -82,17 +110,19 @@ export default function KpiStrip() {
       <KpiCard
         label="Avg Nurse Response"
         value={`${m.avgResponseSec}s`}
-        sub={`SLA ${m.slaCompliancePct}% (≤${state.settings.codeBlueSlaSec}s)`}
+        sub={`SLA ${m.slaCompliancePct}% (≤${codeBlueSlaSec}s)`}
         toneClass="text-sky-700"
         barColor="#0284C7"
       />
       <KpiCard
         label="Dispatches & Sync"
-        value={String(state.dispatches.length)}
-        sub={state.syncTransport === "FIREBASE_RTDB" ? "Firebase RTDB Live" : "BroadcastChannel Live"}
+        value={String(dispatches.length)}
+        sub={syncTransport === "FIREBASE_RTDB" ? "Firebase RTDB Live" : "BroadcastChannel Live"}
         toneClass="text-violet-700"
         barColor="#7C3AED"
       />
     </div>
   );
 }
+
+export default memo(KpiStrip);

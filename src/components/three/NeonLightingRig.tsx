@@ -1,25 +1,37 @@
 "use client";
 
+import { memo } from "react";
 import { Environment, Lightformer } from "@react-three/drei";
 import { useWardStore } from "@/store/useWardStore";
 import { getStatusMeta, isAlertStatus } from "@/lib/status";
-import { DOCTOR_DOOR, FRONTDESK_STATION, SEAT_COORDS } from "./WaitingRoomInterior";
+import { SEAT_COORDS } from "./WaitingRoomInterior";
 
 /**
- * Bright Daylight Clinical Hospital Lighting Rig.
- * Zero external HDRI network fetches; uses soft studio daylight Lightformers
- * and gentle status accents for clear architectural visibility.
+ * High-FPS Bright Daylight Clinical Hospital Lighting Rig.
+ * Uses a lightweight 64px procedural Environment + 1024px focused directional shadow map
+ * and at most 1 dynamic alert pointLight for smooth 60 FPS on integrated GPUs.
  */
-export default function NeonLightingRig() {
-  const seats = useWardStore((s) => s.seats);
-  const alertSeats = seats.filter((s) => isAlertStatus(s.status)).slice(0, 3);
+function NeonLightingRig() {
+  // Narrow selector: only re-renders if the top active alert seat ID or status changes
+  const topAlertKey = useWardStore((s) => {
+    const top =
+      s.seats.find((seat) => seat.status === "CRITICAL_FAINT") ??
+      s.seats.find((seat) => isAlertStatus(seat.status));
+    return top ? `${top.id}:${top.status}` : "";
+  });
+
+  const [alertSeatId, alertStatus] = topAlertKey ? topAlertKey.split(":") : ["", ""];
+  const coords = alertSeatId ? SEAT_COORDS[alertSeatId] : undefined;
+  const alertHex = alertStatus
+    ? getStatusMeta(alertStatus as Parameters<typeof getStatusMeta>[0]).hex
+    : null;
 
   return (
     <>
-      <Environment resolution={128} frames={1}>
+      <Environment resolution={64} frames={1}>
         <Lightformer
           form="rect"
-          intensity={2.2}
+          intensity={2.1}
           color="#FFFFFF"
           position={[0, 11, 0]}
           rotation={[Math.PI / 2, 0, 0]}
@@ -27,7 +39,7 @@ export default function NeonLightingRig() {
         />
         <Lightformer
           form="rect"
-          intensity={1.1}
+          intensity={1.0}
           color="#E0F2FE"
           position={[-13, 6, -4]}
           rotation={[0, Math.PI / 2.3, 0]}
@@ -35,79 +47,47 @@ export default function NeonLightingRig() {
         />
         <Lightformer
           form="rect"
-          intensity={1.1}
+          intensity={1.0}
           color="#F0FDF4"
           position={[13, 6, 6]}
           rotation={[0, -Math.PI / 2.4, 0]}
           scale={[12, 6, 1]}
         />
-        <Lightformer
-          form="ring"
-          intensity={0.7}
-          color="#F1F5F9"
-          position={[0, -6, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          scale={18}
-        />
       </Environment>
 
-      <hemisphereLight args={["#FFFFFF", "#CBD5E1", 1.35]} />
+      <hemisphereLight args={["#FFFFFF", "#CBD5E1", 1.45]} />
 
       <directionalLight
         castShadow
-        position={[18, 28, 16]}
+        position={[16, 26, 14]}
         intensity={1.7}
         color="#FFFDF7"
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-26}
-        shadow-camera-right={26}
-        shadow-camera-top={26}
-        shadow-camera-bottom={-26}
-        shadow-camera-near={2}
-        shadow-camera-far={75}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.035}
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-18}
+        shadow-camera-right={18}
+        shadow-camera-top={18}
+        shadow-camera-bottom={-18}
+        shadow-camera-near={4}
+        shadow-camera-far={62}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.04}
       />
 
-      <directionalLight position={[-12, 10, -9]} intensity={0.7} color="#E0F2FE" />
+      <directionalLight position={[-12, 10, -9]} intensity={0.65} color="#E0F2FE" />
 
-      {/* Gentle Frontdesk Overhead Light */}
-      <pointLight
-        castShadow={false}
-        position={[FRONTDESK_STATION.x, 2.8, FRONTDESK_STATION.z + 0.5]}
-        intensity={1.2}
-        distance={9}
-        decay={2}
-        color="#E0F2FE"
-      />
-
-      {/* Emergency / Doctor Room Entrance Indicator Light */}
-      <pointLight
-        castShadow={false}
-        position={[DOCTOR_DOOR.x, 2.8, DOCTOR_DOOR.z + 0.9]}
-        intensity={1.4}
-        distance={8}
-        decay={2}
-        color="#FFE4E6"
-      />
-
-      {/* Subtle Status Accent Lights Above Distressed Waiting Seats */}
-      {alertSeats.map((seat) => {
-        const coords = SEAT_COORDS[seat.id];
-        if (!coords) return null;
-        const meta = getStatusMeta(seat.status);
-        return (
-          <pointLight
-            key={`alert-light-${seat.id}`}
-            castShadow={false}
-            position={[coords[0], 1.7, coords[1]]}
-            intensity={seat.status === "CRITICAL_FAINT" ? 2.2 : 1.3}
-            distance={5.2}
-            decay={2}
-            color={meta.hex}
-          />
-        );
-      })}
+      {/* Single Dynamic Accent Light Above Highest-Priority Distressed Seat */}
+      {coords && alertHex && (
+        <pointLight
+          castShadow={false}
+          position={[coords[0], 1.75, coords[1]]}
+          intensity={alertStatus === "CRITICAL_FAINT" ? 2.2 : 1.3}
+          distance={5.5}
+          decay={2}
+          color={alertHex}
+        />
+      )}
     </>
   );
 }
+
+export default memo(NeonLightingRig);

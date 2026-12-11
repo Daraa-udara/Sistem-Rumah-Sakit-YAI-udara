@@ -265,7 +265,7 @@ export default function NeonTelemetryOverlays({
               zIndexRange={[18, 0]}
             >
               <div
-                className={`pointer-events-none flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold shadow-md backdrop-blur-md ${
+                className={`pointer-events-none flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold shadow-md ${
                   isCodeBlue
                     ? "border-rose-400 bg-rose-50/95 text-rose-800"
                     : isSel

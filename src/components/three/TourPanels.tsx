@@ -30,7 +30,7 @@ const LEGEND_STATUSES: SeatStatus[] = [
 
 export function StatusLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-slate-200 bg-white/94 px-3 py-1.5 text-[10.5px] font-semibold text-slate-700 shadow-md backdrop-blur-md">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-slate-200 bg-white/94 px-3 py-1.5 text-[10.5px] font-semibold text-slate-700 shadow-md">
       {LEGEND_STATUSES.map((st) => {
         const meta = getStatusMeta(st);
         return (
@@ -83,7 +83,7 @@ export function SurgeTourControl({ compact = false }: { compact?: boolean }) {
         onClick={() => wardEngine.resetSim()}
         aria-label="Reset waiting room"
         title="Reset waiting room showcase"
-        className="grid h-8 w-8 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-md backdrop-blur-md hover:border-sky-400 hover:text-sky-700"
+        className="grid h-8 w-8 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-md hover:border-sky-400 hover:text-sky-700"
       >
         <RotateCcw className="h-3.5 w-3.5" />
       </button>
@@ -97,7 +97,7 @@ export function TourEventFeed({ onPick }: { onPick: (seatId: string) => void }) 
   if (!recent.length) return null;
 
   return (
-    <div className="pointer-events-auto w-[310px] rounded-2xl border border-slate-200 bg-white/94 p-2.5 text-[11px] shadow-md backdrop-blur-md">
+    <div className="pointer-events-auto w-[310px] rounded-2xl border border-slate-200 bg-white/94 p-2.5 text-[11px] shadow-md">
       <div className="mb-1.5 px-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-sky-700">
         Live Waiting Room Telemetry
       </div>
@@ -154,7 +154,7 @@ export function SeatInspector({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 8, scale: 0.96 }}
       transition={{ type: "spring", stiffness: 380, damping: 30 }}
-      className={`pointer-events-auto max-h-[72vh] w-full overflow-y-auto rounded-2xl border bg-white/96 p-4 shadow-2xl backdrop-blur-md ${
+      className={`pointer-events-auto max-h-[72vh] w-full overflow-y-auto rounded-2xl border bg-white/96 p-4 shadow-2xl ${
         isCodeBlue ? "code-blue-pulse border-rose-400" : "border-slate-200"
       }`}
       role="dialog"
