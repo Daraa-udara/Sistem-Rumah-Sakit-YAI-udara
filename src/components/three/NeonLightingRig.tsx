@@ -55,18 +55,18 @@ export default function NeonLightingRig() {
 
       <directionalLight
         castShadow
-        position={[12, 20, 12]}
-        intensity={1.65}
-        color="#FFFDF9"
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-13}
-        shadow-camera-right={13}
-        shadow-camera-top={13}
-        shadow-camera-bottom={-13}
+        position={[18, 28, 16]}
+        intensity={1.7}
+        color="#FFFDF7"
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-26}
+        shadow-camera-right={26}
+        shadow-camera-top={26}
+        shadow-camera-bottom={-26}
         shadow-camera-near={2}
-        shadow-camera-far={44}
-        shadow-bias={-0.0005}
-        shadow-normalBias={0.03}
+        shadow-camera-far={75}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.035}
       />
 
       <directionalLight position={[-12, 10, -9]} intensity={0.7} color="#E0F2FE" />

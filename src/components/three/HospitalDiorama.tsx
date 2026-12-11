@@ -6,6 +6,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useWardStore } from "@/store/useWardStore";
 import NeonLightingRig from "./NeonLightingRig";
+import HospitalEnvironment from "./HospitalEnvironment";
 import WaitingRoomInterior, {
   DOCTOR_DOOR,
   FRONTDESK_STATION,
@@ -20,8 +21,8 @@ export interface StationCamera {
 }
 
 export const STATION_CAMERAS: StationCamera[] = [
-  // 0: Exterior & Mission
-  { position: [19.2, 13.0, 20.0], target: [0.0, 1.2, 0.5] },
+  // 0: Exterior Architectural Showcase (2-Story Hospital, Porte-Cochere, Ambulance, Road & Skyline)
+  { position: [21.5, 13.8, 25.0], target: [0.0, 2.2, 1.2] },
   // 1: Cutaway Roof -> Live Waiting Room (A1-A4, B1-B4)
   { position: [12.5, 13.8, 14.0], target: [0.0, 0.7, 0.1] },
   // 2: Code Blue Syncope Focus (Seat A4)
@@ -33,8 +34,8 @@ export const STATION_CAMERAS: StationCamera[] = [
     position: [FRONTDESK_STATION.x - 5.2, 5.8, FRONTDESK_STATION.z + 7.8],
     target: [FRONTDESK_STATION.x + 0.4, 1.0, FRONTDESK_STATION.z + 0.4],
   },
-  // 5: Full Ecosystem Aerial Command View
-  { position: [20.5, 18.2, 20.5], target: [0.0, 0.6, 0.0] },
+  // 5: Full Urban Medical Campus Aerial Command View
+  { position: [24.0, 19.5, 24.5], target: [0.0, 1.0, 0.5] },
 ];
 
 const DESIGN_ASPECT = 1.35;
@@ -46,7 +47,7 @@ function framePull(size: { width: number; height: number }) {
 function NeonFog() {
   const size = useThree((st) => st.size);
   const pull = framePull(size);
-  return <fog attach="fog" args={["#E8F0F8", 36 * pull, 76 * pull]} />;
+  return <fog attach="fog" args={["#DCEAF7", 48 * pull, 118 * pull]} />;
 }
 
 function TourCameraRig({
@@ -219,7 +220,7 @@ function HospitalDiorama({
       frameloop={active ? "always" : "never"}
       className="h-full w-full"
     >
-      <color attach="background" args={["#E8F0F8"]} />
+      <color attach="background" args={["#DCEAF7"]} />
       <NeonFog />
 
       <NeonLightingRig />
@@ -231,8 +232,8 @@ function HospitalDiorama({
           dampingFactor={0.07}
           maxPolarAngle={Math.PI / 2.12}
           minDistance={5.5}
-          maxDistance={28}
-          target={[0, 0.7, -0.3]}
+          maxDistance={42}
+          target={[0, 1.0, 0.2]}
         />
       ) : (
         <TourCameraRig
@@ -242,6 +243,7 @@ function HospitalDiorama({
         />
       )}
 
+      <HospitalEnvironment />
       <WaitingRoomInterior roofOpen={roofOpen} />
       <WardCharacters />
       <NeonTelemetryOverlays
