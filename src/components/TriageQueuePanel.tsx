@@ -80,8 +80,8 @@ export default function TriageQueuePanel() {
               {focusedSeat.metrics.ear.toFixed(2)}
             </span>
           </div>
-          <div className="mt-2 h-[88px]">
-            <ResponsiveContainer>
+          <div className="mt-2 h-[88px] min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <AreaChart data={series} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                 <defs>
                   <linearGradient id="earGrad" x1="0" y1="0" x2="0" y2="1">
@@ -108,8 +108,8 @@ export default function TriageQueuePanel() {
               {focusedSeat.metrics.headTiltDeg.toFixed(1)}°
             </span>
           </div>
-          <div className="mt-2 h-[88px]">
-            <ResponsiveContainer>
+          <div className="mt-2 h-[88px] min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <AreaChart data={series} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                 <defs>
                   <linearGradient id="tiltGrad" x1="0" y1="0" x2="0" y2="1">
@@ -136,8 +136,8 @@ export default function TriageQueuePanel() {
               {focusedSeat.metrics.painScore}%
             </span>
           </div>
-          <div className="mt-2 h-[88px]">
-            <ResponsiveContainer>
+          <div className="mt-2 h-[88px] min-w-0">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <AreaChart data={series} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                 <defs>
                   <linearGradient id="painGrad" x1="0" y1="0" x2="0" y2="1">

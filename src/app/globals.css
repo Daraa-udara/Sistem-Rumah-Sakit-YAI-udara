@@ -50,6 +50,11 @@ h3,
   font-family: var(--font-display);
 }
 
+button:not(:disabled),
+[role="button"] {
+  cursor: pointer;
+}
+
 /* ---------- Clean Subtle Architectural Grid Backdrop ---------- */
 .neon-cyber-grid {
   background-image:

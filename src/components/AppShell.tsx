@@ -226,7 +226,11 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [path]);
 
-  // Unlock browser Web Audio on first user click
+  // Unlock browser Web Audio on first user click & keep persisted mute setting synced
+  useEffect(() => {
+    setAlarmMuted(settings.audioMuted);
+  }, [settings.audioMuted]);
+
   useEffect(() => {
     const onGesture = () => unlockAudio();
     window.addEventListener("pointerdown", onGesture, { once: true });

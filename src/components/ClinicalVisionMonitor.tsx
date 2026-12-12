@@ -10,6 +10,7 @@ import {
   EyeOff,
   FileVideo,
   Film,
+  LayoutGrid,
   Loader2,
   MonitorUp,
   Play,
@@ -64,6 +65,8 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
   const streamRef = useRef<MediaStream | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const rafRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
+  const mediaReqIdRef = useRef(0);
   const lastVideoTimeRef = useRef(-1);
   const lastStoreCommitRef = useRef(0);
   const lastStatusRef = useRef<string>("SAFE");
@@ -107,13 +110,22 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
     detected: boolean;
   }>({ fps: 60, lum: 74, phoneGuard: false, detected: false });
 
-  // Load MediaPipe FaceLandmarker + PoseLandmarker once
+  // Track mount status so async getUserMedia/getDisplayMedia never leaks a live camera stream after unmount
   useEffect(() => {
-    let alive = true;
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      mediaReqIdRef.current += 1;
+    };
+  }, []);
+
+  // Load MediaPipe FaceLandmarker + PoseLandmarker once (with manual retry capability)
+  const loadVisionModels = useCallback(() => {
     setModelState("loading");
+    setModelErr(null);
     initVisionModels()
       .then((bundle) => {
-        if (!alive) return;
+        if (!isMountedRef.current) return;
         modelsRef.current = bundle;
         setDelegate(bundle.delegate);
         setModelState("ready");
@@ -122,7 +134,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
         }));
       })
       .catch((err) => {
-        if (!alive) return;
+        if (!isMountedRef.current) return;
         const msg = err instanceof Error ? err.message : "MediaPipe failed to initialize";
         setModelErr(msg);
         setModelState("error");
@@ -130,12 +142,14 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
           vision: { ...s.vision, modelStatus: "error", error: msg },
         }));
       });
-    return () => {
-      alive = false;
-    };
   }, []);
 
+  useEffect(() => {
+    loadVisionModels();
+  }, [loadVisionModels]);
+
   const stopMedia = useCallback(() => {
+    mediaReqIdRef.current += 1;
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -152,6 +166,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
       v.load();
     }
     lastVideoTimeRef.current = -1;
+    lastStatusRef.current = "SAFE";
     analyzerRef.current.reset();
   }, []);
 
@@ -205,11 +220,12 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
   const startWebcam = useCallback(
     async (faceMode: "user" | "environment" = facing) => {
       stopMedia();
+      const reqId = ++mediaReqIdRef.current;
       setSyntheticFallback(false);
       setCustomFileName(null);
       setCamErr(null);
       if (!navigator.mediaDevices?.getUserMedia) {
-        setCamErr("Browser does not expose camera access on this origin. Use Upload Video or HTTPS/localhost.");
+        setCamErr("Browser does not expose camera access on this origin. Switch to Demo CCTV, 2D Simulation, or upload a local video.");
         setCamState("idle");
         return;
       }
@@ -224,6 +240,11 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
           },
           audio: false,
         });
+        // Prevent ghost camera stream if user switched modes or unmounted while permission prompt was open
+        if (!isMountedRef.current || mediaReqIdRef.current !== reqId) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         streamRef.current = stream;
         setMirrored(faceMode === "user");
         const v = videoRef.current;
@@ -233,8 +254,11 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
           v.playsInline = true;
           await v.play().catch(() => {});
         }
-        setCamState("live");
+        if (isMountedRef.current && mediaReqIdRef.current === reqId) {
+          setCamState("live");
+        }
       } catch (err) {
+        if (!isMountedRef.current || mediaReqIdRef.current !== reqId) return;
         setCamState("idle");
         setCamErr(
           err instanceof Error
@@ -248,6 +272,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
 
   const startScreenShare = useCallback(async () => {
     stopMedia();
+    const reqId = ++mediaReqIdRef.current;
     setSyntheticFallback(false);
     setCamErr(null);
     if (!navigator.mediaDevices?.getDisplayMedia) {
@@ -260,9 +285,14 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
         video: { frameRate: { ideal: 24 } },
         audio: false,
       });
+      if (!isMountedRef.current || mediaReqIdRef.current !== reqId) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       setMirrored(false);
       stream.getVideoTracks()[0]?.addEventListener("ended", () => {
+        if (!isMountedRef.current) return;
         stopMedia();
         setCamState("idle");
       });
@@ -271,10 +301,13 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
         v.srcObject = stream;
         await v.play().catch(() => {});
       }
-      setCamState("live");
+      if (isMountedRef.current && mediaReqIdRef.current === reqId) {
+        setCamState("live");
+      }
     } catch {
+      if (!isMountedRef.current || mediaReqIdRef.current !== reqId) return;
       setCamState("idle");
-      setCamErr("Screen/NVR share cancelled.");
+      setCamErr("Screen/NVR share cancelled or unavailable.");
     }
   }, [stopMedia]);
 
@@ -331,6 +364,14 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
             let analysis: ClinicalAnalysisResult | null = null;
             let faceLandmarks = null;
             let poseLandmarks = null;
+            const curSettings = settingsRef.current;
+            const activeThresholds = {
+              earClosedThreshold: curSettings.earClosedThreshold,
+              headTiltFaintDeg: curSettings.headTiltFaintDeg,
+              painThreshold: curSettings.painThreshold,
+              sleepJudgeSec: curSettings.sleepJudgeSec,
+              sleepRealSec: curSettings.sleepRealSec,
+            };
 
             const inferStart = performance.now();
             try {
@@ -343,7 +384,8 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
                 analysis = analyzerRef.current.analyzeFrame({
                   faceResult: faceRes,
                   poseResult: poseRes,
-                  timeWarpMode: settingsRef.current.timeWarpMode,
+                  timeWarpMode: curSettings.timeWarpMode,
+                  thresholds: activeThresholds,
                   aspectRatio: video.videoWidth / Math.max(1, video.videoHeight),
                   luminancePct: lum,
                   nowMs,
@@ -391,23 +433,34 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
                 faceLandmarks,
                 poseLandmarks,
                 analysis,
-                privacyMode: settingsRef.current.privacyWireframe,
+                privacyMode: curSettings.privacyWireframe,
                 mirrored: mirroredRef.current,
                 fps: fpsValueRef.current,
                 seatId,
+                timeWarpMode: curSettings.timeWarpMode,
+                thresholds: activeThresholds,
                 nowMs,
               });
             }
           } else {
-            // Render crisp High-Neon Seat Biometric Wireframe HUD while waiting for stream or in wireframe test
+            // Render crisp Clinical Seat Biometric Wireframe HUD while waiting for stream or in wireframe test
             const seat =
               useWardStore.getState().seats.find((s) => s.id === seatId) ??
               useWardStore.getState().seats[0];
             if (seat) {
+              const curSettings = settingsRef.current;
               renderSeatWireframeHud(ctx, {
                 width: w,
                 height: h,
                 seat,
+                timeWarpMode: curSettings.timeWarpMode,
+                thresholds: {
+                  earClosedThreshold: curSettings.earClosedThreshold,
+                  headTiltFaintDeg: curSettings.headTiltFaintDeg,
+                  painThreshold: curSettings.painThreshold,
+                  sleepJudgeSec: curSettings.sleepJudgeSec,
+                  sleepRealSec: curSettings.sleepRealSec,
+                },
                 nowMs,
               });
             }
@@ -618,14 +671,50 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
             </span>
           )}
           {modelState === "error" && (
-            <span className="font-semibold text-rose-600">{modelErr ?? "Model load failed"}</span>
+            <span className="flex items-center gap-2 font-semibold text-rose-600">
+              <span>{modelErr ?? "Model load failed"}</span>
+              <button
+                onClick={loadVisionModels}
+                className="rounded-md border border-rose-300 bg-white px-2 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-50"
+              >
+                Retry AI Models
+              </button>
+            </span>
           )}
         </div>
       </div>
 
       {camErr && (
-        <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-          {camErr}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+          <span className="font-medium">{camErr}</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {mode === "webcam" && (
+              <button
+                onClick={() => wardEngine.setSource("demo")}
+                className="inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-white px-2.5 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-50"
+              >
+                <Film className="h-3 w-3" />
+                Switch to Demo CCTV
+              </button>
+            )}
+            <button
+              onClick={() => wardEngine.setSource("sim")}
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50"
+            >
+              <LayoutGrid className="h-3 w-3" />
+              2D Simulation
+            </button>
+            <button
+              onClick={() => {
+                setCamErr(null);
+                setSyntheticFallback(true);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg border border-violet-300 bg-white px-2.5 py-1 text-[11px] font-bold text-violet-700 hover:bg-violet-50"
+            >
+              <Cpu className="h-3 w-3" />
+              Wireframe Sim
+            </button>
+          </div>
         </div>
       )}
 
@@ -636,6 +725,12 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
           muted
           playsInline
           crossOrigin="anonymous"
+          onError={() => {
+            if (!isMountedRef.current) return;
+            setNeedsPlayTap(false);
+            setSyntheticFallback(true);
+            setCamErr("Video stream could not be decoded — switched safely to Biometric Wireframe Simulator.");
+          }}
           className={`h-full w-full object-cover transition-opacity duration-200 ${
             settings.privacyWireframe || syntheticFallback || (mode === "webcam" && camState !== "live")
               ? "opacity-0"

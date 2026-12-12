@@ -99,7 +99,7 @@ function ChartCard({
           </div>
         </div>
       ) : (
-        <div className="h-[260px]">{children}</div>
+        <div className="h-[260px] min-w-0">{children}</div>
       )}
     </section>
   );
@@ -148,7 +148,7 @@ const AnalyticsChartsGrid = memo(function AnalyticsChartsGrid({
         cols={["Hour", "Manual (s)", "AegisMed AI (s)"]}
         rows={hours.map((h) => [h.hour, `${h.manualLatencySec}s`, `${h.aiLatencySec}s`])}
       >
-        <ResponsiveContainer>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <BarChart data={hours} barGap={3} margin={{ top: 4, right: 8, left: -12, bottom: 0 }}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="hour" {...AXIS} />
@@ -167,7 +167,7 @@ const AnalyticsChartsGrid = memo(function AnalyticsChartsGrid({
         cols={["Hour", "Manual %", "AegisMed AI %"]}
         rows={hours.map((h) => [h.hour, `${h.manualSlaPct}%`, `${h.aiSlaPct}%`])}
       >
-        <ResponsiveContainer>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <LineChart data={hours} margin={{ top: 4, right: 8, left: -12, bottom: 0 }}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="hour" {...AXIS} />
@@ -186,7 +186,7 @@ const AnalyticsChartsGrid = memo(function AnalyticsChartsGrid({
         cols={["Hour", "Saved Mins"]}
         rows={hours.map((h) => [h.hour, `${h.savedNurseMins} min`])}
       >
-        <ResponsiveContainer>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <AreaChart data={hours} margin={{ top: 4, right: 8, left: -6, bottom: 0 }}>
             <defs>
               <linearGradient id="neonSavedGrad" x1="0" y1="0" x2="0" y2="1">
@@ -209,7 +209,7 @@ const AnalyticsChartsGrid = memo(function AnalyticsChartsGrid({
         cols={["Month", "Manual", "AegisMed AI", "Extra Caught"]}
         rows={months.map((m) => [m.month, m.manualEarlyCaught, m.aiEarlyCaught, `+${m.extraSaved}`])}
       >
-        <ResponsiveContainer>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <BarChart data={months} barGap={3} margin={{ top: 10, right: 8, left: -10, bottom: 0 }}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="month" {...AXIS} />
@@ -226,8 +226,21 @@ const AnalyticsChartsGrid = memo(function AnalyticsChartsGrid({
 });
 
 export default function AnalyticsPage() {
-  const state = useWardStore();
-  const live = selectLiveWardMetrics(state);
+  const wardSeats = useWardStore((s) => s.seats);
+  const dispatches = useWardStore((s) => s.dispatches);
+  const auditLen = useWardStore((s) => s.audit.length);
+  const kpis = useWardStore((s) => s.kpis);
+  const simAi = useWardStore((s) => s.sim.ai);
+  const simManual = useWardStore((s) => s.sim.manual);
+  const live = useMemo(
+    () =>
+      selectLiveWardMetrics({
+        ...useWardStore.getState(),
+        seats: wardSeats,
+        kpis,
+      }),
+    [wardSeats, kpis],
+  );
   const [seats, setSeats] = useState(16);
   const [dailyPatients, setDailyPatients] = useState(240);
 
@@ -288,7 +301,7 @@ export default function AnalyticsPage() {
             Live Session Telemetry (Synced across 2D Sim, Demo CCTV, Live Camera, 3D Twin &amp; Nurse App)
           </div>
           <span className="chip border border-emerald-200 bg-white text-emerald-700">
-            {state.dispatches.length} Nurse Dispatches Logged
+            {dispatches.length} Nurse Dispatches Logged
           </span>
         </div>
         <div className="grid grid-cols-2 gap-3 text-xs md:grid-cols-5">
@@ -307,12 +320,12 @@ export default function AnalyticsPage() {
           <div className="rounded-xl border border-slate-200 bg-white p-3">
             <div className="text-slate-500">Phone False-Pos Blocked</div>
             <div className="mt-0.5 font-mono text-base font-bold text-violet-700">
-              {state.kpis.falsePositivesSuppressed}
+              {kpis.falsePositivesSuppressed}
             </div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-white p-3">
             <div className="text-slate-500">Audit Chain Entries</div>
-            <div className="mt-0.5 font-mono text-base font-bold text-slate-900">{state.audit.length}</div>
+            <div className="mt-0.5 font-mono text-base font-bold text-slate-900">{auditLen}</div>
           </div>
         </div>
       </section>
@@ -350,39 +363,39 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Measured 2D Surge Sim A/B Banner */}
-      {state.sim.ai.simMs > 60_000 && (
+      {simAi.simMs > 60_000 && (
         <section className="panel border-sky-200 p-4">
           <div className="mb-2.5 flex items-center gap-2 font-display text-sm font-bold text-slate-900">
             <TrendingUp className="h-4 w-4 text-sky-600" />
-            Measured in Your 2D Waiting Room Surge Sim ({formatClock(state.sim.ai.simMs)})
+            Measured in Your 2D Waiting Room Surge Sim ({formatClock(simAi.simMs)})
           </div>
           <div className="grid grid-cols-2 gap-3 text-xs md:grid-cols-4">
             <div className="panel-subtle p-3">
               <div className="text-slate-500">Avg Latency AI / Manual</div>
               <div className="mt-0.5 font-mono font-bold text-slate-900">
-                <span className="text-sky-700">{state.sim.ai.avgResponseSec}s</span> /{" "}
-                <span className="text-orange-600">{state.sim.manual.avgResponseSec}s</span>
+                <span className="text-sky-700">{simAi.avgResponseSec}s</span> /{" "}
+                <span className="text-orange-600">{simManual.avgResponseSec}s</span>
               </div>
             </div>
             <div className="panel-subtle p-3">
               <div className="text-slate-500">Code Blues Caught AI / Manual</div>
               <div className="mt-0.5 font-mono font-bold text-slate-900">
-                <span className="text-emerald-700">{state.sim.ai.codeBluesCaught}</span> /{" "}
-                {state.sim.manual.codeBluesCaught}
+                <span className="text-emerald-700">{simAi.codeBluesCaught}</span> /{" "}
+                {simManual.codeBluesCaught}
               </div>
             </div>
             <div className="panel-subtle p-3">
               <div className="text-slate-500">Missed SLAs AI / Manual</div>
               <div className="mt-0.5 font-mono font-bold text-slate-900">
-                <span className="text-emerald-700">{state.sim.ai.escalationsMissed}</span> /{" "}
-                <span className="text-rose-600">{state.sim.manual.escalationsMissed}</span>
+                <span className="text-emerald-700">{simAi.escalationsMissed}</span> /{" "}
+                <span className="text-rose-600">{simManual.escalationsMissed}</span>
               </div>
             </div>
             <div className="panel-subtle p-3">
               <div className="text-slate-500">Wellness Checks AI / Manual</div>
               <div className="mt-0.5 font-mono font-bold text-slate-900">
-                <span className="text-sky-700">{state.sim.ai.sleepChecked}</span> /{" "}
-                {state.sim.manual.sleepChecked}
+                <span className="text-sky-700">{simAi.sleepChecked}</span> /{" "}
+                {simManual.sleepChecked}
               </div>
             </div>
           </div>
@@ -397,7 +410,8 @@ export default function AnalyticsPage() {
         <h2 className="mb-3 font-display text-sm font-bold text-slate-900">
           Transparent Clinical Safety Model Assumptions
         </h2>
-        <div className="divide-y divide-slate-200 text-xs">
+        <div className="overflow-x-auto">
+        <div className="min-w-[600px] divide-y divide-slate-200 text-xs">
           <div className="grid grid-cols-[1.4fr_0.7fr_0.8fr_2.2fr] gap-3 py-2 font-bold text-sky-700">
             <span>Clinical Metric</span>
             <span className="text-right">Manual</span>
@@ -440,6 +454,7 @@ export default function AnalyticsPage() {
               <span className="text-slate-600">{row[3]}</span>
             </div>
           ))}
+        </div>
         </div>
       </section>
     </div>

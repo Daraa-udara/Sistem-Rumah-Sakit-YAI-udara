@@ -172,6 +172,7 @@ export default function NeonTelemetryOverlays({
   const seats = useWardStore((s) => s.seats);
   const bracketRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const scratchColor = useMemo(() => new THREE.Color(), []);
   const maxSegments = 8 * 8;
 
   // Instanced floor corner brackets around all 8 seats
@@ -193,7 +194,7 @@ export default function NeonTelemetryOverlays({
     for (const seat of seats.slice(0, 8)) {
       const coords = SEAT_COORDS[seat.id];
       if (!coords) continue;
-      const color = new THREE.Color(getStatusMeta(seat.status).hex);
+      scratchColor.set(getStatusMeta(seat.status).hex);
       for (const [sx, sz] of corners) {
         const cx = coords[0] + sx * halfW;
         const cz = coords[1] + sz * halfD;
@@ -202,14 +203,14 @@ export default function NeonTelemetryOverlays({
         dummy.scale.set(armLen, 0.006, barThick);
         dummy.updateMatrix();
         bracketRef.current.setMatrixAt(idx, dummy.matrix);
-        bracketRef.current.setColorAt(idx, color);
+        bracketRef.current.setColorAt(idx, scratchColor);
         idx += 1;
 
         dummy.position.set(cx, y, cz - sz * (armLen / 2));
         dummy.scale.set(barThick, 0.006, armLen);
         dummy.updateMatrix();
         bracketRef.current.setMatrixAt(idx, dummy.matrix);
-        bracketRef.current.setColorAt(idx, color);
+        bracketRef.current.setColorAt(idx, scratchColor);
         idx += 1;
       }
     }
@@ -218,7 +219,7 @@ export default function NeonTelemetryOverlays({
     if (bracketRef.current.instanceColor) {
       bracketRef.current.instanceColor.needsUpdate = true;
     }
-  }, [seats, dummy]);
+  }, [seats, dummy, scratchColor]);
 
   return (
     <group>

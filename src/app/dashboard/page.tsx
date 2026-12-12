@@ -12,6 +12,7 @@ import TriageQueuePanel from "@/components/TriageQueuePanel";
 import TriageCopilotPanel from "@/components/TriageCopilotPanel";
 import ClinicalAuditLog from "@/components/ClinicalAuditLog";
 import SimulationBoard, { SimulationAnalytics } from "@/components/SimulationBoard";
+import ViewportErrorBoundary from "@/components/ViewportErrorBoundary";
 
 const ClinicalVisionMonitor = dynamic(
   () => import("@/components/ClinicalVisionMonitor"),
@@ -132,9 +133,33 @@ export default function DashboardPage() {
           </div>
 
           {source === "sim" && <SimulationBoard />}
-          {source === "demo" && <ClinicalVisionMonitor key="demo" mode="demo" />}
-          {source === "webcam" && <ClinicalVisionMonitor key="webcam" mode="webcam" />}
-          {source === "scene3d" && <DashboardScene3D />}
+          {source === "demo" && (
+            <ViewportErrorBoundary
+              key="boundary-demo"
+              title="Demo CCTV Vision Engine"
+              onFallbackToSim={() => switchMode("sim")}
+            >
+              <ClinicalVisionMonitor key="demo" mode="demo" />
+            </ViewportErrorBoundary>
+          )}
+          {source === "webcam" && (
+            <ViewportErrorBoundary
+              key="boundary-webcam"
+              title="Live Clinical Camera"
+              onFallbackToSim={() => switchMode("sim")}
+            >
+              <ClinicalVisionMonitor key="webcam" mode="webcam" />
+            </ViewportErrorBoundary>
+          )}
+          {source === "scene3d" && (
+            <ViewportErrorBoundary
+              key="boundary-scene3d"
+              title="3D Hospital Waiting Room"
+              onFallbackToSim={() => switchMode("sim")}
+            >
+              <DashboardScene3D />
+            </ViewportErrorBoundary>
+          )}
         </section>
 
         <SeatTelemetry layout="side" />

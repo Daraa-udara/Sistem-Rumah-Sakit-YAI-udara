@@ -41,6 +41,14 @@ export async function POST(req: Request) {
       user?: { sub?: string; email?: string; name?: string; picture?: string };
     };
 
+    const cleanStr = (val: unknown, fallback: string, maxLen = 120): string =>
+      typeof val === "string" && val.trim() ? val.trim().slice(0, maxLen) : fallback;
+
+    const cleanPic =
+      typeof body.user?.picture === "string" && /^https?:\/\//i.test(body.user.picture.trim())
+        ? body.user.picture.trim().slice(0, 512)
+        : undefined;
+
     const user: ClinicianSession =
       body.mode === "demo"
         ? {
@@ -50,10 +58,10 @@ export async function POST(req: Request) {
             mode: "demo",
           }
         : {
-            sub: body.user?.sub || `fb-${Date.now()}`,
-            email: body.user?.email || "clinician@aegismed.hospital",
-            name: body.user?.name || "Frontdesk Clinician",
-            picture: body.user?.picture,
+            sub: cleanStr(body.user?.sub, `fb-${Date.now()}`, 96),
+            email: cleanStr(body.user?.email, "clinician@aegismed.hospital", 160),
+            name: cleanStr(body.user?.name, "Frontdesk Clinician", 96),
+            picture: cleanPic,
             mode: "firebase",
           };
 
@@ -61,6 +69,7 @@ export async function POST(req: Request) {
     const res = NextResponse.json({ authenticated: true, user });
     res.cookies.set(SESSION_COOKIE, encoded, {
       httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 7,

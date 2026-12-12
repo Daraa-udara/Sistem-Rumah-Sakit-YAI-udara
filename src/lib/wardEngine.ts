@@ -18,7 +18,13 @@ import {
   type WardSyncCommand,
 } from "@/store/useWardStore";
 import { alertLevelForStatus } from "./status";
-import { announceClinicalAlert, playClinicalAlarm, stopAlarm } from "./medicalAudio";
+import {
+  announceClinicalAlert,
+  cancelAnnouncement,
+  playClinicalAlarm,
+  setAlarmMuted,
+  stopAlarm,
+} from "./medicalAudio";
 import { isRtdbConfigured, publishSeatTelemetryRtdb, subscribeRtdbSeats } from "./firebase";
 import type { ClinicalAnalysisResult } from "./clinicalAnalyzer";
 import type {
@@ -98,6 +104,8 @@ function noteForStatus(status: SeatStatus, seatLabel: string, sleepSec: number):
 class WardEngine {
   private timer: ReturnType<typeof setInterval> | null = null;
   private rtdbUnsub: (() => void) | null = null;
+  private storeUnsub: (() => void) | null = null;
+  private unloadHandler: (() => void) | null = null;
   private lastReal = 0;
   private lastUiCommit = 0;
   private lastHistoryPush = 0;
@@ -123,6 +131,32 @@ class WardEngine {
     this.lastReal = performance.now();
     this.initSimWorlds();
     this.timer = setInterval(() => this.tick(), TICK_MS);
+
+    // Keep audio mute + active alarm state 100% synced even when seats are modified directly via store actions
+    if (!this.storeUnsub) {
+      let prevSeats = useWardStore.getState().seats;
+      let prevMuted = useWardStore.getState().settings.audioMuted;
+      setAlarmMuted(prevMuted);
+      this.storeUnsub = useWardStore.subscribe((state) => {
+        if (state.settings.audioMuted !== prevMuted) {
+          prevMuted = state.settings.audioMuted;
+          setAlarmMuted(prevMuted);
+          this.syncAudioAlarms();
+        }
+        if (state.seats !== prevSeats) {
+          prevSeats = state.seats;
+          this.syncAudioAlarms();
+        }
+      });
+    }
+
+    if (typeof window !== "undefined" && !this.unloadHandler) {
+      this.unloadHandler = () => {
+        stopAlarm();
+        cancelAnnouncement();
+      };
+      window.addEventListener("beforeunload", this.unloadHandler);
+    }
 
     if (isRtdbConfigured && !this.rtdbUnsub) {
       useWardStore.setState({ syncTransport: "FIREBASE_RTDB" });
@@ -153,7 +187,16 @@ class WardEngine {
       this.rtdbUnsub();
       this.rtdbUnsub = null;
     }
+    if (this.storeUnsub) {
+      this.storeUnsub();
+      this.storeUnsub = null;
+    }
+    if (typeof window !== "undefined" && this.unloadHandler) {
+      window.removeEventListener("beforeunload", this.unloadHandler);
+      this.unloadHandler = null;
+    }
     stopAlarm();
+    cancelAnnouncement();
   }
 
   attachPassive() {
@@ -656,9 +699,15 @@ class WardEngine {
       }
     }
 
+    const nowWall = Date.now();
+    const prunedDispatches = s.activeDispatches.some((d) => nowWall - d.startedAt >= 18_000)
+      ? s.activeDispatches.filter((d) => nowWall - d.startedAt < 18_000)
+      : null;
+
     useWardStore.setState({
       clock: nextClock,
       biometricHistory: nextHist,
+      ...(prunedDispatches ? { activeDispatches: prunedDispatches } : {}),
     });
   }
 }

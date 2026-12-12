@@ -1,6 +1,6 @@
 import type { NormalizedLandmark } from "@mediapipe/tasks-vision";
-import type { ClinicalAnalysisResult } from "./clinicalAnalyzer";
-import type { AlertLevel, SeatState } from "./types";
+import type { ClinicalAnalysisResult, ClinicalThresholdsOverride } from "./clinicalAnalyzer";
+import type { AlertLevel, SeatState, TimeWarpMode } from "./types";
 
 /**
  * AegisMed WaitingGuard — Bright Clinical MedTech 60 FPS Canvas 2D HUD Renderer.
@@ -232,15 +232,29 @@ function drawTopRightTelemetry(
     analysis,
     privacyMode,
     seatId,
+    timeWarpMode = "JUDGE_5S",
+    thresholds,
   }: {
     fps: number;
     analysis?: Partial<ClinicalAnalysisResult> | null;
     privacyMode: boolean;
     seatId: string;
+    timeWarpMode?: TimeWarpMode;
+    thresholds?: ClinicalThresholdsOverride;
   },
 ) {
-  const panelW = 204;
-  const panelH = privacyMode ? 136 : 118;
+  const earLim = thresholds?.earClosedThreshold ?? 0.18;
+  const tiltLim = thresholds?.headTiltFaintDeg ?? 28;
+  const painLim = thresholds?.painThreshold ?? 62;
+  const sleepLim =
+    analysis?.activeSleepLimitSec ??
+    (timeWarpMode === "JUDGE_5S"
+      ? (thresholds?.sleepJudgeSec ?? 5)
+      : (thresholds?.sleepRealSec ?? 300));
+  const timerLabel = timeWarpMode === "JUDGE_5S" ? `JUDGE ${sleepLim}s` : `REAL ${Math.round(sleepLim / 60)}m`;
+
+  const panelW = 216;
+  const panelH = privacyMode ? 154 : 136;
   const x = width - panelW - 14;
   const y = 14;
   const palette = CLINICAL_PALETTE[analysis?.alertLevel ?? "GREEN"] ?? CLINICAL_PALETTE.GREEN;
@@ -272,6 +286,8 @@ function drawTopRightTelemetry(
   const earVal = detected ? Number(analysis?.ear ?? 0).toFixed(2) : "--";
   const tiltVal = detected ? `${Number(analysis?.headTiltDeg ?? 0).toFixed(1)}°` : "--";
   const painVal = detected ? `${Math.round(analysis?.painScore ?? 0)}%` : "--";
+  const closedSec = Number(analysis?.eyesClosedSec ?? 0);
+  const timerVal = detected ? `${closedSec.toFixed(1)}s / ${sleepLim}s` : timerLabel;
   const lumPct = Math.round(analysis?.luminancePct ?? 74);
 
   ctx.font = '600 11px "JetBrains Mono", monospace';
@@ -279,27 +295,31 @@ function drawTopRightTelemetry(
   ctx.fillText("EAR", x + 11, y + 45);
   ctx.fillText("TILT", x + 11, y + 63);
   ctx.fillText("PAIN", x + 11, y + 81);
-  ctx.fillText("LIGHT", x + 11, y + 99);
+  ctx.fillText("TIMER", x + 11, y + 99);
+  ctx.fillText("LIGHT", x + 11, y + 117);
 
   ctx.textAlign = "right";
   ctx.font = '700 11px "JetBrains Mono", monospace';
-  ctx.fillStyle = detected && (analysis?.ear ?? 1) < 0.18 ? "#D97706" : "#0369A1";
+  ctx.fillStyle = detected && (analysis?.ear ?? 1) < earLim ? "#D97706" : "#0369A1";
   ctx.fillText(earVal, x + panelW - 11, y + 45);
 
-  ctx.fillStyle = detected && (analysis?.headTiltDeg ?? 0) >= 28 ? "#E11D48" : "#0F172A";
+  ctx.fillStyle = detected && (analysis?.headTiltDeg ?? 0) >= tiltLim ? "#E11D48" : "#0F172A";
   ctx.fillText(tiltVal, x + panelW - 11, y + 63);
 
-  ctx.fillStyle = detected && (analysis?.painScore ?? 0) >= 62 ? "#EA580C" : palette.primary;
+  ctx.fillStyle = detected && (analysis?.painScore ?? 0) >= painLim ? "#EA580C" : palette.primary;
   ctx.fillText(painVal, x + panelW - 11, y + 81);
 
+  ctx.fillStyle = closedSec >= sleepLim ? "#D97706" : timeWarpMode === "JUDGE_5S" ? "#B45309" : "#0369A1";
+  ctx.fillText(timerVal, x + panelW - 11, y + 99);
+
   ctx.fillStyle = lumPct < 30 ? "#D97706" : "#059669";
-  ctx.fillText(`${lumPct}%`, x + panelW - 11, y + 99);
+  ctx.fillText(`${lumPct}%`, x + panelW - 11, y + 117);
   ctx.textAlign = "left";
 
   if (privacyMode) {
     ctx.font = '700 9.5px "JetBrains Mono", monospace';
     ctx.fillStyle = "#059669";
-    ctx.fillText("● ZERO-VIDEO WIREFRAME", x + 11, y + 121);
+    ctx.fillText(`● ZERO-VIDEO • ${timerLabel}`, x + 11, y + 139);
   }
   ctx.restore();
 }
@@ -360,7 +380,7 @@ function drawScanningReticle(
   ctx.lineTo(cx, cy + 22);
   ctx.stroke();
 
-  const text = "SCANNING WAITING BAY — AWAITING PATIENT LOCK";
+  const text = "SCANNING WAITING ROOM — NO PATIENT DETECTED";
   ctx.font = '700 10.5px "JetBrains Mono", monospace';
   const pillW = ctx.measureText(text).width + 28;
   const px = cx - pillW * 0.5;
@@ -391,6 +411,8 @@ export function renderVisionHud(
     mirrored = true,
     fps = 60,
     seatId = "A4",
+    timeWarpMode = "JUDGE_5S",
+    thresholds,
     nowMs = performance.now(),
   }: {
     width: number;
@@ -404,6 +426,8 @@ export function renderVisionHud(
     mirrored?: boolean;
     fps?: number;
     seatId?: string;
+    timeWarpMode?: TimeWarpMode;
+    thresholds?: ClinicalThresholdsOverride;
     nowMs?: number;
   },
 ) {
@@ -481,7 +505,8 @@ export function renderVisionHud(
         if (pNose) {
           const midX = (pL.x + pR.x) * 0.5;
           const midY = (pL.y + pR.y) * 0.5;
-          ctx.strokeStyle = (analysis?.headTiltDeg ?? 0) >= 28 ? "#E11D48" : "#0284C7";
+          const tiltLim = thresholds?.headTiltFaintDeg ?? 28;
+          ctx.strokeStyle = (analysis?.headTiltDeg ?? 0) >= tiltLim ? "#E11D48" : "#0284C7";
           ctx.lineWidth = 2.2;
           ctx.beginPath();
           ctx.moveTo(midX, midY);
@@ -496,10 +521,10 @@ export function renderVisionHud(
           drawRoundedRect(ctx, labelX, labelY - 10, tw, 20, 6);
           ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
           ctx.fill();
-          ctx.strokeStyle = (analysis?.headTiltDeg ?? 0) >= 28 ? "#E11D48" : "#0284C7";
+          ctx.strokeStyle = (analysis?.headTiltDeg ?? 0) >= tiltLim ? "#E11D48" : "#0284C7";
           ctx.lineWidth = 1.2;
           ctx.stroke();
-          ctx.fillStyle = (analysis?.headTiltDeg ?? 0) >= 28 ? "#BE123C" : "#0369A1";
+          ctx.fillStyle = (analysis?.headTiltDeg ?? 0) >= tiltLim ? "#BE123C" : "#0369A1";
           ctx.fillText(tiltLabel, labelX + 7, labelY + 3.5);
         }
       }
@@ -616,7 +641,14 @@ export function renderVisionHud(
     drawScanningReticle(ctx, width, height, nowMs);
   }
 
-  drawTopRightTelemetry(ctx, width, { fps, analysis, privacyMode, seatId });
+  drawTopRightTelemetry(ctx, width, {
+    fps,
+    analysis,
+    privacyMode,
+    seatId,
+    timeWarpMode,
+    thresholds,
+  });
   drawLowLightBanner(ctx, width, analysis?.luminancePct);
 }
 
@@ -630,11 +662,15 @@ export function renderSeatWireframeHud(
     width,
     height,
     seat,
+    timeWarpMode = "JUDGE_5S",
+    thresholds,
     nowMs = performance.now(),
   }: {
     width: number;
     height: number;
     seat: SeatState;
+    timeWarpMode?: TimeWarpMode;
+    thresholds?: ClinicalThresholdsOverride;
     nowMs?: number;
   },
 ) {
@@ -649,6 +685,8 @@ export function renderSeatWireframeHud(
       analysis: { detected: false, alertLevel: "GREEN", luminancePct: 74 },
       privacyMode: true,
       seatId: seat.id,
+      timeWarpMode,
+      thresholds,
     });
     return;
   }
@@ -774,10 +812,13 @@ export function renderSeatWireframeHud(
       ear: m.ear,
       headTiltDeg: m.headTiltDeg,
       painScore: m.painScore,
+      eyesClosedSec: m.eyesClosedSec,
       luminancePct: m.luminancePct,
       alertLevel: seat.alertLevel,
     },
     privacyMode: true,
     seatId: seat.id,
+    timeWarpMode,
+    thresholds,
   });
 }

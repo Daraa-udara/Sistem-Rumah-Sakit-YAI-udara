@@ -281,17 +281,13 @@ export default function WardCharacters() {
   const seats = useWardStore((s) => s.seats);
   const activeDispatches = useWardStore((s) => s.activeDispatches);
 
-  // Keep only recent nurse dispatches alive on the 3D floor (last 18s)
-  const now = Date.now();
-  const visibleDispatches = activeDispatches.filter((d) => now - d.startedAt < 18_000);
-
   return (
     <group>
       <FrontdeskNurse />
       {seats.map((seat, idx) => (
         <SeatedPatient key={seat.id} seat={seat} idx={idx} />
       ))}
-      {visibleDispatches.map((d) => (
+      {activeDispatches.map((d) => (
         <DispatchedNurseRunner key={d.id} dispatch={d} />
       ))}
     </group>

@@ -34,8 +34,8 @@ function ChartBox({
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3">
       <div className="mb-1.5 text-[11px] font-semibold text-slate-800">{title}</div>
-      <div className="h-[145px]">
-        <ResponsiveContainer>
+      <div className="h-[145px] min-w-0">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <LineChart data={data} margin={{ top: 10, right: 12, left: -10, bottom: 0 }}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis

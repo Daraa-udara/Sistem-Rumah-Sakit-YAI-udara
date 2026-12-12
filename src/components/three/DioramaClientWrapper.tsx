@@ -58,7 +58,7 @@ const STATIONS: StationDef[] = [
   {
     id: 0,
     short: "Overview",
-    badge: "01 · High-Neon Patient-Safety Twin",
+    badge: "01 · 3D Patient-Safety Digital Twin",
     headline: "Zero silent collapses in hospital waiting rooms.",
     body: "Wall-mounted smart cameras analyze faces, blink cadence (EAR), pain grimaces, and syncope slumps 100% locally in-browser—alerting Frontdesk Nurses in under 2 seconds.",
     icon: Home,
@@ -86,8 +86,8 @@ const STATIONS: StationDef[] = [
     id: 3,
     short: "ER Path",
     badge: "04 · Guided Emergency Room Transfer",
-    headline: "Illuminated neon pathways straight to the Doctor.",
-    body: "Glowing floor strips guide Rapid-Response Nurses from the Frontdesk Console directly to distressed seats and into the Emergency / Doctor Treatment Bay.",
+    headline: "Illuminated clinical pathways straight to the Doctor.",
+    body: "Illuminated floor guidance strips direct Rapid-Response Nurses from the Frontdesk Console directly to distressed seats and into the Emergency / Doctor Treatment Bay.",
     icon: Stethoscope,
     defaultRoofOpen: true,
   },
@@ -231,6 +231,7 @@ export default function DioramaClientWrapper() {
   const selectSeat = useCallback((id: string) => {
     setAutoTour(false);
     setRoofOverride(true);
+    useWardStore.getState().selectSeat(id);
     setSelected((cur) => (cur === id ? null : id));
   }, []);
 
@@ -667,6 +668,12 @@ export function DashboardScene3D() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              onClick={() => wardEngine.triggerScenario(focused.id, "spawn_safe")}
+              className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800 hover:bg-emerald-100"
+            >
+              Safe
+            </button>
             <button
               onClick={() => wardEngine.triggerScenario(focused.id, "trigger_sleeping")}
               className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 hover:bg-amber-100"

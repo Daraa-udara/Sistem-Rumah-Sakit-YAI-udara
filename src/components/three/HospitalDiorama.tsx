@@ -1,9 +1,10 @@
 "use client";
 
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
+import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useWardStore } from "@/store/useWardStore";
 import NeonLightingRig from "./NeonLightingRig";
 import HospitalEnvironment from "./HospitalEnvironment";
@@ -119,6 +120,35 @@ function TourCameraRig({
   return null;
 }
 
+/** OrbitControls clamped strictly inside the hospital campus bounds so judges never clip under floor or lose sight of the ward. */
+function ClampedOrbitControls() {
+  const ref = useRef<OrbitControlsImpl>(null);
+
+  const clampTarget = () => {
+    const controls = ref.current;
+    if (!controls) return;
+    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -9.0, 9.0);
+    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.3, 5.2);
+    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -7.0, 9.0);
+  };
+
+  return (
+    <OrbitControls
+      ref={ref}
+      makeDefault
+      enableDamping
+      dampingFactor={0.07}
+      minPolarAngle={0.22}
+      maxPolarAngle={Math.PI / 2.12}
+      minDistance={5.5}
+      maxDistance={38}
+      panSpeed={0.75}
+      target={[0, 1.0, 0.2]}
+      onChange={clampTarget}
+    />
+  );
+}
+
 function SeatHitTargets({
   selected,
   onSelect,
@@ -129,6 +159,24 @@ function SeatHitTargets({
   const seats = useWardStore((s) => s.seats);
   const [hover, setHover] = useState<string | null>(null);
   const gl = useThree((st) => st.gl);
+
+  // Share hit-box & hover ring geometry across all 8 seats and dispose cleanly on unmount
+  const shared = useMemo(
+    () => ({
+      hitBoxGeo: new THREE.BoxGeometry(1.35, 1.5, 1.35),
+      hitBoxMat: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+      ringGeo: new THREE.RingGeometry(0.78, 0.88, 36),
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      shared.hitBoxGeo.dispose();
+      shared.hitBoxMat.dispose();
+      shared.ringGeo.dispose();
+    };
+  }, [shared]);
 
   useEffect(() => {
     gl.domElement.style.cursor = hover ? "pointer" : "";
@@ -147,6 +195,8 @@ function SeatHitTargets({
           <group key={seat.id} position={[coords[0], 0, coords[1]]}>
             <mesh
               position={[0, 0.72, 0]}
+              geometry={shared.hitBoxGeo}
+              material={shared.hitBoxMat}
               onPointerOver={(e) => {
                 e.stopPropagation();
                 setHover(seat.id);
@@ -156,13 +206,13 @@ function SeatHitTargets({
                 e.stopPropagation();
                 onSelect(seat.id);
               }}
-            >
-              <boxGeometry args={[1.35, 1.5, 1.35]} />
-              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-            </mesh>
+            />
             {on && (
-              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.024, 0]}>
-                <ringGeometry args={[0.78, 0.88, 40]} />
+              <mesh
+                rotation={[-Math.PI / 2, 0, 0]}
+                position={[0, 0.024, 0]}
+                geometry={shared.ringGeo}
+              >
                 <meshBasicMaterial
                   color={selected === seat.id ? "#0284C7" : "#475569"}
                   transparent
@@ -201,61 +251,79 @@ function HospitalDiorama({
   orbitEnabled?: boolean;
   active?: boolean;
 }) {
+  const [contextLost, setContextLost] = useState(false);
+
   return (
-    <Canvas
-      shadows="percentage"
-      dpr={[1, 1.15]}
-      camera={{
-        fov: orbitEnabled ? 34 : 28,
-        near: 0.6,
-        far: 165,
-        position: orbitEnabled ? [11.5, 11.2, 13.0] : STATION_CAMERAS[station]?.position ?? [13, 13, 14],
-      }}
-      gl={{
-        antialias: true,
-        stencil: false,
-        powerPreference: "high-performance",
-        toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.1,
-      }}
-      frameloop={active ? "always" : "never"}
-      className="h-full w-full"
-    >
-      <color attach="background" args={["#DCEAF7"]} />
-      <NeonFog />
+    <div className="relative h-full w-full">
+      <Canvas
+        shadows="percentage"
+        dpr={[1, 1.15]}
+        camera={{
+          fov: orbitEnabled ? 34 : 28,
+          near: 0.6,
+          far: 165,
+          position: orbitEnabled ? [11.5, 11.2, 13.0] : STATION_CAMERAS[station]?.position ?? [13, 13, 14],
+        }}
+        gl={{
+          antialias: true,
+          stencil: false,
+          powerPreference: "high-performance",
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.1,
+        }}
+        onCreated={({ gl }) => {
+          const dom = gl.domElement;
+          dom.addEventListener("webglcontextlost", (e) => {
+            e.preventDefault();
+            setContextLost(true);
+          });
+          dom.addEventListener("webglcontextrestored", () => {
+            setContextLost(false);
+          });
+        }}
+        frameloop={active && !contextLost ? "always" : "never"}
+        className="h-full w-full"
+      >
+        <color attach="background" args={["#DCEAF7"]} />
+        <NeonFog />
 
-      <NeonLightingRig />
+        <NeonLightingRig />
 
-      {orbitEnabled ? (
-        <OrbitControls
-          makeDefault
-          enableDamping
-          dampingFactor={0.07}
-          maxPolarAngle={Math.PI / 2.12}
-          minDistance={5.5}
-          maxDistance={42}
-          target={[0, 1.0, 0.2]}
+        {orbitEnabled ? (
+          <ClampedOrbitControls />
+        ) : (
+          <TourCameraRig
+            station={station}
+            resetTick={resetTick}
+            focusSeatId={focusSeatId}
+          />
+        )}
+
+        <HospitalEnvironment />
+        <WaitingRoomInterior roofOpen={roofOpen} />
+        <WardCharacters />
+        <NeonTelemetryOverlays
+          roofOpen={roofOpen}
+          showLabels={showLabels}
+          selectedSeatId={focusSeatId}
         />
-      ) : (
-        <TourCameraRig
-          station={station}
-          resetTick={resetTick}
-          focusSeatId={focusSeatId}
-        />
+        {onSelectSeat && (
+          <SeatHitTargets selected={focusSeatId} onSelect={onSelectSeat} />
+        )}
+      </Canvas>
+      {contextLost && (
+        <div className="absolute inset-0 z-30 grid place-items-center bg-[#E8F0F8]/92 p-4 text-center">
+          <div className="rounded-2xl border border-amber-300 bg-white px-5 py-4 text-xs text-slate-700 shadow-lg">
+            <div className="font-display text-sm font-bold text-slate-900">
+              WebGL Graphics Context Interrupted
+            </div>
+            <p className="mt-1 text-slate-600">
+              Your browser paused the 3D GPU context. Telemetry remains active — reload or switch to 2D Simulation.
+            </p>
+          </div>
+        </div>
       )}
-
-      <HospitalEnvironment />
-      <WaitingRoomInterior roofOpen={roofOpen} />
-      <WardCharacters />
-      <NeonTelemetryOverlays
-        roofOpen={roofOpen}
-        showLabels={showLabels}
-        selectedSeatId={focusSeatId}
-      />
-      {onSelectSeat && (
-        <SeatHitTargets selected={focusSeatId} onSelect={onSelectSeat} />
-      )}
-    </Canvas>
+    </div>
   );
 }
 

@@ -48,6 +48,14 @@ export interface ClinicalVisualMeta {
   noseTip: NormalizedLandmark | null;
 }
 
+export interface ClinicalThresholdsOverride {
+  earClosedThreshold?: number;
+  headTiltFaintDeg?: number;
+  painThreshold?: number;
+  sleepJudgeSec?: number;
+  sleepRealSec?: number;
+}
+
 export interface ClinicalAnalysisResult {
   detected: boolean;
   status: SeatStatus;
@@ -57,6 +65,8 @@ export interface ClinicalAnalysisResult {
   headTiltDeg: number;
   painScore: number;
   eyesClosedSec: number;
+  activeSleepLimitSec: number;
+  timeWarpMode: TimeWarpMode;
   chestClutchDetected: boolean;
   luminancePct: number;
   lowLightWarning: boolean;
@@ -204,6 +214,7 @@ export function createClinicalAnalyzer() {
     faceResult,
     poseResult,
     timeWarpMode = "JUDGE_5S",
+    thresholds,
     aspectRatio = 16 / 9,
     luminancePct = 74,
     nowMs = performance.now(),
@@ -211,10 +222,18 @@ export function createClinicalAnalyzer() {
     faceResult?: FaceLandmarkerResult | null;
     poseResult?: PoseLandmarkerResult | null;
     timeWarpMode?: TimeWarpMode;
+    thresholds?: ClinicalThresholdsOverride;
     aspectRatio?: number;
     luminancePct?: number;
     nowMs?: number;
   }): ClinicalAnalysisResult {
+    const earClosedLim = thresholds?.earClosedThreshold ?? CLINICAL_THRESHOLDS.EAR_CLOSED;
+    const headTiltFaintLim = thresholds?.headTiltFaintDeg ?? CLINICAL_THRESHOLDS.HEAD_TILT_FAINT_DEG;
+    const painThresholdLim = thresholds?.painThreshold ?? CLINICAL_THRESHOLDS.PAIN_SCORE_THRESHOLD;
+    const sleepJudgeLim = thresholds?.sleepJudgeSec ?? CLINICAL_THRESHOLDS.SLEEP_JUDGE_SEC;
+    const sleepRealLim = thresholds?.sleepRealSec ?? CLINICAL_THRESHOLDS.SLEEP_REAL_SEC;
+    const activeSleepLimit = timeWarpMode === "JUDGE_5S" ? sleepJudgeLim : sleepRealLim;
+
     const dtSec =
       state.lastNowMs === null
         ? 0.016
@@ -237,11 +256,13 @@ export function createClinicalAnalyzer() {
         headTiltDeg: 0,
         painScore: 0,
         eyesClosedSec: Number(state.eyesClosedSec.toFixed(1)),
+        activeSleepLimitSec: activeSleepLimit,
+        timeWarpMode,
         chestClutchDetected: false,
         luminancePct,
         lowLightWarning: luminancePct < CLINICAL_THRESHOLDS.LOW_LIGHT_PCT,
         progressRatio: 0,
-        aiTriageNote: "Optical node scanning waiting bay — awaiting patient facial lock.",
+        aiTriageNote: "Scanning waiting room — no patient detected in frame.",
         visualMeta: null,
       };
     }
@@ -259,7 +280,7 @@ export function createClinicalAnalyzer() {
       blinkRight > CLINICAL_THRESHOLDS.BLINK_BLENDSHAPE;
 
     const isEyesClosed =
-      state.smoothedEar < CLINICAL_THRESHOLDS.EAR_CLOSED || blendshapeClosed;
+      state.smoothedEar < earClosedLim || blendshapeClosed;
 
     if (isEyesClosed) {
       state.eyesClosedSec += dtSec;
@@ -393,18 +414,18 @@ export function createClinicalAnalyzer() {
 
     const isPhoneLookdownSafe =
       downwardPitchDetected &&
-      (state.smoothedEar >= 0.19 || state.eyesClosedSec < 1.2) &&
-      state.smoothedPain < 40 &&
+      (state.smoothedEar >= Math.max(0.19, earClosedLim + 0.01) || state.eyesClosedSec < 1.2) &&
+      state.smoothedPain < Math.min(40, painThresholdLim - 15) &&
       !chestClutchDetected;
 
     if (isPhoneLookdownSafe) severeBodySlump = false;
-    if (state.smoothedTilt >= CLINICAL_THRESHOLDS.SEVERE_TILT_ONLY_DEG && isEyesClosed) {
+    if (state.smoothedTilt >= Math.max(CLINICAL_THRESHOLDS.SEVERE_TILT_ONLY_DEG, headTiltFaintLim + 12) && isEyesClosed) {
       severeBodySlump = true;
     }
 
     const faintConditionMet =
       !isPhoneLookdownSafe &&
-      ((isEyesClosed && state.smoothedTilt >= CLINICAL_THRESHOLDS.HEAD_TILT_FAINT_DEG) ||
+      ((isEyesClosed && state.smoothedTilt >= headTiltFaintLim) ||
         severeBodySlump);
 
     if (faintConditionMet) {
@@ -414,18 +435,13 @@ export function createClinicalAnalyzer() {
     }
 
     const painConditionMet =
-      state.smoothedPain >= CLINICAL_THRESHOLDS.PAIN_SCORE_THRESHOLD || chestClutchDetected;
+      state.smoothedPain >= painThresholdLim || chestClutchDetected;
 
     if (painConditionMet) {
       state.painSustainedSec = Math.min(10, state.painSustainedSec + dtSec);
     } else {
       state.painSustainedSec = Math.max(0, state.painSustainedSec - dtSec * 1.4);
     }
-
-    const activeSleepLimit =
-      timeWarpMode === "JUDGE_5S"
-        ? CLINICAL_THRESHOLDS.SLEEP_JUDGE_SEC
-        : CLINICAL_THRESHOLDS.SLEEP_REAL_SEC;
 
     const ear = Number(state.smoothedEar.toFixed(2));
     const headTiltDeg = Number(state.smoothedTilt.toFixed(1));
@@ -447,7 +463,7 @@ export function createClinicalAnalyzer() {
       progressRatio = 1;
       aiTriageNote = severeBodySlump
         ? `CODE BLUE — Acute torso slump (index ${slumpRatio.toFixed(2)}) with tilt ${headTiltDeg.toFixed(1)}° & EAR ${ear.toFixed(2)}. Rush nurse immediately.`
-        : `CODE BLUE — Syncope tilt (${headTiltDeg.toFixed(1)}° ≥ 28°) + sustained eye closure (EAR ${ear.toFixed(2)}) for ≥2.0s. Immediate medical response required.`;
+        : `CODE BLUE — Syncope tilt (${headTiltDeg.toFixed(1)}° ≥ ${headTiltFaintLim}°) + sustained eye closure (EAR ${ear.toFixed(2)}) for ≥2.0s. Immediate medical response required.`;
     } else if (state.painSustainedSec >= CLINICAL_THRESHOLDS.PAIN_SUSTAINED_SEC) {
       status = "PAIN_DISTRESS";
       alertLevel = "ORANGE";
@@ -455,11 +471,11 @@ export function createClinicalAnalyzer() {
       progressRatio = 1;
       aiTriageNote = chestClutchDetected
         ? `ACUTE PAIN — Facial grimace (${painScore}%) + chest/head clutching sustained ≥2.0s. Prioritize immediate nurse & cardiac evaluation.`
-        : `ACUTE PAIN — Sustained facial grimace (${painScore}% ≥ 62%) detected across brow, nose-sneer, and mouth vectors.`;
+        : `ACUTE PAIN — Sustained facial grimace (${painScore}% ≥ ${painThresholdLim}%) detected across brow, nose-sneer, and mouth vectors.`;
     } else if (
       !isPhoneLookdownSafe &&
       eyesClosedSec >= activeSleepLimit &&
-      headTiltDeg < CLINICAL_THRESHOLDS.HEAD_TILT_FAINT_DEG
+      headTiltDeg < headTiltFaintLim
     ) {
       status = "SLEEPING_WARNING";
       alertLevel = "YELLOW";
@@ -469,7 +485,7 @@ export function createClinicalAnalyzer() {
       const faintProg = state.faintSustainedSec / CLINICAL_THRESHOLDS.FAINT_SUSTAINED_SEC;
       const painProg = state.painSustainedSec / CLINICAL_THRESHOLDS.PAIN_SUSTAINED_SEC;
       const sleepProg =
-        isEyesClosed && headTiltDeg < CLINICAL_THRESHOLDS.HEAD_TILT_FAINT_DEG
+        isEyesClosed && headTiltDeg < headTiltFaintLim
           ? Math.min(0.99, state.eyesClosedSec / activeSleepLimit)
           : 0;
       progressRatio = Number(Math.min(1, Math.max(faintProg, painProg, sleepProg)).toFixed(2));
@@ -484,6 +500,8 @@ export function createClinicalAnalyzer() {
       headTiltDeg,
       painScore,
       eyesClosedSec,
+      activeSleepLimitSec: activeSleepLimit,
+      timeWarpMode,
       chestClutchDetected,
       luminancePct,
       lowLightWarning: luminancePct < CLINICAL_THRESHOLDS.LOW_LIGHT_PCT,
