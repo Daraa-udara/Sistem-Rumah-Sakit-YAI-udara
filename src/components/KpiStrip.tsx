@@ -20,23 +20,23 @@ function KpiCard({
 }) {
   return (
     <div
-      className={`panel relative overflow-hidden !rounded-xl px-3.5 py-2.5 transition-colors hover:border-slate-300 ${
-        pulse ? "code-blue-pulse !border-rose-400 !bg-rose-50/70" : ""
+      className={`panel relative overflow-hidden !rounded-xl px-4 py-3 transition-colors hover:border-slate-300 ${
+        pulse ? "code-blue-pulse !border-rose-400 !bg-rose-50/75" : ""
       }`}
     >
       <div
         className="absolute inset-x-0 top-0 h-[3px]"
         style={{ backgroundColor: barColor }}
       />
-      <div className="truncate text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
+      <div className="truncate text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-500">
         {label}
       </div>
       <div
-        className={`mt-1 font-mono text-xl font-extrabold tabular-nums tracking-tight ${toneClass}`}
+        className={`mt-1 font-mono text-2xl font-extrabold tabular-nums tracking-tight ${toneClass}`}
       >
         {value}
       </div>
-      <div className="truncate text-[10.5px] text-slate-500">{sub}</div>
+      <div className="mt-0.5 truncate text-[11px] text-slate-500">{sub}</div>
     </div>
   );
 }
@@ -45,7 +45,6 @@ function KpiStrip() {
   const seats = useWardStore((s) => s.seats);
   const dispatches = useWardStore((s) => s.dispatches);
   const falsePositivesSuppressed = useWardStore((s) => s.kpis.falsePositivesSuppressed);
-  const timeWarpMode = useWardStore((s) => s.settings.timeWarpMode);
   const codeBlueSlaSec = useWardStore((s) => s.settings.codeBlueSlaSec);
   const syncTransport = useWardStore((s) => s.syncTransport);
 
@@ -54,6 +53,7 @@ function KpiStrip() {
     const codeBlueCount = seats.filter((x) => x.status === "CRITICAL_FAINT").length;
     const painCount = seats.filter((x) => x.status === "PAIN_DISTRESS").length;
     const sleepingCount = seats.filter((x) => x.status === "SLEEPING_WARNING").length;
+    const activeAlerts = codeBlueCount + painCount + sleepingCount;
     const avgResponseSec = dispatches.length
       ? Math.round(dispatches.reduce((acc, d) => acc + d.responseSec, 0) / dispatches.length)
       : 16;
@@ -67,57 +67,61 @@ function KpiStrip() {
       codeBlueCount,
       painCount,
       sleepingCount,
+      activeAlerts,
       avgResponseSec,
       slaCompliancePct,
     };
   }, [seats, dispatches, codeBlueSlaSec]);
 
+  const alertBreakdown =
+    m.activeAlerts === 0
+      ? "All waiting patients stable"
+      : `${m.codeBlueCount} Code Blue · ${m.painCount} Pain · ${m.sleepingCount} Sleep`;
+
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <KpiCard
-        label="Monitored Patients"
+        label="Patients Monitored"
         value={`${m.occupied} / ${m.totalSeats}`}
-        sub={`${falsePositivesSuppressed} phone lookdowns safe`}
+        sub={`${falsePositivesSuppressed} phone lookdowns filtered safe`}
         toneClass="text-emerald-700"
         barColor="#059669"
       />
       <KpiCard
-        label="Code Blue Faint"
-        value={String(m.codeBlueCount)}
-        sub={m.codeBlueCount > 0 ? "IMMEDIATE NURSE RUSH" : "Zero active syncope"}
-        toneClass="text-rose-600"
-        barColor="#E11D48"
-        pulse={m.codeBlueCount > 0}
-      />
-      <KpiCard
-        label="Acute Pain / Grimace"
-        value={String(m.painCount)}
-        sub="Blendshape + clutch pose"
-        toneClass="text-orange-600"
-        barColor="#EA580C"
-      />
-      <KpiCard
-        label="Sleeping Check-Ins"
-        value={String(m.sleepingCount)}
-        sub={
-          timeWarpMode === "JUDGE_5S"
-            ? "Judge 5s Time-Warp"
-            : "Real 5m (300s) Timer"
+        label={m.codeBlueCount > 0 ? "Code Blue & Alerts" : "Active Alerts"}
+        value={String(m.activeAlerts)}
+        sub={alertBreakdown}
+        toneClass={
+          m.codeBlueCount > 0
+            ? "text-rose-600"
+            : m.painCount > 0
+              ? "text-orange-600"
+              : m.sleepingCount > 0
+                ? "text-amber-700"
+                : "text-emerald-700"
         }
-        toneClass="text-amber-700"
-        barColor="#D97706"
+        barColor={
+          m.codeBlueCount > 0
+            ? "#E11D48"
+            : m.painCount > 0
+              ? "#EA580C"
+              : m.sleepingCount > 0
+                ? "#D97706"
+                : "#059669"
+        }
+        pulse={m.codeBlueCount > 0}
       />
       <KpiCard
         label="Avg Nurse Response"
         value={`${m.avgResponseSec}s`}
-        sub={`SLA ${m.slaCompliancePct}% (≤${codeBlueSlaSec}s)`}
+        sub={`SLA ${m.slaCompliancePct}% within ${codeBlueSlaSec}s target`}
         toneClass="text-sky-700"
         barColor="#0284C7"
       />
       <KpiCard
-        label="Dispatches & Sync"
+        label="Nurse Dispatches"
         value={String(dispatches.length)}
-        sub={syncTransport === "FIREBASE_RTDB" ? "Firebase RTDB Live" : "BroadcastChannel Live"}
+        sub={syncTransport === "FIREBASE_RTDB" ? "Synced via Firebase RTDB" : "Synced across all views"}
         toneClass="text-violet-700"
         barColor="#7C3AED"
       />

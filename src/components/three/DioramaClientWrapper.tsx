@@ -37,7 +37,7 @@ const HospitalDiorama = dynamic(() => import("./HospitalDiorama"), {
   loading: () => (
     <div className="grid h-full w-full place-items-center bg-[#E8F0F8]">
       <div className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white/95 px-4 py-2 text-xs font-semibold text-slate-700 shadow-md">
-        <span className="h-2 w-2 animate-ping rounded-full bg-sky-500" />
+        <span className="h-2 w-2 rounded-full bg-sky-500" />
         Initializing 3D Hospital Waiting Room…
       </div>
     </div>
@@ -321,7 +321,7 @@ export default function DioramaClientWrapper() {
       {/* Top-Right Telemetry Strip + Live Surge Control + Event Feed */}
       <div className="pointer-events-none absolute right-5 top-4 z-20 hidden flex-col items-end gap-2 sm:flex">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-200 bg-white/94 px-3.5 py-1.5 text-[11px] font-semibold text-slate-800 shadow-md">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
           <span>3D Waiting Room Digital Twin</span>
           <span className="text-slate-300">·</span>
           <span className="font-mono font-bold text-sky-700">{metrics.slaCompliancePct}% SLA</span>

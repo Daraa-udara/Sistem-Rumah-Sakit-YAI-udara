@@ -63,8 +63,7 @@ export default function LoginView({ callbackUrl }: { callbackUrl: string }) {
               <span className="text-sky-600">Patient-Safety Command Center</span>.
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
-              Sign in with Google via Firebase Authentication or jump straight in with Instant Judge
-              Demo Access—all 4 clinical monitoring modes run seamlessly out of the box.
+              Sign in with Google via Firebase Authentication or open an instant Judge Demo session—all 4 clinical monitoring modes run directly in-browser.
             </p>
           </div>
 

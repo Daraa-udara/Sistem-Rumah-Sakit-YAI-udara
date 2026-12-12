@@ -94,7 +94,10 @@ export default function ClinicalAuditLog() {
                       {e.actor}
                     </span>
                     <span className="truncate font-semibold text-slate-900">{e.action}</span>
-                    <span className="ml-auto shrink-0 font-mono text-[10px] text-slate-500">
+                    <span
+                      suppressHydrationWarning
+                      className="ml-auto shrink-0 font-mono text-[10px] text-slate-500"
+                    >
                       {new Date(e.wall).toLocaleTimeString("en-GB")}
                     </span>
                   </div>

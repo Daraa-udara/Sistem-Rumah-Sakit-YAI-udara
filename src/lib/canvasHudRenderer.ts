@@ -324,15 +324,20 @@ function drawTopRightTelemetry(
   ctx.restore();
 }
 
-function drawLowLightBanner(ctx: CanvasRenderingContext2D, width: number, luminancePct?: number) {
+function drawLowLightBanner(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  luminancePct?: number,
+) {
   if (typeof luminancePct !== "number" || luminancePct >= 30) return;
   const text = `LOW AMBIENT LIGHT (${Math.round(luminancePct)}% < 30%) — IR ASSIST ACTIVE`;
   ctx.save();
   ctx.font = '700 10px "JetBrains Mono", monospace';
   const tw = ctx.measureText(text).width;
-  const bw = Math.min(width - 24, tw + 26);
-  const bx = (width - bw) * 0.5;
-  const by = 14;
+  const bw = Math.min(width - 24, tw + 24);
+  const bx = Math.max(12, width - bw - 12);
+  const by = height - 38;
   drawRoundedRect(ctx, bx, by, bw, 26, 8);
   ctx.fillStyle = "rgba(255, 251, 235, 0.96)";
   ctx.fill();
@@ -340,8 +345,8 @@ function drawLowLightBanner(ctx: CanvasRenderingContext2D, width: number, lumina
   ctx.lineWidth = 1.4;
   ctx.stroke();
   ctx.fillStyle = "#92400E";
-  ctx.textAlign = "center";
-  ctx.fillText(text, width * 0.5, by + 16.5);
+  ctx.textAlign = "left";
+  ctx.fillText(text, bx + 12, by + 16.5);
   ctx.restore();
 }
 
@@ -649,7 +654,7 @@ export function renderVisionHud(
     timeWarpMode,
     thresholds,
   });
-  drawLowLightBanner(ctx, width, analysis?.luminancePct);
+  drawLowLightBanner(ctx, width, height, analysis?.luminancePct);
 }
 
 /**

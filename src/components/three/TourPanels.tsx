@@ -70,7 +70,7 @@ export function SurgeTourControl({ compact = false }: { compact?: boolean }) {
         {running ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
         {running ? (
           <>
-            <span className="h-1.5 w-1.5 animate-ping rounded-full bg-white" />
+            <span className="h-1.5 w-1.5 rounded-full bg-white" />
             Live Surge · {activeAlerts} Alerts
           </>
         ) : compact ? (

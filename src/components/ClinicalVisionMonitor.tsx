@@ -746,7 +746,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
         {/* Top-Left Live Feed Badge */}
         <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
           <span className="chip border border-slate-200 bg-white/95 text-slate-800 shadow-sm backdrop-blur-md">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             {mode === "demo"
               ? customFileName
                 ? `UPLOADED CCTV · ${customFileName}`

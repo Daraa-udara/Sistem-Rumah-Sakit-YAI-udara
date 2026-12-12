@@ -13,7 +13,6 @@ import {
   ChevronDown,
   Clock,
   LayoutDashboard,
-  Lock,
   LogIn,
   LogOut,
   Settings2,
@@ -48,7 +47,7 @@ function BrandMark({ href, compact = false }: { href: string; compact?: boolean 
       aria-label="AegisMed Vision AI home"
       className="group flex shrink-0 items-center gap-2 font-display text-sm font-bold tracking-tight text-slate-900"
     >
-      <span className="relative grid h-8 w-8 place-items-center rounded-xl border border-sky-200 bg-sky-50 text-sky-600 shadow-2xs transition-transform duration-150 group-hover:scale-105">
+      <span className="relative grid h-8 w-8 place-items-center rounded-xl border border-sky-200 bg-sky-50 text-sky-600 shadow-2xs transition-colors duration-150 group-hover:border-sky-300 group-hover:bg-sky-100">
         <Activity className="h-4 w-4" />
         <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
       </span>
@@ -77,8 +76,8 @@ function ClinicianAccountChip() {
 
   if (!user) {
     return (
-      <Link href="/login" className="btn-ghost !px-2.5 !py-1 !text-[11px]">
-        <LogIn className="h-3.5 w-3.5 text-sky-600" />
+      <Link href="/login" className="btn-ghost shrink-0 whitespace-nowrap !px-2.5 !py-1 !text-[11px]">
+        <LogIn className="h-3.5 w-3.5 shrink-0 text-sky-600" />
         <span className="hidden sm:inline">Sign In</span>
       </Link>
     );
@@ -172,7 +171,7 @@ function PublicLandingHeader({ isLogin }: { isLogin: boolean }) {
                 <a
                   key={item.href}
                   href={item.href}
-                  className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-sky-50 hover:text-sky-700"
+                  className="whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-sky-50 hover:text-sky-700"
                 >
                   {item.label}
                 </a>
@@ -181,11 +180,11 @@ function PublicLandingHeader({ isLogin }: { isLogin: boolean }) {
 
             <div className="flex items-center gap-2">
               <ClinicianAccountChip />
-              <Link href="/dashboard" className="btn-primary !px-3.5 !py-2 text-xs">
-                <LayoutDashboard className="h-3.5 w-3.5" />
+              <Link href="/dashboard" className="btn-primary shrink-0 whitespace-nowrap !px-3.5 !py-2 text-xs">
+                <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">Command Center</span>
                 <span className="sm:hidden">Launch</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
               </Link>
             </div>
           </>
@@ -340,16 +339,6 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           >
             {settings.paLanguage === "en-US" ? "PA:EN" : "PA:ID"}
           </button>
-
-          <div className="hidden items-center lg:flex">
-            <span
-              className="chip border border-emerald-200 bg-emerald-50 text-emerald-700"
-              title="Zero-Video Privacy: MediaPipe runs 100% locally in-browser."
-            >
-              <Lock className="h-3 w-3" />
-              Zero-Video Edge
-            </span>
-          </div>
 
           <button
             className="btn-ghost !h-8 !w-8 !rounded-xl !p-0"

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   Bot,
+  Check,
   CheckCircle2,
   Flame,
   Moon,
@@ -280,7 +281,7 @@ export default function NurseStationPage() {
           <ul className="space-y-1 text-slate-700">
             {completedLog.map((item, i) => (
               <li key={i} className="flex items-center gap-2">
-                <span className="font-bold text-emerald-600">✓</span>
+                <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" strokeWidth={2} />
                 {item}
               </li>
             ))}

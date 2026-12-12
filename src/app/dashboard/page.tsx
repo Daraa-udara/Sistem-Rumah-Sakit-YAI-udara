@@ -1,10 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
-import { Box, Camera, Film, LayoutGrid, Loader2 } from "lucide-react";
+import {
+  Activity,
+  BarChart3,
+  Bot,
+  Box,
+  Camera,
+  Film,
+  LayoutGrid,
+  Loader2,
+} from "lucide-react";
 import { wardEngine } from "@/lib/wardEngine";
 import { useWardStore } from "@/store/useWardStore";
+import { isAlertStatus } from "@/lib/status";
 import type { SourceMode } from "@/lib/types";
 import KpiStrip from "@/components/KpiStrip";
 import SeatTelemetry from "@/components/SeatTelemetry";
@@ -48,63 +59,41 @@ const DashboardScene3D = dynamic(
 );
 
 const MODES: { id: SourceMode; label: string; icon: typeof Film; hint: string }[] = [
-  { id: "sim", label: "2D Simulation", icon: LayoutGrid, hint: "Mode 1 · Interactive 2D waiting room floor map" },
-  { id: "demo", label: "Demo CCTV", icon: Film, hint: "Mode 2 · Hospital sample CCTV clips + AI HUD" },
-  { id: "webcam", label: "Live Camera", icon: Camera, hint: "Mode 3 · Real-time webcam / mobile camera AI" },
-  { id: "scene3d", label: "3D Scene", icon: Box, hint: "Mode 4 · Interactive 3D Hospital Waiting Room" },
+  { id: "sim", label: "2D Simulation", icon: LayoutGrid, hint: "Interactive 2D waiting room floor map" },
+  { id: "demo", label: "Demo CCTV", icon: Film, hint: "Hospital sample CCTV clips + AI HUD" },
+  { id: "webcam", label: "Live Camera", icon: Camera, hint: "Real-time webcam / mobile camera AI" },
+  { id: "scene3d", label: "3D Scene", icon: Box, hint: "Interactive 3D Hospital Waiting Room" },
 ];
+
+type LowerTab = "triage" | "copilot" | "audit";
 
 export default function DashboardPage() {
   const source = useWardStore((s) => s.source);
-  const timeWarpMode = useWardStore((s) => s.settings.timeWarpMode);
+  const activeAlerts = useWardStore(
+    (s) => s.seats.filter((seat) => isAlertStatus(seat.status)).length,
+  );
+  const auditCount = useWardStore((s) => s.audit.length);
+  const [lowerTab, setLowerTab] = useState<LowerTab>("triage");
 
   const switchMode = (m: SourceMode) => {
     if (m !== source) wardEngine.setSource(m);
   };
 
   return (
-    <div className="mx-auto max-w-[1620px] space-y-4 p-3.5 pb-14 md:p-4">
-      {/* Top Status Heading */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="font-display text-base font-bold tracking-tight text-slate-900 sm:text-xl">
-            Hospital Waiting Room{" "}
-            <span className="text-sky-600">AI Patient-Safety Command Center</span>
-          </h1>
-          <p className="text-[11.5px] text-slate-500">
-            MediaPipe Face &amp; Pose Edge Vision · 3D Waiting Room Digital Twin · Gemini Flash HITL Nurse Triage
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="chip border border-slate-200 bg-white text-slate-700 shadow-2xs">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
-            {source === "sim"
-              ? "Mode 1 · 2D Waiting Simulation"
-              : source === "demo"
-                ? "Mode 2 · Hospital Demo CCTV"
-                : source === "webcam"
-                  ? "Mode 3 · Live Clinical Camera"
-                  : "Mode 4 · 3D Interactive Waiting Room"}
-          </span>
-          <span className="chip border border-amber-300 bg-amber-50 text-amber-800">
-            Timer: {timeWarpMode === "JUDGE_5S" ? "Judge 5s Warp" : "Real 5m (300s)"}
-          </span>
-        </div>
-      </div>
-
-      {/* 6-Card Clinical KPI Strip */}
+    <div className="mx-auto max-w-[1560px] space-y-4 p-3.5 pb-14 md:p-5">
+      {/* 4 Clean High-Signal KPI Cards */}
       <KpiStrip />
 
-      {/* Primary Row: 4-Mode Edge Clinical Vision Engine (Left) + Live Seat Telemetry (Right) */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_390px] xl:grid-cols-[minmax(0,1fr)_470px] 2xl:grid-cols-[minmax(0,1fr)_520px]">
+      {/* Primary Workspace: 4-Mode Vision Stage (Left) + Clean Seat Status Grid (Right) */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_410px]">
         <section className="panel min-w-0 p-3.5 sm:p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-sky-500" />
-              <h2 className="panel-title">Edge Clinical Vision Engine</h2>
+              <span className="h-2 w-2 rounded-full bg-sky-500" />
+              <h1 className="panel-title">Waiting Room Monitor</h1>
             </div>
 
-            {/* 4-Mode Clean Clinical Switcher */}
+            {/* 4-Mode Clean Switcher */}
             <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
               {MODES.map(({ id, label, icon: Icon, hint }) => {
                 const active = source === id;
@@ -113,13 +102,13 @@ export default function DashboardPage() {
                     key={id}
                     title={hint}
                     onClick={() => switchMode(id)}
-                    className={`relative flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    className={`relative flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11.5px] font-bold transition-colors ${
                       active ? "text-white" : "text-slate-600 hover:text-slate-950"
                     }`}
                   >
                     {active && (
                       <motion.span
-                        layoutId="neon-vision-mode"
+                        layoutId="vision-mode-pill"
                         transition={{ type: "spring", stiffness: 420, damping: 32 }}
                         className="absolute inset-0 rounded-lg bg-sky-600 shadow-xs"
                       />
@@ -165,17 +154,78 @@ export default function DashboardPage() {
         <SeatTelemetry layout="side" />
       </div>
 
-      {/* Secondary Row: Surge A/B + Frontdesk Triage Queue (Left) + Gemini Copilot & Audit Chain (Right) */}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_440px]">
-        <div className="min-w-0 space-y-4">
-          {source === "sim" && <SimulationAnalytics />}
-          <TriageQueuePanel />
+      {/* Organized Lower Clinical Operations Tabs (Zero Wall-of-Widgets Overload) */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
+            {(
+              [
+                {
+                  id: "triage" as const,
+                  label: "Frontdesk Alerts & Biometrics",
+                  icon: Activity,
+                  badge: activeAlerts > 0 ? String(activeAlerts) : null,
+                  badgeClass: "bg-rose-600 text-white",
+                },
+                {
+                  id: "copilot" as const,
+                  label: "AI Triage Copilot",
+                  icon: Bot,
+                  badge: "Gemini",
+                  badgeClass: "bg-violet-100 text-violet-700",
+                },
+                {
+                  id: "audit" as const,
+                  label: "Surge A/B & Audit Log",
+                  icon: BarChart3,
+                  badge: String(auditCount),
+                  badgeClass: "bg-slate-200 text-slate-700",
+                },
+              ]
+            ).map(({ id, label, icon: Icon, badge, badgeClass }) => {
+              const active = lowerTab === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => setLowerTab(id)}
+                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                    active
+                      ? "bg-sky-600 text-white shadow-2xs"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{label}</span>
+                  {badge && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none ${
+                        active ? "bg-white/20 text-white" : badgeClass
+                      }`}
+                    >
+                      {badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="space-y-4">
-          <TriageCopilotPanel />
-          <ClinicalAuditLog />
-        </div>
+        {lowerTab === "triage" && <TriageQueuePanel />}
+
+        {lowerTab === "copilot" && (
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
+            <TriageCopilotPanel />
+            <ClinicalAuditLog />
+          </div>
+        )}
+
+        {lowerTab === "audit" && (
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">
+            <SimulationAnalytics />
+            <ClinicalAuditLog />
+          </div>
+        )}
       </div>
     </div>
   );

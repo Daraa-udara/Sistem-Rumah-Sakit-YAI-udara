@@ -6,7 +6,7 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
-  Clock,
+  ChevronDown,
   Flame,
   Hand,
   HeartPulse,
@@ -18,6 +18,7 @@ import {
   Sparkles,
   Stethoscope,
   Users,
+  X,
   Zap,
 } from "lucide-react";
 import { wardEngine } from "@/lib/wardEngine";
@@ -131,7 +132,7 @@ export default function SimulationBoard() {
   const updateSettings = useWardStore((s) => s.updateSettings);
 
   const [popoverSeatId, setPopoverSeatId] = useState<string | null>(null);
-  const [assumptionsOpen, setAssumptionsOpen] = useState(false);
+  const [controlsOpen, setControlsOpen] = useState(false);
 
   const shown = sim.aiMode ? sim.ai : sim.manual;
   const speed = settings.demoSpeed;
@@ -143,86 +144,37 @@ export default function SimulationBoard() {
     updateSettings({ surge: { ...surge, ...patch } });
 
   return (
-    <div className="space-y-3">
-      {/* Top Controls Bar: Run/Pause, Speed, Reset, Time-Warp, AI vs Manual */}
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="space-y-2.5">
+      {/* Single Clean Primary Toolbar */}
+      <div className="flex flex-wrap items-center gap-2">
         <button
-          className={`${sim.running ? "btn-ghost" : "btn-primary"} !px-3 !py-1.5 !text-[11px]`}
+          className={`${sim.running ? "btn-ghost" : "btn-primary"} !px-3.5 !py-1.5 !text-xs`}
           onClick={() => wardEngine.setSimRunning(!sim.running)}
         >
           {sim.running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-          {sim.running ? "Pause Sim" : "Run Surge Sim"}
+          {sim.running ? "Pause Sim" : "Run Simulation"}
         </button>
 
-        <div className="flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-100 p-0.5">
-          {SIM_SPEEDS.map((v) => {
-            const active = speed === v;
-            return (
-              <button
-                key={v}
-                onClick={() => updateSettings({ demoSpeed: v })}
-                title={speedHint(v)}
-                className={`relative rounded-lg px-2 py-0.5 font-mono text-[11px] font-bold transition-colors ${
-                  active ? "text-white" : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="sim-speed-neon"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-sky-600 shadow-2xs"
-                  />
-                )}
-                <span className="relative z-10">{v}×</span>
-              </button>
-            );
-          })}
-        </div>
-
         <button
-          className="btn-ghost !px-2.5 !py-1.5 !text-[11px]"
+          className="btn-ghost !px-2.5 !py-1.5 !text-xs"
           onClick={() => wardEngine.resetSim()}
+          title="Reset simulation"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Reset
         </button>
 
-        {/* Judge Time-Warp Pill */}
-        <div className="flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-[10.5px] font-bold">
-          <button
-            onClick={() => updateSettings({ timeWarpMode: "REAL_5M" })}
-            className={`rounded-lg px-2 py-0.5 transition-all ${
-              settings.timeWarpMode === "REAL_5M"
-                ? "bg-white text-sky-700 shadow-2xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            Real 5m
-          </button>
-          <button
-            onClick={() => updateSettings({ timeWarpMode: "JUDGE_5S" })}
-            className={`flex items-center gap-1 rounded-lg px-2 py-0.5 transition-all ${
-              settings.timeWarpMode === "JUDGE_5S"
-                ? "bg-amber-500 text-white shadow-2xs"
-                : "text-slate-600 hover:text-slate-900"
-            }`}
-          >
-            <Clock className="h-3 w-3" />
-            Judge 5s
-          </button>
-        </div>
-
-        {/* AI vs Manual Parallel World Toggle */}
-        <div className="ml-auto flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
+        {/* AI vs Manual Comparison Toggle */}
+        <div className="flex items-center gap-0.5 rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
           <button
             onClick={() => wardEngine.setSimAiMode(true)}
-            className={`relative flex items-center gap-1 rounded-lg px-2.5 py-0.5 transition-colors ${
+            className={`relative flex items-center gap-1 rounded-lg px-2.5 py-1 transition-colors ${
               sim.aiMode ? "text-white" : "text-slate-600 hover:text-slate-900"
             }`}
           >
             {sim.aiMode && (
               <motion.span
-                layoutId="sim-world-neon"
+                layoutId="sim-world-pill"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
                 className="absolute inset-0 rounded-lg bg-emerald-600 shadow-2xs"
               />
@@ -232,13 +184,13 @@ export default function SimulationBoard() {
           </button>
           <button
             onClick={() => wardEngine.setSimAiMode(false)}
-            className={`relative flex items-center gap-1 rounded-lg px-2.5 py-0.5 transition-colors ${
+            className={`relative flex items-center gap-1 rounded-lg px-2.5 py-1 transition-colors ${
               !sim.aiMode ? "text-white" : "text-slate-600 hover:text-slate-900"
             }`}
           >
             {!sim.aiMode && (
               <motion.span
-                layoutId="sim-world-neon"
+                layoutId="sim-world-pill"
                 transition={{ type: "spring", stiffness: 420, damping: 32 }}
                 className="absolute inset-0 rounded-lg bg-orange-600 shadow-2xs"
               />
@@ -247,133 +199,141 @@ export default function SimulationBoard() {
             <span className="relative z-10">Manual</span>
           </button>
         </div>
-      </div>
 
-      {/* Scenario Preset & Quick-Trigger Bar */}
-      <div className="panel-subtle p-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-            Clinic Wave
-          </span>
-          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-0.5">
-            {(Object.keys(SURGE_PRESETS) as SurgePreset[]).map((k) => (
-              <button
-                key={k}
-                onClick={() => updateSettings({ surge: { ...SURGE_PRESETS[k] } })}
-                className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold transition-all ${
-                  surge.preset === k
-                    ? "bg-sky-100 text-sky-800"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                {SURGE_PRESET_LABEL[k]}
-              </button>
-            ))}
-          </div>
-          <button
-            onClick={() => setAssumptionsOpen((v) => !v)}
-            className={`ml-auto inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition-all ${
-              assumptionsOpen
-                ? "border-sky-500 bg-sky-50 text-sky-700"
-                : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            <SlidersHorizontal className="h-3 w-3" />
-            Clinical Params
-          </button>
-        </div>
-
-        {/* One-Click Judge Scenario Injectors for Selected Seat */}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-slate-200 pt-2 text-[10.5px]">
-          <span className="font-mono font-bold text-slate-700">
-            Inject on {selectedSeatId}:
-          </span>
-          <button
-            onClick={() => wardEngine.triggerScenario(selectedSeatId, "spawn_safe")}
-            className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800 hover:bg-emerald-100"
-          >
-            Normal Safe
-          </button>
-          <button
-            onClick={() => wardEngine.triggerScenario(selectedSeatId, "trigger_sleeping")}
-            className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800 hover:bg-amber-100"
-          >
-            Sleeping &gt;5m
-          </button>
-          <button
-            onClick={() => wardEngine.triggerScenario(selectedSeatId, "trigger_pain")}
-            className="rounded-lg border border-orange-300 bg-orange-50 px-2 py-0.5 font-semibold text-orange-800 hover:bg-orange-100"
-          >
-            Pain / Grimace
-          </button>
-          <button
-            onClick={() => wardEngine.triggerScenario(selectedSeatId, "trigger_faint")}
-            className="rounded-lg border border-rose-300 bg-rose-50 px-2 py-0.5 font-bold text-rose-700 hover:bg-rose-100"
-          >
-            Sudden Faint (Code Blue)
-          </button>
-        </div>
-
-        {assumptionsOpen && (
-          <div className="mt-3 grid gap-x-5 gap-y-3 border-t border-slate-200 pt-3 sm:grid-cols-2">
-            {SLIDERS.map((f) => (
-              <label key={f.key} className="block">
-                <div className="flex items-baseline justify-between text-xs">
-                  <span className="font-semibold text-slate-700">{f.label}</span>
-                  <span className="font-mono font-bold text-sky-700">
-                    {surge[f.key]}
-                    {f.unit}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={f.min}
-                  max={f.max}
-                  step={f.step}
-                  value={surge[f.key]}
-                  onChange={(e) => setSurgePatch({ [f.key]: Number(e.target.value) })}
-                  className="neon-slider mt-1.5 w-full"
-                />
-              </label>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Surge Progress & Nurse Capacity Strip */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]">
-        <div className="flex min-w-[220px] flex-1 items-center gap-2">
-          <span className="font-bold text-slate-800">
-            {surgePhaseLabel(surge.preset, shown.surgeProgress)}
-          </span>
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-[width] duration-300"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-          <span className="font-mono text-slate-500">
-            {formatClock(Math.min(shown.simMs, SURGE_MS))} / {formatClock(SURGE_MS)}
-          </span>
-        </div>
-        <span className="inline-flex items-center gap-1.5 text-slate-700">
-          <Stethoscope className="h-3.5 w-3.5 text-rose-600" />
-          Doctor Bay: <b className="font-mono text-slate-900">{shown.doctorBayOccupied}/{surge.doctors}</b>
-        </span>
-        <span
-          className={`inline-flex items-center gap-1.5 ${
-            staffFull ? "font-semibold text-rose-600" : "text-slate-700"
+        {/* Collapsible Advanced Controls & Scenario Injector */}
+        <button
+          onClick={() => setControlsOpen((v) => !v)}
+          className={`ml-auto inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            controlsOpen
+              ? "border-sky-500 bg-sky-50 text-sky-700"
+              : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
           }`}
         >
-          <Users className="h-3.5 w-3.5 text-sky-600" />
-          Nurses Busy:{" "}
-          <b className="font-mono text-slate-900">
-            {shown.nursesBusy}/{shown.nursesTotal}
-          </b>
-        </span>
+          <SlidersHorizontal className="h-3.5 w-3.5" />
+          Demo Controls
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform duration-150 ${controlsOpen ? "rotate-180" : ""}`}
+          />
+        </button>
       </div>
 
-      {/* Bright Clinical 2D Hospital Waiting Room Floor Plan */}
+      {/* Collapsible Demo Controls (Wave, Speed, Quick Test Injector, Sliders) */}
+      <AnimatePresence initial={false}>
+        {controlsOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="panel-subtle space-y-3 p-3">
+              <div className="flex flex-wrap items-center gap-3">
+                {/* Speed */}
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                    Speed
+                  </span>
+                  <div className="flex items-center gap-0.5 rounded-lg border border-slate-200 bg-white p-0.5">
+                    {SIM_SPEEDS.map((v) => (
+                      <button
+                        key={v}
+                        onClick={() => updateSettings({ demoSpeed: v })}
+                        title={speedHint(v)}
+                        className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-bold transition-colors ${
+                          speed === v
+                            ? "bg-sky-600 text-white"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {v}×
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Clinic Wave Preset */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+                    Wave
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5">
+                    {(Object.keys(SURGE_PRESETS) as SurgePreset[]).map((k) => (
+                      <button
+                        key={k}
+                        onClick={() => updateSettings({ surge: { ...SURGE_PRESETS[k] } })}
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                          surge.preset === k
+                            ? "bg-sky-100 text-sky-800"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        {SURGE_PRESET_LABEL[k]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Scenario Injector for Selected Seat */}
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-200 pt-2.5 text-[11px]">
+                <span className="font-mono font-bold text-slate-700">
+                  Test on {selectedSeatId}:
+                </span>
+                <button
+                  onClick={() => wardEngine.triggerScenario(selectedSeatId, "spawn_safe")}
+                  className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-800 hover:bg-emerald-100"
+                >
+                  Safe
+                </button>
+                <button
+                  onClick={() => wardEngine.triggerScenario(selectedSeatId, "trigger_sleeping")}
+                  className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800 hover:bg-amber-100"
+                >
+                  Sleeping
+                </button>
+                <button
+                  onClick={() => wardEngine.triggerScenario(selectedSeatId, "trigger_pain")}
+                  className="rounded-lg border border-orange-300 bg-orange-50 px-2.5 py-0.5 font-semibold text-orange-800 hover:bg-orange-100"
+                >
+                  Acute Pain
+                </button>
+                <button
+                  onClick={() => wardEngine.triggerScenario(selectedSeatId, "trigger_faint")}
+                  className="rounded-lg border border-rose-300 bg-rose-50 px-2.5 py-0.5 font-bold text-rose-700 hover:bg-rose-100"
+                >
+                  Code Blue Faint
+                </button>
+              </div>
+
+              {/* Clinical Assumptions Sliders */}
+              <div className="grid gap-x-5 gap-y-2.5 border-t border-slate-200 pt-2.5 sm:grid-cols-2">
+                {SLIDERS.map((f) => (
+                  <label key={f.key} className="block">
+                    <div className="flex items-baseline justify-between text-xs">
+                      <span className="font-semibold text-slate-700">{f.label}</span>
+                      <span className="font-mono font-bold text-sky-700">
+                        {surge[f.key]}
+                        {f.unit}
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={f.min}
+                      max={f.max}
+                      step={f.step}
+                      value={surge[f.key]}
+                      onChange={(e) => setSurgePatch({ [f.key]: Number(e.target.value) })}
+                      className="neon-slider mt-1 w-full"
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Clean 2D Hospital Waiting Room Floor Map (Immediately Visible Above the Fold) */}
       <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-[#F8FAFC] shadow-inner">
         <div className="overflow-x-auto">
           <WaitingRoomScene2D
@@ -414,9 +374,9 @@ export default function SimulationBoard() {
                     <button
                       onClick={() => setPopoverSeatId(null)}
                       aria-label="Close seat actions"
-                      className="rounded px-1 text-slate-400 hover:text-slate-800"
+                      className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-800"
                     >
-                      ✕
+                      <X className="h-3.5 w-3.5" strokeWidth={1.75} />
                     </button>
                   </div>
                   <div className="mt-1 space-y-0.5">
@@ -443,6 +403,32 @@ export default function SimulationBoard() {
               );
             })()}
         </AnimatePresence>
+      </div>
+
+      {/* Slim Bottom Status Footer */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 text-[11px] text-slate-600">
+        <div className="flex min-w-[200px] flex-1 items-center gap-2">
+          <span className="font-semibold text-slate-800">
+            {surgePhaseLabel(surge.preset, shown.surgeProgress)}
+          </span>
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-[width] duration-300"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          <span className="font-mono tabular-nums text-slate-500">
+            {formatClock(Math.min(shown.simMs, SURGE_MS))} / {formatClock(SURGE_MS)}
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1">
+          <Stethoscope className="h-3.5 w-3.5 text-rose-600" />
+          ER Bay: <b className="font-mono text-slate-900">{shown.doctorBayOccupied}/{surge.doctors}</b>
+        </span>
+        <span className={`inline-flex items-center gap-1 ${staffFull ? "font-semibold text-rose-600" : ""}`}>
+          <Users className="h-3.5 w-3.5 text-sky-600" />
+          Nurses: <b className="font-mono text-slate-900">{shown.nursesBusy}/{shown.nursesTotal}</b>
+        </span>
       </div>
     </div>
   );
