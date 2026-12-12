@@ -23,20 +23,20 @@ export interface StationCamera {
 
 export const STATION_CAMERAS: StationCamera[] = [
   // 0: Exterior Architectural Showcase (2-Story Hospital, Porte-Cochere, Ambulance, Road & Skyline)
-  { position: [21.5, 13.8, 25.0], target: [0.0, 2.2, 1.2] },
+  { position: [22.5, 14.5, 26.8], target: [-3.8, 0.8, 4.8] },
   // 1: Cutaway Roof -> Live Waiting Room (A1-A4, B1-B4)
-  { position: [12.5, 13.8, 14.0], target: [0.0, 0.7, 0.1] },
+  { position: [11.2, 14.6, 14.4], target: [-1.2, 0.5, 0.5] },
   // 2: Code Blue Syncope Focus (Seat A4)
-  { position: [-6.8, 5.8, 6.8], target: [-1.85, 0.9, 1.55] },
+  { position: [-7.2, 6.2, 8.8], target: [-2.2, 0.55, 1.85] },
   // 3: Emergency / Doctor Room Entrance & Illuminated Guidance Path
-  { position: [10.4, 7.8, 8.8], target: [2.2, 1.0, -3.2] },
+  { position: [10.8, 9.6, 11.4], target: [3.2, 1.3, -3.8] },
   // 4: Frontdesk Triage Console & HITL Dispatch Gate
   {
-    position: [FRONTDESK_STATION.x - 5.2, 5.8, FRONTDESK_STATION.z + 7.8],
-    target: [FRONTDESK_STATION.x + 0.4, 1.0, FRONTDESK_STATION.z + 0.4],
+    position: [FRONTDESK_STATION.x - 4.8, 6.8, FRONTDESK_STATION.z + 9.4],
+    target: [FRONTDESK_STATION.x - 0.1, 0.85, FRONTDESK_STATION.z + 0.7],
   },
   // 5: Full Urban Medical Campus Aerial Command View
-  { position: [24.0, 19.5, 24.5], target: [0.0, 1.0, 0.5] },
+  { position: [22.8, 19.2, 23.8], target: [-1.2, 0.8, 0.6] },
 ];
 
 const DESIGN_ASPECT = 1.35;
@@ -88,10 +88,10 @@ function TourCameraRig({
     const focus = picked ?? SEAT_COORDS.A4;
     const closeUp = Boolean(picked) || station === 2;
     const shotPos: [number, number, number] = closeUp
-      ? [focus[0] - 4.9, 5.4, focus[1] + 6.9]
+      ? [focus[0] - 5.2, 6.0, focus[1] + 7.4]
       : base.position;
     const targetLook: [number, number, number] = closeUp
-      ? [focus[0], 0.9, focus[1]]
+      ? [focus[0] - 0.55, 0.55, focus[1] + 0.35]
       : base.target;
     const targetPos = shotPos.map(
       (v, i) => targetLook[i] + (v - targetLook[i]) * pull,

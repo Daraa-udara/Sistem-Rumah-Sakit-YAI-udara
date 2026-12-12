@@ -265,23 +265,23 @@ export default function DioramaClientWrapper() {
 
   const telemetryPill = useMemo(() => {
     if (station === 0) {
-      return `${metrics.occupied}/${metrics.totalSeats} seats monitored · ${metrics.codeBlueCount} Code Blue · ${metrics.painCount} Pain · ${metrics.sleepingCount} Sleeping`;
+      return `${metrics.occupied}/${metrics.totalSeats} seats live · ${metrics.codeBlueCount} Code Blue · ${metrics.painCount} Pain · ${metrics.sleepingCount} Sleep`;
     }
     if (station === 1) {
-      return `MediaPipe Face + Pose · 60 FPS Edge HUD · ${kpis.falsePositivesSuppressed} phone lookdowns filtered`;
+      return `Face + Pose · 60 FPS · ${kpis.falsePositivesSuppressed} lookdowns safe`;
     }
     if (station === 2 && seatA4) {
-      return `Seat A4 · Tilt ${seatA4.metrics.headTiltDeg.toFixed(1)}° · EAR ${seatA4.metrics.ear.toFixed(2)} · Status ${seatA4.status}`;
+      return `Seat A4 · Tilt ${seatA4.metrics.headTiltDeg.toFixed(1)}° · EAR ${seatA4.metrics.ear.toFixed(2)} · ${getStatusMeta(seatA4.status).shortLabel}`;
     }
     if (station === 3) {
-      return `Avg Nurse Response ${metrics.avgResponseSec}s · ${dispatches.length} ER transfers logged`;
+      return `Avg Response ${metrics.avgResponseSec}s · ${dispatches.length} ER transfers`;
     }
     if (station === 4) {
       return tourDispatchApproved
-        ? `Dispatched · 3D Nurse en route to Seat A4 · Audit #${audit.length}`
-        : `Awaiting Frontdesk Dispatch · Seat A4 Code Blue Priority ESI-1`;
+        ? `Dispatched · 3D Nurse en route · Audit #${audit.length}`
+        : `Frontdesk Ready · Seat A4 Code Blue (ESI-1)`;
     }
-    return `Response SLA ${metrics.slaCompliancePct}% · 4 Live Modes Synced via BroadcastChannel + RTDB`;
+    return `SLA ${metrics.slaCompliancePct}% · 4 Modes Synced · Broadcast + RTDB`;
   }, [station, metrics, kpis.falsePositivesSuppressed, seatA4, dispatches.length, tourDispatchApproved, audit.length]);
 
   return (
@@ -357,7 +357,7 @@ export default function DioramaClientWrapper() {
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            className="absolute bottom-20 right-5 z-30 w-[calc(100vw-2.5rem)] max-w-[355px] rounded-2xl border border-rose-300 bg-white/96 p-4 shadow-2xl"
+            className="absolute bottom-20 right-5 z-30 hidden w-[300px] rounded-2xl border border-rose-300 bg-white/96 p-4 shadow-2xl md:block lg:w-[340px]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-600">
@@ -414,7 +414,7 @@ export default function DioramaClientWrapper() {
 
       {/* Bottom-Left Storytelling Card + 6-Station Horizontal Dock */}
       <div
-        className={`absolute bottom-5 left-4 z-30 w-[calc(100vw-2rem)] max-w-[420px] flex-col gap-2.5 sm:left-8 ${
+        className={`absolute bottom-5 left-4 z-30 w-[calc(100vw-2rem)] max-w-[360px] flex-col gap-2.5 sm:left-6 lg:left-8 lg:max-w-[420px] ${
           selected ? "hidden sm:flex" : "flex"
         }`}
       >

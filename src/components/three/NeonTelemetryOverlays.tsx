@@ -88,36 +88,36 @@ function FloatingSeatHalo({
   useFrame((state) => {
     const t = state.clock.elapsedTime;
     if (haloRef.current) {
-      haloRef.current.position.y = 1.62 + Math.sin(t * (isCodeBlue ? 3.5 : 1.8) + x) * 0.04;
-      haloRef.current.rotation.z = t * (isCodeBlue ? 1.4 : 0.5);
+      haloRef.current.position.y = 1.44 + Math.sin(t * (isCodeBlue ? 3.5 : 1.8) + x) * 0.025;
+      haloRef.current.rotation.z = t * (isCodeBlue ? 1.4 : 0.45);
     }
     if (isCodeBlue && strobeRingRef.current && strobeMatRef.current) {
       const wave = (t * 1.2) % 1;
-      const s = 0.65 + wave * 1.15;
+      const s = 0.65 + wave * 1.1;
       strobeRingRef.current.scale.set(s, s, 1);
-      strobeMatRef.current.opacity = 0.75 * (1 - wave);
+      strobeMatRef.current.opacity = 0.72 * (1 - wave);
     }
   });
 
   return (
     <group position={[x, 0, z]}>
       {/* Hovering Status Ring */}
-      <group ref={haloRef} position={[0, 1.62, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <group ref={haloRef} position={[0, 1.44, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <mesh>
-          <torusGeometry args={[0.42, isCodeBlue ? 0.032 : 0.02, 10, 32]} />
+          <torusGeometry args={[0.35, isCodeBlue ? 0.028 : isAlert ? 0.02 : 0.015, 10, 32]} />
           <meshStandardMaterial
             color={hex}
             emissive={hex}
-            emissiveIntensity={isCodeBlue ? 0.85 : isAlert ? 0.55 : 0.25}
+            emissiveIntensity={isCodeBlue ? 0.85 : isAlert ? 0.55 : 0.2}
             roughness={0.3}
           />
         </mesh>
         <mesh>
-          <ringGeometry args={[0.34, 0.5, 32]} />
+          <ringGeometry args={[0.29, 0.42, 32]} />
           <meshBasicMaterial
             color={hex}
             transparent
-            opacity={isCodeBlue ? 0.22 : isAlert ? 0.14 : 0.08}
+            opacity={isCodeBlue ? 0.22 : isAlert ? 0.14 : 0.06}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
@@ -256,42 +256,54 @@ export default function NeonTelemetryOverlays({
           if (!coords) return null;
           const meta = getStatusMeta(seat.status);
           const isCodeBlue = seat.status === "CRITICAL_FAINT";
+          const isAlert = isAlertStatus(seat.status);
           const isSel = selectedSeatId === seat.id;
+          const showFull = isAlert || isSel;
 
           return (
             <Html
               key={`pill-${seat.id}`}
-              position={[coords[0], 1.98, coords[1]]}
+              position={[coords[0], showFull ? 1.74 : 1.64, coords[1]]}
               center
-              zIndexRange={[18, 0]}
+              zIndexRange={isCodeBlue ? [24, 0] : isSel ? [22, 0] : [16, 0]}
             >
-              <div
-                className={`pointer-events-none flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold shadow-md ${
-                  isCodeBlue
-                    ? "border-rose-400 bg-rose-50/95 text-rose-800"
-                    : isSel
-                      ? "border-sky-500 bg-sky-50/95 text-sky-900"
-                      : "border-slate-200 bg-white/95 text-slate-800"
-                }`}
-              >
-                {isCodeBlue ? (
-                  <AlertTriangle className="h-3 w-3 text-rose-600" />
-                ) : (
+              {showFull ? (
+                <div
+                  className={`pointer-events-none flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold shadow-md ${
+                    isCodeBlue
+                      ? "border-rose-400 bg-rose-50/96 text-rose-800"
+                      : isSel
+                        ? "border-sky-500 bg-sky-50/96 text-sky-900"
+                        : "border-slate-200 bg-white/95 text-slate-800"
+                  }`}
+                >
+                  {isCodeBlue ? (
+                    <AlertTriangle className="h-3 w-3 text-rose-600" />
+                  ) : (
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: meta.hex }}
+                    />
+                  )}
+                  <span>{seat.id}</span>
+                  <span className="font-mono text-[9px]" style={{ color: meta.hex }}>
+                    {meta.shortLabel}
+                  </span>
+                  {seat.status !== "EMPTY" && (
+                    <span className="font-mono text-[9px] text-slate-500">
+                      {seat.metrics.headTiltDeg.toFixed(0)}°
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <div className="pointer-events-none flex items-center gap-1 whitespace-nowrap rounded-full border border-slate-200/90 bg-white/90 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-700 shadow-sm">
                   <span
-                    className="h-2 w-2 rounded-full"
+                    className="h-1.5 w-1.5 rounded-full"
                     style={{ backgroundColor: meta.hex }}
                   />
-                )}
-                <span>{seat.id}</span>
-                <span className="font-mono text-[9.5px]" style={{ color: meta.hex }}>
-                  {meta.shortLabel}
-                </span>
-                {seat.status !== "EMPTY" && (
-                  <span className="font-mono text-[9.5px] text-slate-500">
-                    {seat.metrics.headTiltDeg.toFixed(0)}°
-                  </span>
-                )}
-              </div>
+                  <span>{seat.id}</span>
+                </div>
+              )}
             </Html>
           );
         })}

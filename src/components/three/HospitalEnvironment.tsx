@@ -294,22 +294,41 @@ function HospitalAmbulance({
         <boxGeometry args={[0.48, 0.11, 0.2]} />
         <meshStandardMaterial ref={blueLightRef} color="#0284C7" emissive="#0284C7" emissiveIntensity={1.2} />
       </mesh>
+      {/* Headlights & Red Taillights on Ambulance */}
+      {[-0.64, 0.64].map((hx, i) => (
+        <group key={`ahl-${i}`}>
+          <mesh position={[hx, 0.68, 2.31]}>
+            <boxGeometry args={[0.26, 0.14, 0.04]} />
+            <meshBasicMaterial color="#FEF9C3" />
+          </mesh>
+          <mesh position={[hx, 0.68, -1.84]}>
+            <boxGeometry args={[0.26, 0.16, 0.04]} />
+            <meshBasicMaterial color="#E11D48" />
+          </mesh>
+        </group>
+      ))}
       {[
-        [-0.94, 0.34, 1.52],
-        [0.94, 0.34, 1.52],
-        [-0.94, 0.34, -1.05],
-        [0.94, 0.34, -1.05],
+        [-0.98, 0.34, 1.52],
+        [0.98, 0.34, 1.52],
+        [-0.98, 0.34, -1.05],
+        [0.98, 0.34, -1.05],
       ].map(([wx, wy, wz], i) => (
-        <mesh key={i} position={[wx, wy, wz]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.34, 0.34, 0.24, 10]} />
-          <meshStandardMaterial color="#1E293B" roughness={0.8} />
-        </mesh>
+        <group key={i} position={[wx, wy, wz]} rotation={[0, 0, Math.PI / 2]}>
+          <mesh>
+            <cylinderGeometry args={[0.34, 0.34, 0.24, 12]} />
+            <meshStandardMaterial color="#0F172A" roughness={0.85} />
+          </mesh>
+          <mesh>
+            <cylinderGeometry args={[0.17, 0.17, 0.26, 10]} />
+            <meshStandardMaterial color="#CBD5E1" metalness={0.5} roughness={0.3} />
+          </mesh>
+        </group>
       ))}
     </group>
   );
 }
 
-/** Clean low-poly modern car */
+/** Clean low-poly modern car with visible tires, silver hubcaps, headlights & taillights */
 function CityCar({
   color,
   position,
@@ -321,24 +340,42 @@ function CityCar({
 }) {
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      <mesh position={[0, 0.45, 0]}>
-        <boxGeometry args={[1.55, 0.5, 3.3]} />
+      <mesh position={[0, 0.48, 0]}>
+        <boxGeometry args={[1.52, 0.48, 3.3]} />
         <meshStandardMaterial color={color} roughness={0.35} metalness={0.25} />
       </mesh>
-      <mesh position={[0, 0.88, -0.12]}>
-        <boxGeometry args={[1.34, 0.46, 1.65]} />
-        <meshStandardMaterial color="#E0F2FE" roughness={0.2} metalness={0.3} />
+      <mesh position={[0, 0.9, -0.12]}>
+        <boxGeometry args={[1.32, 0.44, 1.65]} />
+        <meshStandardMaterial color="#BAE6FD" roughness={0.2} metalness={0.3} />
       </mesh>
+      {[-0.5, 0.5].map((hx, i) => (
+        <group key={`chl-${i}`}>
+          <mesh position={[hx, 0.48, 1.66]}>
+            <boxGeometry args={[0.24, 0.12, 0.04]} />
+            <meshBasicMaterial color="#FEF9C3" />
+          </mesh>
+          <mesh position={[hx, 0.48, -1.66]}>
+            <boxGeometry args={[0.24, 0.12, 0.04]} />
+            <meshBasicMaterial color="#E11D48" />
+          </mesh>
+        </group>
+      ))}
       {[
-        [-0.76, 0.24, 1.0],
-        [0.76, 0.24, 1.0],
-        [-0.76, 0.24, -1.0],
-        [0.76, 0.24, -1.0],
+        [-0.8, 0.26, 1.0],
+        [0.8, 0.26, 1.0],
+        [-0.8, 0.26, -1.0],
+        [0.8, 0.26, -1.0],
       ].map(([wx, wy, wz], i) => (
-        <mesh key={i} position={[wx, wy, wz]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.24, 0.24, 0.18, 8]} />
-          <meshStandardMaterial color="#1E293B" roughness={0.8} />
-        </mesh>
+        <group key={i} position={[wx, wy, wz]} rotation={[0, 0, Math.PI / 2]}>
+          <mesh>
+            <cylinderGeometry args={[0.26, 0.26, 0.2, 10]} />
+            <meshStandardMaterial color="#0F172A" roughness={0.85} />
+          </mesh>
+          <mesh>
+            <cylinderGeometry args={[0.13, 0.13, 0.22, 8]} />
+            <meshStandardMaterial color="#CBD5E1" metalness={0.5} roughness={0.3} />
+          </mesh>
+        </group>
       ))}
     </group>
   );
@@ -569,12 +606,12 @@ function HospitalEnvironment() {
       {/* Animated Boulevard Traffic */}
       <MovingBoulevardTraffic />
 
-      {/* Modern Streetlamps */}
-      <StreetLamp position={[-10.2, -0.22, 11.1]} rotationY={-Math.PI / 2} />
-      <StreetLamp position={[10.8, -0.22, 11.1]} rotationY={-Math.PI / 2} />
-      <StreetLamp position={[-2.5, -0.22, 19.2]} rotationY={Math.PI / 2} />
-      <StreetLamp position={[14.5, -0.22, 19.2]} rotationY={Math.PI / 2} />
-      <StreetLamp position={[-13.8, -0.22, -4.5]} rotationY={Math.PI} />
+      {/* Modern Streetlamps (Positioned cleanly outside Station 0–5 camera sightlines) */}
+      <StreetLamp position={[-7.8, -0.22, 11.2]} rotationY={-Math.PI / 2} />
+      <StreetLamp position={[13.8, -0.22, 11.2]} rotationY={-Math.PI / 2} />
+      <StreetLamp position={[-5.5, -0.22, 19.6]} rotationY={Math.PI / 2} />
+      <StreetLamp position={[16.5, -0.22, 19.6]} rotationY={Math.PI / 2} />
+      <StreetLamp position={[-13.8, -0.22, -7.2]} rotationY={Math.PI} />
 
       {/* Surrounding City & Medical Campus Background Buildings (No expensive shadow casting) */}
       {CITY_BUILDINGS.map((b, idx) => {

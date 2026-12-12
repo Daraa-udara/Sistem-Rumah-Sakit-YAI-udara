@@ -177,22 +177,79 @@ function createFacadeBannerTexture(
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
+  // Crisp medical emblem box on left
   ctx.fillStyle = "#E11D48";
-  ctx.fillRect(26, 36, 120, 120);
+  ctx.fillRect(28, 36, 112, 112);
   ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(72, 56, 28, 80);
-  ctx.fillRect(46, 82, 80, 28);
+  ctx.fillRect(71, 54, 26, 76);
+  ctx.fillRect(46, 79, 76, 26);
 
   ctx.fillStyle = accent;
   ctx.fillRect(0, h - 14, w, 14);
 
+  // Auto-fit title font size so long hospital titles NEVER clip off the right edge
+  const textX = 168;
+  const maxTextW = w - textX - 36;
+  let titleSize = 56;
+  ctx.font = `800 ${titleSize}px system-ui, -apple-system, sans-serif`;
+  while (ctx.measureText(title).width > maxTextW && titleSize > 32) {
+    titleSize -= 2;
+    ctx.font = `800 ${titleSize}px system-ui, -apple-system, sans-serif`;
+  }
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = "800 62px system-ui, -apple-system, sans-serif";
-  ctx.fillText(title, 178, 102);
+  ctx.fillText(title, textX, 98, maxTextW);
 
+  let subSize = 27;
+  ctx.font = `700 ${subSize}px ui-monospace, monospace`;
+  while (ctx.measureText(subtitle).width > maxTextW && subSize > 18) {
+    subSize -= 1;
+    ctx.font = `700 ${subSize}px ui-monospace, monospace`;
+  }
   ctx.fillStyle = "#BAE6FD";
-  ctx.font = "700 30px ui-monospace, monospace";
-  ctx.fillText(subtitle, 180, 148);
+  ctx.fillText(subtitle, textX + 2, 142, maxTextW);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createReceptionWallTexture(): THREE.CanvasTexture | undefined {
+  if (typeof document === "undefined") return undefined;
+  const w = 512;
+  const h = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return undefined;
+
+  // Warm architectural oak slat backdrop
+  ctx.fillStyle = "#DFBA8F";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "rgba(120, 74, 34, 0.14)";
+  for (let x = 0; x < w; x += 22) {
+    ctx.fillRect(x, 0, 5, h);
+  }
+
+  // Clean frosted dark slate reception plaque centered on the oak wall
+  ctx.fillStyle = "#0F172A";
+  ctx.fillRect(36, 46, w - 72, 144);
+  ctx.fillStyle = "#0284C7";
+  ctx.fillRect(36, 182, w - 72, 8);
+
+  // Medical cross icon
+  ctx.fillStyle = "#E11D48";
+  ctx.fillRect(62, 82, 54, 54);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(83, 92, 12, 34);
+  ctx.fillRect(72, 103, 34, 12);
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "800 32px system-ui, -apple-system, sans-serif";
+  ctx.fillText("FRONTDESK TRIAGE", 136, 108);
+  ctx.fillStyle = "#7DD3FC";
+  ctx.font = "700 18px ui-monospace, monospace";
+  ctx.fillText("AEGISMED · 24/7 NURSE STATION", 136, 142);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -333,6 +390,37 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
 
   return (
     <group ref={groupRef}>
+      {/* ---------- Front Corner Columns & Upper Side Curtain-Wall Glass (fade cleanly on cutaway!) ---------- */}
+      {[
+        [-6.46, 5.26],
+        [6.46, 5.26],
+      ].map(([cx, cz], i) => (
+        <mesh key={`fcol-${i}`} position={[cx, 1.9, cz]} castShadow receiveShadow>
+          <boxGeometry args={[0.36, 3.82, 0.36]} />
+          <meshStandardMaterial color="#FFFFFF" roughness={0.4} metalness={0.08} />
+        </mesh>
+      ))}
+      {[-6.46, 6.46].map((wx, sIdx) => (
+        <group key={`upper-sidewall-${sIdx}`} position={[wx, 0, -0.15]}>
+          <mesh position={[0, 2.32, 0]}>
+            <boxGeometry args={[0.08, 2.86, 10.6]} />
+            <meshStandardMaterial
+              color="#BAE6FD"
+              transparent
+              opacity={0.32}
+              roughness={0.14}
+              userData={{ baseOpacity: 0.32 }}
+            />
+          </mesh>
+          {[-3.4, -1.1, 1.1, 3.4].map((mz, mIdx) => (
+            <mesh key={`usm-${mIdx}`} position={[0, 2.32, mz]}>
+              <boxGeometry args={[0.14, 2.88, 0.12]} />
+              <meshStandardMaterial color="#CBD5E1" metalness={0.4} roughness={0.32} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
       {/* ---------- Ground-Floor Front Glazed Lobby Wall & Sliding Doors (z = +5.28) ---------- */}
       <mesh position={[-4.2, 1.9, 5.28]}>
         <boxGeometry args={[4.4, 3.6, 0.08]} />
@@ -432,13 +520,13 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
           <boxGeometry args={[10.0, 0.05, 3.3]} />
           <meshStandardMaterial color="#D6A979" roughness={0.65} />
         </mesh>
-        {/* Canopy Fascia Sign — Plane sits cleanly 0.06m in front of box (Zero Z-Fighting!) */}
-        <mesh position={[0.4, 3.72, 8.96]}>
-          <boxGeometry args={[7.6, 1.15, 0.1]} />
+        {/* Canopy Fascia Sign — Clean 0.07m proud offset in front of canopy edge */}
+        <mesh position={[0.4, 3.74, 9.02]}>
+          <boxGeometry args={[7.8, 1.16, 0.12]} />
           <meshStandardMaterial color="#0F172A" roughness={0.4} />
         </mesh>
-        <mesh position={[0.4, 3.72, 9.06]}>
-          <planeGeometry args={[7.4, 1.05]} />
+        <mesh position={[0.4, 3.74, 9.14]}>
+          <planeGeometry args={[7.56, 1.06]} />
           <meshBasicMaterial map={canopySignTex} polygonOffset polygonOffsetFactor={-2} />
         </mesh>
         {/* Architectural Steel Support Columns under Canopy */}
@@ -864,39 +952,49 @@ function IndoorPlanter({ position }: { position: [number, number, number] }) {
 function ClinicalFloorPathways() {
   return (
     <group position={[0, 0.018, 0]}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-3.0, -0.008, 0.02]} receiveShadow>
-        <planeGeometry args={[4.4, 5.2]} />
+      {/* Subtle Zone A & Zone B floor rugs centered cleanly under each 2x2 seat wing */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-3.0, -0.008, 0.05]} receiveShadow>
+        <planeGeometry args={[4.4, 5.1]} />
         <meshStandardMaterial color="#E6F2FC" roughness={0.85} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.0, -0.008, 0.02]} receiveShadow>
-        <planeGeometry args={[4.4, 5.2]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.0, -0.008, 0.05]} receiveShadow>
+        <planeGeometry args={[4.4, 5.1]} />
         <meshStandardMaterial color="#EFEAFD" roughness={0.85} />
       </mesh>
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0.2]}>
-        <planeGeometry args={[0.14, 7.6]} />
+      {/* Main Center Aisle Guidance Strip (x = 0, stops cleanly at cross-corridor z = -3.15) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0.55]}>
+        <planeGeometry args={[0.14, 7.4]} />
         <meshBasicMaterial color="#0284C7" />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0.2]}>
-        <planeGeometry args={[0.34, 7.8]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0.55]}>
+        <planeGeometry args={[0.34, 7.6]} />
         <meshBasicMaterial color="#BAE6FD" transparent opacity={0.5} depthWrite={false} />
       </mesh>
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.55, 0.006, -3.55]}>
+      {/* Center Corridor Junction Node at [0, -3.15] — 1.65m clear of seat row at z = -1.5 */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.007, -3.15]}>
+        <circleGeometry args={[0.22, 16]} />
+        <meshBasicMaterial color="#0284C7" />
+      </mesh>
+
+      {/* Red ER Transfer Guidance Strip from Center Junction -> Doctor Door */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[1.55, 0.006, -3.15]}>
         <planeGeometry args={[3.24, 0.14]} />
         <meshBasicMaterial color="#E11D48" />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.1, 0.006, -4.3]}>
-        <planeGeometry args={[0.16, 1.6]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.1, 0.006, -4.1]}>
+        <planeGeometry args={[0.14, 2.04]} />
         <meshBasicMaterial color="#E11D48" />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.1, 0, -4.65]}>
-        <planeGeometry args={[2.5, 0.9]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.1, 0, -4.68]}>
+        <planeGeometry args={[2.5, 0.85]} />
         <meshBasicMaterial color="#FECDD3" transparent opacity={0.6} depthWrite={false} />
       </mesh>
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.5, 0.006, -3.25]}>
-        <planeGeometry args={[3.0, 0.1]} />
+      {/* Violet Frontdesk Nurse Dispatch Strip from Frontdesk -> Center Junction */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-1.5, 0.006, -3.15]}>
+        <planeGeometry args={[3.0, 0.12]} />
         <meshBasicMaterial color="#7C3AED" />
       </mesh>
     </group>
@@ -928,6 +1026,7 @@ function WaitingRoomInterior({ roofOpen }: { roofOpen: boolean }) {
         "#FB7185",
       ),
       queueBoard: createQueueBoardTexture(),
+      receptionWall: createReceptionWallTexture(),
     }),
     [],
   );
@@ -986,12 +1085,10 @@ function WaitingRoomInterior({ roofOpen }: { roofOpen: boolean }) {
         <meshBasicMaterial color="#0284C7" />
       </mesh>
 
-      {/* Architectural Corner Structural Columns */}
+      {/* Rear Architectural Corner Structural Columns (Front columns lift with cutaway shell) */}
       {[
         [-6.46, -5.42],
         [6.46, -5.42],
-        [-6.46, 5.26],
-        [6.46, 5.26],
       ].map(([cx, cz], i) => (
         <mesh key={`col-${i}`} position={[cx, 1.9, cz]} castShadow receiveShadow>
           <boxGeometry args={[0.36, 3.82, 0.36]} />
@@ -999,21 +1096,25 @@ function WaitingRoomInterior({ roofOpen }: { roofOpen: boolean }) {
         </mesh>
       ))}
 
-      {/* Back Architectural Wall + Warm Oak Accent Panel */}
+      {/* Back Architectural Wall + Warm Oak Reception Feature Wall with Triage Signage */}
       <mesh position={[0, 1.88, -5.42]} castShadow receiveShadow>
         <boxGeometry args={[13.2, 3.76, 0.24]} />
         <meshStandardMaterial color="#F8FAFC" metalness={0.04} roughness={0.48} />
       </mesh>
-      <mesh position={[-3.0, 1.9, -5.26]}>
-        <boxGeometry args={[3.8, 3.1, 0.04]} />
+      <mesh position={[-3.3, 1.9, -5.26]}>
+        <boxGeometry args={[3.9, 3.1, 0.04]} />
         <meshStandardMaterial color="#DFBA8F" roughness={0.68} />
+      </mesh>
+      <mesh position={[-3.3, 2.35, -5.21]}>
+        <planeGeometry args={[3.72, 1.86]} />
+        <meshBasicMaterial map={textures.receptionWall} polygonOffset polygonOffsetFactor={-2} />
       </mesh>
       <mesh position={[0, 0.08, -5.27]}>
         <boxGeometry args={[12.8, 0.16, 0.04]} />
         <meshStandardMaterial color="#CBD5E1" metalness={0.3} roughness={0.4} />
       </mesh>
-      <mesh position={[-3.0, 3.2, -5.25]}>
-        <boxGeometry args={[5.4, 0.055, 0.04]} />
+      <mesh position={[-3.3, 3.48, -5.24]}>
+        <boxGeometry args={[4.2, 0.06, 0.05]} />
         <meshStandardMaterial color="#0284C7" roughness={0.35} />
       </mesh>
 
@@ -1029,23 +1130,17 @@ function WaitingRoomInterior({ roofOpen }: { roofOpen: boolean }) {
         </mesh>
       </group>
 
-      {/* Left & Right Curtain-Wall Glass Side Walls */}
+      {/* Left & Right Low Architectural Knee-Walls (Always visible; upper glass lifts cleanly on cutaway!) */}
       {[-6.46, 6.46].map((wx, sIdx) => (
-        <group key={`sidewall-${sIdx}`} position={[wx, 0, -0.15]}>
+        <group key={`sidewall-base-${sIdx}`} position={[wx, 0, -0.15]}>
           <mesh position={[0, 0.45, 0]} receiveShadow>
             <boxGeometry args={[0.2, 0.9, 10.6]} />
             <meshStandardMaterial color="#F1F5F9" roughness={0.5} />
           </mesh>
-          <mesh position={[0, 2.32, 0]}>
-            <boxGeometry args={[0.08, 2.86, 10.6]} />
-            <meshStandardMaterial color="#BAE6FD" transparent opacity={0.32} roughness={0.14} />
+          <mesh position={[0, 0.92, 0]}>
+            <boxGeometry args={[0.24, 0.05, 10.64]} />
+            <meshStandardMaterial color="#CBD5E1" metalness={0.3} roughness={0.35} />
           </mesh>
-          {[-3.4, -1.1, 1.1, 3.4].map((mz, mIdx) => (
-            <mesh key={`sm-${mIdx}`} position={[0, 1.9, mz]}>
-              <boxGeometry args={[0.14, 3.74, 0.12]} />
-              <meshStandardMaterial color="#CBD5E1" metalness={0.4} roughness={0.32} />
-            </mesh>
-          ))}
         </group>
       ))}
 
@@ -1057,10 +1152,9 @@ function WaitingRoomInterior({ roofOpen }: { roofOpen: boolean }) {
       <IndoorPlanter position={[-5.7, 0, 4.3]} />
       <IndoorPlanter position={[5.7, 0, 4.3]} />
 
-      <SmartCctvCamera position={[-6.2, 3.15, -4.2]} rotationY={Math.PI * 0.22} />
-      <SmartCctvCamera position={[6.2, 3.15, -4.2]} rotationY={-Math.PI * 0.22} />
-      <SmartCctvCamera position={[-6.2, 3.15, 4.1]} rotationY={Math.PI * 0.78} />
-      <SmartCctvCamera position={[6.2, 3.15, 4.1]} rotationY={-Math.PI * 0.78} />
+      {/* Solid Back-Wall Mounted Smart CCTV Cameras (Flush mounted on solid back wall) */}
+      <SmartCctvCamera position={[-5.55, 3.15, -5.3]} rotationY={Math.PI * 0.14} />
+      <SmartCctvCamera position={[5.35, 3.15, -5.3]} rotationY={-Math.PI * 0.14} />
 
       <SeatRowMeshes />
 

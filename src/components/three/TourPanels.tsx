@@ -93,12 +93,12 @@ export function SurgeTourControl({ compact = false }: { compact?: boolean }) {
 
 export function TourEventFeed({ onPick }: { onPick: (seatId: string) => void }) {
   const events = useWardStore((s) => s.events);
-  const recent = events.slice(0, 4);
+  const recent = events.slice(0, 3);
   if (!recent.length) return null;
 
   return (
-    <div className="pointer-events-auto w-[310px] rounded-2xl border border-slate-200 bg-white/94 p-2.5 text-[11px] shadow-md">
-      <div className="mb-1.5 px-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-sky-700">
+    <div className="pointer-events-auto w-[268px] rounded-2xl border border-slate-200 bg-white/94 p-2.5 text-[11px] shadow-md">
+      <div className="mb-1 px-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-sky-700">
         Live Waiting Room Telemetry
       </div>
       <AnimatePresence initial={false}>
@@ -113,6 +113,7 @@ export function TourEventFeed({ onPick }: { onPick: (seatId: string) => void }) 
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               onClick={() => onPick(e.seatId)}
+              title={e.detail}
               className="flex w-full items-baseline gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-slate-100"
             >
               <span
