@@ -3,6 +3,13 @@
 import { memo, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
+import {
+  createAsphaltTexture,
+  createBarkTexture,
+  createConcretePaverTexture,
+  createFoliageTexture,
+  createGrassTexture,
+} from "./proceduralTextures";
 
 /** Procedural architectural window-facade texture for surrounding city buildings */
 function createBuildingFacadeTexture(
@@ -74,8 +81,14 @@ function createRoadTexture(): THREE.CanvasTexture | undefined {
   ctx.fillStyle = "#475569";
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
-  for (let i = 0; i < 450; i++) {
+  // Subtle tire-wear lane strips
+  ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
+  ctx.fillRect(0, 44, w, 54);
+  ctx.fillRect(0, h - 98, w, 54);
+
+  // Fine mineral asphalt grit
+  for (let i = 0; i < 1400; i++) {
+    ctx.fillStyle = i % 2 === 0 ? "rgba(226, 232, 240, 0.08)" : "rgba(15, 23, 42, 0.14)";
     ctx.fillRect((i * 73) % w, (i * 137) % h, 2, 2);
   }
 
@@ -92,6 +105,7 @@ function createRoadTexture(): THREE.CanvasTexture | undefined {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.repeat.set(9, 1);
+  tex.anisotropy = 4;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -155,8 +169,14 @@ const CAMPUS_TREES: { pos: [number, number, number]; scale: number; tint: string
   { pos: [-22.6, -0.26, 8.5], scale: 0.92, tint: "#57A675" },
 ];
 
-/** Instanced Campus Trees: renders all 15 trees in ONLY 2 draw calls total! */
-function InstancedCampusTrees() {
+/** Instanced Campus Trees: renders all 15 textured trees in ONLY 2 draw calls total! */
+function InstancedCampusTrees({
+  foliageTex,
+  barkTex,
+}: {
+  foliageTex?: THREE.CanvasTexture;
+  barkTex?: THREE.CanvasTexture;
+}) {
   const trunkRef = useRef<THREE.InstancedMesh>(null);
   const crownRef = useRef<THREE.InstancedMesh>(null);
 
@@ -191,11 +211,11 @@ function InstancedCampusTrees() {
     <group>
       <instancedMesh ref={trunkRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
         <cylinderGeometry args={[0.11, 0.16, 1.45, 6]} />
-        <meshStandardMaterial color="#8B6B4F" roughness={0.85} />
+        <meshStandardMaterial map={barkTex} color="#FFFFFF" roughness={0.88} />
       </instancedMesh>
       <instancedMesh ref={crownRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
         <icosahedronGeometry args={[0.98, 1]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={0.78} />
+        <meshStandardMaterial map={foliageTex} color="#FFFFFF" roughness={0.82} />
       </instancedMesh>
     </group>
   );
@@ -460,6 +480,20 @@ const CITY_BUILDINGS: BuildingSpec[] = [
 function HospitalEnvironment() {
   const roadTex = useMemo(() => createRoadTexture(), []);
   const signTex = useMemo(() => createMonumentSignTexture(), []);
+  const envTex = useMemo(
+    () => ({
+      grass: createGrassTexture(26, 26),
+      courtyardGrass: createGrassTexture(2, 6),
+      paverPlaza: createConcretePaverTexture(9, 7),
+      paverWalk: createConcretePaverTexture(36, 1.5),
+      asphaltDrive: createAsphaltTexture(7, 1.4),
+      asphaltRoad: createAsphaltTexture(16, 1.4),
+      asphaltLot: createAsphaltTexture(2.6, 2.2),
+      foliage: createFoliageTexture(),
+      bark: createBarkTexture(),
+    }),
+    [],
+  );
   const facadeTextures = useMemo(
     () => ({
       clinic: createBuildingFacadeTexture("#F1F5F9", "#7DD3FC", "#E0F2FE", 6, 8),
@@ -474,22 +508,23 @@ function HospitalEnvironment() {
     return () => {
       roadTex?.dispose();
       signTex?.dispose();
+      Object.values(envTex).forEach((t) => t?.dispose());
       Object.values(facadeTextures).forEach((t) => t?.dispose());
     };
-  }, [roadTex, signTex, facadeTextures]);
+  }, [roadTex, signTex, envTex, facadeTextures]);
 
   return (
     <group>
       {/* Expansive Ground & Campus Park Lawn */}
       <mesh position={[0, -0.36, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[170, 170]} />
-        <meshStandardMaterial color="#C8DFC9" roughness={0.95} />
+        <meshStandardMaterial map={envTex.grass} color="#FFFFFF" roughness={0.95} />
       </mesh>
 
       {/* Main Hospital Concrete Campus Plaza / Sidewalk Block */}
       <mesh position={[0, -0.29, 0.6]} receiveShadow>
         <boxGeometry args={[25.5, 0.14, 19.6]} />
-        <meshStandardMaterial color="#E2E8F0" roughness={0.82} />
+        <meshStandardMaterial map={envTex.paverPlaza} color="#FFFFFF" roughness={0.82} />
       </mesh>
       <mesh position={[0, -0.25, 10.45]}>
         <boxGeometry args={[25.8, 0.18, 0.28]} />
@@ -499,25 +534,25 @@ function HospitalEnvironment() {
       {/* Courtyard Green Lawn Strips flanking the Hospital */}
       <mesh position={[-9.8, -0.205, -0.6]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[4.4, 13.5]} />
-        <meshStandardMaterial color="#A7D4A9" roughness={0.9} />
+        <meshStandardMaterial map={envTex.courtyardGrass} color="#DCEFD9" roughness={0.92} />
       </mesh>
       <mesh position={[9.8, -0.205, -0.6]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[4.4, 13.5]} />
-        <meshStandardMaterial color="#A7D4A9" roughness={0.9} />
+        <meshStandardMaterial map={envTex.courtyardGrass} color="#DCEFD9" roughness={0.92} />
       </mesh>
 
       {/* Ambulance & Patient Drop-Off Driveway Loop */}
       <mesh position={[0, -0.202, 8.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[21.5, 3.2]} />
-        <meshStandardMaterial color="#526073" roughness={0.88} />
+        <meshStandardMaterial map={envTex.asphaltDrive} color="#FFFFFF" roughness={0.88} />
       </mesh>
       <mesh position={[-9.0, -0.202, 10.4]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[3.4, 2.4]} />
-        <meshStandardMaterial color="#526073" roughness={0.88} />
+        <meshStandardMaterial map={envTex.asphaltLot} color="#FFFFFF" roughness={0.88} />
       </mesh>
       <mesh position={[9.0, -0.202, 10.4]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[3.4, 2.4]} />
-        <meshStandardMaterial color="#526073" roughness={0.88} />
+        <meshStandardMaterial map={envTex.asphaltLot} color="#FFFFFF" roughness={0.88} />
       </mesh>
       <mesh position={[2.6, -0.185, 6.72]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[6.4, 0.24]} />
@@ -531,7 +566,7 @@ function HospitalEnvironment() {
       </mesh>
       <mesh position={[0, -0.29, 20.6]}>
         <boxGeometry args={[120, 0.14, 4.2]} />
-        <meshStandardMaterial color="#E2E8F0" roughness={0.85} />
+        <meshStandardMaterial map={envTex.paverWalk} color="#FFFFFF" roughness={0.85} />
       </mesh>
 
       {/* Cross-Street / Side Avenue */}
@@ -541,7 +576,7 @@ function HospitalEnvironment() {
       </mesh>
       <mesh position={[-17.5, -0.228, 15.0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[7.2, 7.2]} />
-        <meshStandardMaterial color="#475569" roughness={0.85} />
+        <meshStandardMaterial map={envTex.asphaltLot} color="#E2E8F0" roughness={0.86} />
       </mesh>
 
       {/* Pedestrian Zebra Crosswalks (Clean 0.03m vertical separation) */}
@@ -561,7 +596,7 @@ function HospitalEnvironment() {
       {/* Back Service Road behind Hospital */}
       <mesh position={[4, -0.26, -12.5]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[95, 5.0]} />
-        <meshStandardMaterial color="#526073" roughness={0.88} />
+        <meshStandardMaterial map={envTex.asphaltRoad} color="#FFFFFF" roughness={0.88} />
       </mesh>
 
       {/* Hospital Roadside Monument Sign — Planes 0.035m proud of housing (Zero Z-Fighting!) */}
@@ -591,7 +626,7 @@ function HospitalEnvironment() {
       <group position={[14.2, -0.2, 7.6]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[6.2, 5.2]} />
-          <meshStandardMaterial color="#64748B" roughness={0.85} />
+          <meshStandardMaterial map={envTex.asphaltLot} color="#E2E8F0" roughness={0.86} />
         </mesh>
         {[-2.2, 0, 2.2].map((px, i) => (
           <mesh key={i} position={[px, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -655,7 +690,7 @@ function HospitalEnvironment() {
       })}
 
       {/* Instanced Campus Park Trees (2 draw calls total!) */}
-      <InstancedCampusTrees />
+      <InstancedCampusTrees foliageTex={envTex.foliage} barkTex={envTex.bark} />
     </group>
   );
 }

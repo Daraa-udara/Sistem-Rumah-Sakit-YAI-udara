@@ -5,6 +5,22 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { useWardStore } from "@/store/useWardStore";
 import { getStatusMeta } from "@/lib/status";
+import {
+  createBrushedMetalTexture,
+  createClinicalTerrazzoTexture,
+  createConcretePaverTexture,
+  createFacadeCladdingTexture,
+  createFoliageTexture,
+  createFrontdeskScreenTexture,
+  createGrassTexture,
+  createHvacVentTexture,
+  createMarbleCounterTexture,
+  createOakWoodTexture,
+  createRoofMembraneTexture,
+  createSeatFabricTexture,
+  createSolarPanelTexture,
+  createZoneCarpetTexture,
+} from "./proceduralTextures";
 
 /**
  * Shared 1 unit = 1 meter spatial layout constants for the Modern 3D Hospital Pavilion.
@@ -47,40 +63,6 @@ export const DOCTOR_DOOR = {
 /* Procedural Architectural Canvas Textures (Zero External Network Fetches)   */
 /* -------------------------------------------------------------------------- */
 
-function createClinicalFloorTexture(): THREE.CanvasTexture | undefined {
-  if (typeof document === "undefined") return undefined;
-  const size = 256;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return undefined;
-
-  ctx.fillStyle = "#F6F9FC";
-  ctx.fillRect(0, 0, size, size);
-
-  ctx.fillStyle = "rgba(148, 163, 184, 0.06)";
-  ctx.fillRect(0, 0, size / 2, size / 2);
-  ctx.fillRect(size / 2, size / 2, size / 2, size / 2);
-
-  ctx.strokeStyle = "#DCE5F0";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, size - 2, size - 2);
-  ctx.beginPath();
-  ctx.moveTo(size / 2, 0);
-  ctx.lineTo(size / 2, size);
-  ctx.moveTo(0, size / 2);
-  ctx.lineTo(size, size / 2);
-  ctx.stroke();
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(9, 7);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 function createUpperWingGlassTexture(): THREE.CanvasTexture | undefined {
   if (typeof document === "undefined") return undefined;
   const w = 512;
@@ -93,34 +75,61 @@ function createUpperWingGlassTexture(): THREE.CanvasTexture | undefined {
 
   const grad = ctx.createLinearGradient(0, 0, 0, h);
   grad.addColorStop(0, "#7DD3FC");
-  grad.addColorStop(0.45, "#38BDF8");
-  grad.addColorStop(1, "#0284C7");
+  grad.addColorStop(0.42, "#29A3DF");
+  grad.addColorStop(1, "#0C4A6E");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+  // Subtle architectural interior depth silhouettes (ceiling light bands + Venetian blinds per bay)
+  for (let bay = 0; bay < 8; bay++) {
+    const bx = bay * 64 + 5;
+    const bw = 54;
+    // Warm recessed hospital ward ceiling light strip behind glass
+    ctx.fillStyle = bay % 3 === 0 ? "rgba(254, 243, 199, 0.34)" : "rgba(224, 242, 254, 0.22)";
+    ctx.fillRect(bx + 6, 18, bw - 12, 10);
+    // Subtle translucent interior blind slats on alternating rooms
+    if (bay % 2 === 0) {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
+      for (let sy = 14; sy < h * 0.42; sy += 8) {
+        ctx.fillRect(bx, sy, bw, 3);
+      }
+    }
+    // Lower frosted clinical spandrel glass tint
+    ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+    ctx.fillRect(bx, h * 0.71, bw, h * 0.26);
+  }
+
+  // Diagonal architectural sky glare reflections
+  ctx.fillStyle = "rgba(255, 255, 255, 0.24)";
   for (let i = -1; i < 6; i++) {
     ctx.beginPath();
     ctx.moveTo(i * 110, h);
-    ctx.lineTo(i * 110 + 48, h);
-    ctx.lineTo(i * 110 + 135, 0);
+    ctx.lineTo(i * 110 + 44, h);
+    ctx.lineTo(i * 110 + 132, 0);
     ctx.lineTo(i * 110 + 88, 0);
     ctx.closePath();
     ctx.fill();
   }
 
-  ctx.fillStyle = "#F1F5F9";
+  // Brushed metallic aluminum curtain-wall mullions + shadow lips
   for (let x = 0; x <= w; x += 64) {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+    ctx.fillRect(x + 3, 0, 3, h);
+    ctx.fillStyle = "#E2E8F0";
     ctx.fillRect(x - 3, 0, 6, h);
   }
+  ctx.fillStyle = "rgba(15, 23, 42, 0.25)";
+  ctx.fillRect(0, h * 0.68 + 6, w, 3);
+  ctx.fillStyle = "#E2E8F0";
   ctx.fillRect(0, h * 0.68, w, 6);
-  ctx.fillRect(0, 0, w, 8);
-  ctx.fillRect(0, h - 8, w, 8);
+  ctx.fillRect(0, 0, w, 9);
+  ctx.fillRect(0, h - 9, w, 9);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.repeat.set(2, 1);
+  tex.anisotropy = 4;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -134,8 +143,21 @@ function createHelipadTexture(): THREE.CanvasTexture | undefined {
   const ctx = canvas.getContext("2d");
   if (!ctx) return undefined;
 
+  // Textured anti-skid tarmac pad with concrete expansion seams
   ctx.fillStyle = "#475569";
   ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 950; i++) {
+    ctx.fillStyle = i % 2 === 0 ? "rgba(226, 232, 240, 0.12)" : "rgba(15, 23, 42, 0.20)";
+    ctx.fillRect((i * 53) % s, (i * 97) % s, 2, 2);
+  }
+  ctx.strokeStyle = "rgba(30, 41, 59, 0.45)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(s / 2, 0);
+  ctx.lineTo(s / 2, s);
+  ctx.moveTo(0, s / 2);
+  ctx.lineTo(s, s / 2);
+  ctx.stroke();
 
   ctx.strokeStyle = "#FACC15";
   ctx.lineWidth = 10;
@@ -155,6 +177,7 @@ function createHelipadTexture(): THREE.CanvasTexture | undefined {
   ctx.fillRect(87, 118, 82, 19);
 
   const tex = new THREE.CanvasTexture(canvas);
+  tex.anisotropy = 4;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -314,12 +337,28 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
   helipadTex,
   canopySignTex,
   towerSignTex,
+  claddingTex,
+  roofTex,
+  oakTex,
+  metalTex,
+  solarTex,
+  hvacTex,
+  roofGrassTex,
+  foliageTex,
 }: {
   open: boolean;
   glassTex?: THREE.CanvasTexture;
   helipadTex?: THREE.CanvasTexture;
   canopySignTex?: THREE.CanvasTexture;
   towerSignTex?: THREE.CanvasTexture;
+  claddingTex?: THREE.CanvasTexture;
+  roofTex?: THREE.CanvasTexture;
+  oakTex?: THREE.CanvasTexture;
+  metalTex?: THREE.CanvasTexture;
+  solarTex?: THREE.CanvasTexture;
+  hvacTex?: THREE.CanvasTexture;
+  roofGrassTex?: THREE.CanvasTexture;
+  foliageTex?: THREE.CanvasTexture;
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const matsRef = useRef<{ mat: THREE.Material; baseOpacity: number }[]>([]);
@@ -397,7 +436,7 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
       ].map(([cx, cz], i) => (
         <mesh key={`fcol-${i}`} position={[cx, 1.9, cz]} castShadow receiveShadow>
           <boxGeometry args={[0.36, 3.82, 0.36]} />
-          <meshStandardMaterial color="#FFFFFF" roughness={0.4} metalness={0.08} />
+          <meshStandardMaterial map={claddingTex} color="#FFFFFF" roughness={0.44} metalness={0.08} />
         </mesh>
       ))}
       {[-6.46, 6.46].map((wx, sIdx) => (
@@ -491,7 +530,7 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
       {/* ---------- Ground-Floor Roof Slab & Architectural Parapet (y = 3.85) ---------- */}
       <mesh position={[0, 3.85, -0.05]} castShadow receiveShadow>
         <boxGeometry args={[13.6, 0.34, 11.4]} />
-        <meshStandardMaterial color="#F8FAFC" roughness={0.42} metalness={0.1} />
+        <meshStandardMaterial map={roofTex} color="#FFFFFF" roughness={0.55} metalness={0.05} />
       </mesh>
       <mesh position={[0, 3.74, 5.7]}>
         <boxGeometry args={[13.64, 0.12, 0.06]} />
@@ -499,26 +538,26 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
       </mesh>
       <mesh position={[0, 4.22, 5.56]}>
         <boxGeometry args={[13.5, 0.42, 0.18]} />
-        <meshStandardMaterial color="#E2E8F0" roughness={0.45} />
+        <meshStandardMaterial map={claddingTex} color="#F1F5F9" roughness={0.48} />
       </mesh>
       <mesh position={[-6.7, 4.22, 2.8]}>
         <boxGeometry args={[0.18, 0.42, 5.6]} />
-        <meshStandardMaterial color="#E2E8F0" roughness={0.45} />
+        <meshStandardMaterial map={claddingTex} color="#F1F5F9" roughness={0.48} />
       </mesh>
       <mesh position={[6.7, 4.22, 2.8]}>
         <boxGeometry args={[0.18, 0.42, 5.6]} />
-        <meshStandardMaterial color="#E2E8F0" roughness={0.45} />
+        <meshStandardMaterial map={claddingTex} color="#F1F5F9" roughness={0.48} />
       </mesh>
 
       {/* ---------- Cantilevered Ambulance / Drop-Off Porte-Cochere Canopy ---------- */}
       <group>
         <mesh position={[0.4, 3.68, 7.15]} castShadow receiveShadow>
           <boxGeometry args={[10.4, 0.34, 3.6]} />
-          <meshStandardMaterial color="#F8FAFC" roughness={0.35} metalness={0.12} />
+          <meshStandardMaterial map={roofTex} color="#FFFFFF" roughness={0.45} metalness={0.08} />
         </mesh>
         <mesh position={[0.4, 3.47, 7.15]}>
           <boxGeometry args={[10.0, 0.05, 3.3]} />
-          <meshStandardMaterial color="#D6A979" roughness={0.65} />
+          <meshStandardMaterial map={oakTex} color="#FFFFFF" roughness={0.68} />
         </mesh>
         {/* Canopy Fascia Sign — Clean 0.07m proud offset in front of canopy edge */}
         <mesh position={[0.4, 3.74, 9.02]}>
@@ -534,11 +573,11 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
           <group key={`ccol-${i}`} position={[cx, 0, 8.55]}>
             <mesh position={[0, 1.75, 0]} castShadow>
               <cylinderGeometry args={[0.16, 0.2, 3.55, 10]} />
-              <meshStandardMaterial color="#CBD5E1" metalness={0.45} roughness={0.3} />
+              <meshStandardMaterial map={metalTex} color="#FFFFFF" metalness={0.42} roughness={0.32} />
             </mesh>
             <mesh position={[0, 0.25, 0]}>
               <cylinderGeometry args={[0.26, 0.28, 0.5, 10]} />
-              <meshStandardMaterial color="#64748B" roughness={0.5} />
+              <meshStandardMaterial map={metalTex} color="#94A3B8" roughness={0.5} />
             </mesh>
           </group>
         ))}
@@ -548,7 +587,7 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
       <group position={[0, 4.02, -2.25]}>
         <mesh position={[0, 1.75, 0]} castShadow receiveShadow>
           <boxGeometry args={[12.8, 3.5, 6.2]} />
-          <meshStandardMaterial color="#F8FAFC" roughness={0.45} metalness={0.05} />
+          <meshStandardMaterial map={claddingTex} color="#FFFFFF" roughness={0.48} metalness={0.05} />
         </mesh>
         {/* Panoramic Ribbon Curtain-Wall Windows (clean 0.06m offset — Zero Z-Fighting) */}
         <mesh position={[0, 1.75, 3.16]}>
@@ -585,13 +624,13 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
         {[-5.6, -5.0, -4.4, -3.8, -3.2, -2.6].map((lx, i) => (
           <mesh key={`louver-${i}`} position={[lx, 1.75, 3.3]}>
             <boxGeometry args={[0.1, 2.6, 0.22]} />
-            <meshStandardMaterial color="#C89B6E" roughness={0.62} />
+            <meshStandardMaterial map={oakTex} color="#F2CFA8" roughness={0.65} />
           </mesh>
         ))}
         {/* Upper Overhanging Roof Cornice Slab */}
         <mesh position={[0, 3.64, 0.15]} castShadow receiveShadow>
           <boxGeometry args={[13.4, 0.32, 6.8]} />
-          <meshStandardMaterial color="#FFFFFF" roughness={0.4} metalness={0.08} />
+          <meshStandardMaterial map={roofTex} color="#FFFFFF" roughness={0.48} metalness={0.06} />
         </mesh>
         {/* Upper Crown Signboard — Plane 0.06m proud of dark housing (Zero Z-Fighting) */}
         <mesh position={[0, 4.3, 3.38]}>
@@ -620,12 +659,12 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
         {/* Rooftop HVAC Mechanical Penthouse & Angled Solar Panels */}
         <mesh position={[-3.2, 4.25, -0.8]}>
           <boxGeometry args={[3.4, 0.95, 2.4]} />
-          <meshStandardMaterial color="#CBD5E1" roughness={0.55} />
+          <meshStandardMaterial map={hvacTex} color="#FFFFFF" roughness={0.55} />
         </mesh>
         {[1.0, 2.6, 4.2].map((sx, i) => (
           <mesh key={`sol-${i}`} position={[sx, 4.02, -0.6]} rotation={[0.32, 0, 0]}>
             <boxGeometry args={[1.3, 0.06, 2.0]} />
-            <meshStandardMaterial color="#1E3A5F" metalness={0.55} roughness={0.22} />
+            <meshStandardMaterial map={solarTex} color="#FFFFFF" metalness={0.45} roughness={0.22} />
           </mesh>
         ))}
       </group>
@@ -662,16 +701,16 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
       <group position={[-3.5, 4.06, 3.3]}>
         <mesh>
           <boxGeometry args={[4.4, 0.24, 2.2]} />
-          <meshStandardMaterial color="#E2E8F0" roughness={0.6} />
+          <meshStandardMaterial map={claddingTex} color="#E2E8F0" roughness={0.62} />
         </mesh>
         <mesh position={[0, 0.15, 0]}>
           <boxGeometry args={[4.1, 0.08, 1.9]} />
-          <meshStandardMaterial color="#6BB884" roughness={0.85} />
+          <meshStandardMaterial map={roofGrassTex} color="#A6DFB0" roughness={0.88} />
         </mesh>
         {[-1.3, 0, 1.3].map((gx, i) => (
           <mesh key={`bush-${i}`} position={[gx, 0.38, 0]}>
             <icosahedronGeometry args={[0.42, 0]} />
-            <meshStandardMaterial color="#4D9A6A" roughness={0.8} />
+            <meshStandardMaterial map={foliageTex} color="#4D9A6A" roughness={0.82} />
           </mesh>
         ))}
       </group>
@@ -725,11 +764,13 @@ const WaitingSeatMesh = memo(function WaitingSeatMesh({
   x,
   z,
   hex,
+  fabricTex,
 }: {
   seatId: string;
   x: number;
   z: number;
   hex: string;
+  fabricTex?: THREE.CanvasTexture;
 }) {
   return (
     <group position={[x, 0, z]}>
@@ -758,11 +799,11 @@ const WaitingSeatMesh = memo(function WaitingSeatMesh({
       </mesh>
       <mesh position={[0, 0.44, 0.04]} castShadow receiveShadow>
         <boxGeometry args={[0.84, 0.12, 0.72]} />
-        <meshStandardMaterial color="#DCEBFA" roughness={0.55} metalness={0.05} />
+        <meshStandardMaterial map={fabricTex} color="#DCEBFA" roughness={0.62} metalness={0.04} />
       </mesh>
       <mesh position={[0, 0.82, -0.3]} rotation={[-0.12, 0, 0]} castShadow>
         <boxGeometry args={[0.84, 0.68, 0.11]} />
-        <meshStandardMaterial color="#EFF6FF" roughness={0.5} metalness={0.05} />
+        <meshStandardMaterial map={fabricTex} color="#EFF6FF" roughness={0.58} metalness={0.04} />
       </mesh>
       <mesh position={[0, 1.15, -0.35]}>
         <boxGeometry args={[0.78, 0.036, 0.045]} />
@@ -795,7 +836,11 @@ const WaitingSeatMesh = memo(function WaitingSeatMesh({
 });
 
 /** Isolated seat renderer so status ticks never re-render the static hospital architecture */
-const SeatRowMeshes = memo(function SeatRowMeshes() {
+const SeatRowMeshes = memo(function SeatRowMeshes({
+  fabricTex,
+}: {
+  fabricTex?: THREE.CanvasTexture;
+}) {
   const seats = useWardStore((s) => s.seats);
   return (
     <group>
@@ -810,6 +855,7 @@ const SeatRowMeshes = memo(function SeatRowMeshes() {
             x={coords[0]}
             z={coords[1]}
             hex={meta.hex}
+            fabricTex={fabricTex}
           />
         );
       })}
@@ -817,7 +863,17 @@ const SeatRowMeshes = memo(function SeatRowMeshes() {
   );
 });
 
-function FrontdeskTriageConsole() {
+function FrontdeskTriageConsole({
+  oakTex,
+  marbleTex,
+  ecgScreenTex,
+  gridScreenTex,
+}: {
+  oakTex?: THREE.CanvasTexture;
+  marbleTex?: THREE.CanvasTexture;
+  ecgScreenTex?: THREE.CanvasTexture;
+  gridScreenTex?: THREE.CanvasTexture;
+}) {
   const { x, z, width, depth, height } = FRONTDESK_STATION;
   return (
     <group>
@@ -827,11 +883,11 @@ function FrontdeskTriageConsole() {
       </mesh>
       <mesh position={[x, height / 2 + 0.05, z]} castShadow receiveShadow>
         <boxGeometry args={[width, height - 0.1, depth]} />
-        <meshStandardMaterial color="#FFFFFF" metalness={0.06} roughness={0.32} />
+        <meshStandardMaterial map={marbleTex} color="#FFFFFF" metalness={0.06} roughness={0.32} />
       </mesh>
       <mesh position={[x, 0.54, z + depth / 2 + 0.02]}>
         <boxGeometry args={[width - 0.26, 0.68, 0.03]} />
-        <meshStandardMaterial color="#D6A979" roughness={0.65} />
+        <meshStandardMaterial map={oakTex} color="#FFFFFF" roughness={0.65} />
       </mesh>
       <mesh position={[x, height - 0.05, z + depth / 2 + 0.025]}>
         <boxGeometry args={[width - 0.1, 0.045, 0.03]} />
@@ -839,7 +895,7 @@ function FrontdeskTriageConsole() {
       </mesh>
       <mesh position={[x, height + 0.025, z]}>
         <boxGeometry args={[width + 0.14, 0.05, depth + 0.12]} />
-        <meshStandardMaterial color="#F8FAFC" metalness={0.12} roughness={0.22} />
+        <meshStandardMaterial map={marbleTex} color="#FFFFFF" metalness={0.12} roughness={0.22} />
       </mesh>
       <mesh position={[x, height + 0.34, z + depth / 2 - 0.02]}>
         <boxGeometry args={[width - 0.2, 0.56, 0.025]} />
@@ -857,11 +913,11 @@ function FrontdeskTriageConsole() {
           </mesh>
           <mesh position={[0, 0, -0.025]} rotation={[0, Math.PI, 0]}>
             <planeGeometry args={[0.62, 0.34]} />
-            <meshBasicMaterial color={i === 0 ? "#0EA5E9" : "#10B981"} />
+            <meshBasicMaterial map={i === 0 ? ecgScreenTex : gridScreenTex} />
           </mesh>
           <mesh position={[0, 0, 0.025]}>
             <planeGeometry args={[0.62, 0.34]} />
-            <meshBasicMaterial color={i === 0 ? "#BAE6FD" : "#D1FAE5"} />
+            <meshBasicMaterial map={i === 0 ? ecgScreenTex : gridScreenTex} />
           </mesh>
         </group>
       ))}
@@ -869,19 +925,25 @@ function FrontdeskTriageConsole() {
   );
 }
 
-function EmergencyDoctorEntrance({ signTex }: { signTex?: THREE.CanvasTexture }) {
+function EmergencyDoctorEntrance({
+  signTex,
+  metalTex,
+}: {
+  signTex?: THREE.CanvasTexture;
+  metalTex?: THREE.CanvasTexture;
+}) {
   const { x, z, width, height } = DOCTOR_DOOR;
   return (
     <group position={[x, 0, z]}>
       <mesh position={[0, height / 2, 0]}>
         <boxGeometry args={[width + 0.32, height + 0.18, 0.26]} />
-        <meshStandardMaterial color="#94A3B8" metalness={0.45} roughness={0.3} />
+        <meshStandardMaterial map={metalTex} color="#94A3B8" metalness={0.45} roughness={0.32} />
       </mesh>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * width * 0.245, height / 2 - 0.04, 0.06]}>
           <mesh>
             <boxGeometry args={[width * 0.46, height - 0.14, 0.06]} />
-            <meshStandardMaterial color="#FFF1F2" roughness={0.25} metalness={0.08} />
+            <meshStandardMaterial map={metalTex} color="#FFF1F2" roughness={0.3} metalness={0.12} />
           </mesh>
           <mesh position={[0, 0.35, 0.05]}>
             <planeGeometry args={[0.52, 0.95]} />
@@ -889,7 +951,7 @@ function EmergencyDoctorEntrance({ signTex }: { signTex?: THREE.CanvasTexture })
           </mesh>
           <mesh position={[0, -0.92, 0.05]}>
             <planeGeometry args={[width * 0.44, 0.45]} />
-            <meshStandardMaterial color="#CBD5E1" metalness={0.55} roughness={0.3} />
+            <meshStandardMaterial map={metalTex} color="#CBD5E1" metalness={0.55} roughness={0.3} />
           </mesh>
         </group>
       ))}
@@ -934,7 +996,13 @@ function EmergencyDoctorEntrance({ signTex }: { signTex?: THREE.CanvasTexture })
   );
 }
 
-function IndoorPlanter({ position }: { position: [number, number, number] }) {
+function IndoorPlanter({
+  position,
+  foliageTex,
+}: {
+  position: [number, number, number];
+  foliageTex?: THREE.CanvasTexture;
+}) {
   return (
     <group position={position}>
       <mesh position={[0, 0.28, 0]}>
@@ -943,23 +1011,23 @@ function IndoorPlanter({ position }: { position: [number, number, number] }) {
       </mesh>
       <mesh position={[0, 0.64, 0]}>
         <icosahedronGeometry args={[0.38, 0]} />
-        <meshStandardMaterial color="#3F8E5E" roughness={0.8} />
+        <meshStandardMaterial map={foliageTex} color="#3F8E5E" roughness={0.82} />
       </mesh>
     </group>
   );
 }
 
-function ClinicalFloorPathways() {
+function ClinicalFloorPathways({ carpetTex }: { carpetTex?: THREE.CanvasTexture }) {
   return (
     <group position={[0, 0.018, 0]}>
-      {/* Subtle Zone A & Zone B floor rugs centered cleanly under each 2x2 seat wing */}
+      {/* Subtle Zone A & Zone B woven acoustic floor rugs centered cleanly under each 2x2 seat wing */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-3.0, -0.008, 0.05]} receiveShadow>
         <planeGeometry args={[4.4, 5.1]} />
-        <meshStandardMaterial color="#E6F2FC" roughness={0.85} />
+        <meshStandardMaterial map={carpetTex} color="#E2F0FC" roughness={0.88} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.0, -0.008, 0.05]} receiveShadow>
         <planeGeometry args={[4.4, 5.1]} />
-        <meshStandardMaterial color="#EFEAFD" roughness={0.85} />
+        <meshStandardMaterial map={carpetTex} color="#ECE6FC" roughness={0.88} />
       </mesh>
 
       {/* Main Center Aisle Guidance Strip (x = 0, stops cleanly at cross-corridor z = -3.15) */}
@@ -1004,7 +1072,22 @@ function ClinicalFloorPathways() {
 function WaitingRoomInterior({ roofOpen }: { roofOpen: boolean }) {
   const textures = useMemo(
     () => ({
-      floor: createClinicalFloorTexture(),
+      floor: createClinicalTerrazzoTexture(9, 7),
+      plinthPaver: createConcretePaverTexture(6, 5),
+      cladding: createFacadeCladdingTexture(5, 2),
+      roofDeck: createRoofMembraneTexture(6, 4),
+      oakWood: createOakWoodTexture(2, 1),
+      canopyOak: createOakWoodTexture(6, 2),
+      brushedMetal: createBrushedMetalTexture(2, 3),
+      marble: createMarbleCounterTexture(),
+      carpet: createZoneCarpetTexture(4, 5),
+      seatFabric: createSeatFabricTexture(),
+      solar: createSolarPanelTexture(),
+      hvac: createHvacVentTexture(),
+      roofGrass: createGrassTexture(2, 1),
+      foliage: createFoliageTexture(),
+      deskEcg: createFrontdeskScreenTexture("ecg"),
+      deskGrid: createFrontdeskScreenTexture("grid"),
       glass: createUpperWingGlassTexture(),
       helipad: createHelipadTexture(),
       canopySign: createFacadeBannerTexture(
@@ -1042,7 +1125,7 @@ function WaitingRoomInterior({ roofOpen }: { roofOpen: boolean }) {
       {/* Elevated Architectural Hospital Foundation Plinth & Front Entry Apron */}
       <mesh position={[0, -0.14, -0.05]} receiveShadow>
         <boxGeometry args={[14.4, 0.26, 12.2]} />
-        <meshStandardMaterial color="#DCE4EE" metalness={0.08} roughness={0.6} />
+        <meshStandardMaterial map={textures.plinthPaver} color="#F1F5F9" metalness={0.05} roughness={0.68} />
       </mesh>
       <mesh position={[0, -0.19, 6.28]} receiveShadow>
         <boxGeometry args={[6.4, 0.14, 0.55]} />
@@ -1099,11 +1182,11 @@ function WaitingRoomInterior({ roofOpen }: { roofOpen: boolean }) {
       {/* Back Architectural Wall + Warm Oak Reception Feature Wall with Triage Signage */}
       <mesh position={[0, 1.88, -5.42]} castShadow receiveShadow>
         <boxGeometry args={[13.2, 3.76, 0.24]} />
-        <meshStandardMaterial color="#F8FAFC" metalness={0.04} roughness={0.48} />
+        <meshStandardMaterial map={textures.cladding} color="#FFFFFF" metalness={0.04} roughness={0.5} />
       </mesh>
       <mesh position={[-3.3, 1.9, -5.26]}>
         <boxGeometry args={[3.9, 3.1, 0.04]} />
-        <meshStandardMaterial color="#DFBA8F" roughness={0.68} />
+        <meshStandardMaterial map={textures.oakWood} color="#FFFFFF" roughness={0.68} />
       </mesh>
       <mesh position={[-3.3, 2.35, -5.21]}>
         <planeGeometry args={[3.72, 1.86]} />
@@ -1135,7 +1218,7 @@ function WaitingRoomInterior({ roofOpen }: { roofOpen: boolean }) {
         <group key={`sidewall-base-${sIdx}`} position={[wx, 0, -0.15]}>
           <mesh position={[0, 0.45, 0]} receiveShadow>
             <boxGeometry args={[0.2, 0.9, 10.6]} />
-            <meshStandardMaterial color="#F1F5F9" roughness={0.5} />
+            <meshStandardMaterial map={textures.cladding} color="#F8FAFC" roughness={0.52} />
           </mesh>
           <mesh position={[0, 0.92, 0]}>
             <boxGeometry args={[0.24, 0.05, 10.64]} />
@@ -1144,19 +1227,24 @@ function WaitingRoomInterior({ roofOpen }: { roofOpen: boolean }) {
         </group>
       ))}
 
-      <ClinicalFloorPathways />
-      <FrontdeskTriageConsole />
-      <EmergencyDoctorEntrance signTex={textures.erDoorSign} />
+      <ClinicalFloorPathways carpetTex={textures.carpet} />
+      <FrontdeskTriageConsole
+        oakTex={textures.oakWood}
+        marbleTex={textures.marble}
+        ecgScreenTex={textures.deskEcg}
+        gridScreenTex={textures.deskGrid}
+      />
+      <EmergencyDoctorEntrance signTex={textures.erDoorSign} metalTex={textures.brushedMetal} />
 
-      <IndoorPlanter position={[-5.7, 0, -4.6]} />
-      <IndoorPlanter position={[-5.7, 0, 4.3]} />
-      <IndoorPlanter position={[5.7, 0, 4.3]} />
+      <IndoorPlanter position={[-5.7, 0, -4.6]} foliageTex={textures.foliage} />
+      <IndoorPlanter position={[-5.7, 0, 4.3]} foliageTex={textures.foliage} />
+      <IndoorPlanter position={[5.7, 0, 4.3]} foliageTex={textures.foliage} />
 
       {/* Solid Back-Wall Mounted Smart CCTV Cameras (Flush mounted on solid back wall) */}
       <SmartCctvCamera position={[-5.55, 3.15, -5.3]} rotationY={Math.PI * 0.14} />
       <SmartCctvCamera position={[5.35, 3.15, -5.3]} rotationY={-Math.PI * 0.14} />
 
-      <SeatRowMeshes />
+      <SeatRowMeshes fabricTex={textures.seatFabric} />
 
       <CutawayHospitalUpperShell
         open={roofOpen}
@@ -1164,6 +1252,14 @@ function WaitingRoomInterior({ roofOpen }: { roofOpen: boolean }) {
         helipadTex={textures.helipad}
         canopySignTex={textures.canopySign}
         towerSignTex={textures.towerSign}
+        claddingTex={textures.cladding}
+        roofTex={textures.roofDeck}
+        oakTex={textures.canopyOak}
+        metalTex={textures.brushedMetal}
+        solarTex={textures.solar}
+        hvacTex={textures.hvac}
+        roofGrassTex={textures.roofGrass}
+        foliageTex={textures.foliage}
       />
     </group>
   );

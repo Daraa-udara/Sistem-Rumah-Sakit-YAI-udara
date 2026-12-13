@@ -25,6 +25,7 @@ import { lastRemoteSnapshotAt, useWardStore } from "@/store/useWardStore";
 import { setAlarmMuted, unlockAudio } from "@/lib/medicalAudio";
 import { AuthProvider, useAuth } from "./AuthProvider";
 import SettingsModal from "./SettingsModal";
+import WebsiteLaunchLoader from "./WebsiteLaunchLoader";
 
 const DASHBOARD_LINKS = [
   { href: "/dashboard", label: "Command Center", icon: LayoutDashboard },
@@ -398,6 +399,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <AuthProvider>
+        <WebsiteLaunchLoader />
         <ShellRouter>{children}</ShellRouter>
       </AuthProvider>
     </MotionConfig>
