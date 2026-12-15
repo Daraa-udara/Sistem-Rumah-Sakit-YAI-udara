@@ -35,8 +35,8 @@ const DASHBOARD_LINKS = [
 
 const LANDING_ANCHORS = [
   { href: "/#tour", label: "3D Tour" },
-  { href: "/#capabilities", label: "Capabilities" },
-  { href: "/#how-it-works", label: "Clinical Pipeline" },
+  { href: "/#how-it-works", label: "AI Vision Guide" },
+  { href: "/#capabilities", label: "Specs" },
   { href: "/#impact", label: "Safety Impact" },
   { href: "/#privacy", label: "Zero-Video Privacy" },
 ];

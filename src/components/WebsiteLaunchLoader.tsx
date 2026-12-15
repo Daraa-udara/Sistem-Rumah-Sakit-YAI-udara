@@ -5,9 +5,9 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Activity, CheckCircle2, ShieldCheck } from "lucide-react";
 
 const BOOT_STAGES = [
-  { pct: 32, label: "Initializing MediaPipe Edge Vision..." },
-  { pct: 72, label: "Calibrating 3D Hospital Digital Twin..." },
-  { pct: 100, label: "Clinical Telemetry Ready" },
+  { pct: 32, label: "Preparing 3D Hospital Waiting Room..." },
+  { pct: 72, label: "Calibrating Clinical Digital Twin..." },
+  { pct: 100, label: "Waiting Room Twin Ready" },
 ];
 
 /**

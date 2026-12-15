@@ -123,7 +123,7 @@ function TourCameraRig({
 }
 
 /** OrbitControls clamped strictly inside hospital campus bounds so users never clip under the floor. */
-function ClampedOrbitControls() {
+function ClampedOrbitControls({ enableZoom = false }: { enableZoom?: boolean }) {
   const ref = useRef<OrbitControlsImpl>(null);
 
   const clampTarget = () => {
@@ -139,6 +139,7 @@ function ClampedOrbitControls() {
       ref={ref}
       makeDefault
       enableDamping
+      enableZoom={enableZoom}
       dampingFactor={0.07}
       minPolarAngle={0.22}
       maxPolarAngle={Math.PI / 2.12}
@@ -240,6 +241,7 @@ function HospitalDiorama({
   focusSeatId = null,
   onSelectSeat,
   orbitEnabled = false,
+  enableZoom = false,
   active = true,
   heroDemoPhase = null,
   minimalMode = false,
@@ -251,6 +253,7 @@ function HospitalDiorama({
   focusSeatId?: string | null;
   onSelectSeat?: (id: string) => void;
   orbitEnabled?: boolean;
+  enableZoom?: boolean;
   active?: boolean;
   heroDemoPhase?: HeroDemoPhase;
   minimalMode?: boolean;
@@ -303,7 +306,7 @@ function HospitalDiorama({
         />
 
         {orbitEnabled ? (
-          <ClampedOrbitControls />
+          <ClampedOrbitControls enableZoom={enableZoom} />
         ) : (
           <TourCameraRig
             station={station}

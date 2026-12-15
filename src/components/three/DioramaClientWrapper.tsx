@@ -239,10 +239,10 @@ export default function DioramaClientWrapper() {
     const update = () => setVisible(onScreen && !document.hidden);
     const io = new IntersectionObserver(
       ([e]) => {
-        onScreen = e.intersectionRatio > 0.15;
+        onScreen = e.isIntersecting;
         update();
       },
-      { threshold: [0, 0.15, 0.5] },
+      { rootMargin: "200px 0px 200px 0px", threshold: 0 },
     );
     io.observe(el);
     document.addEventListener("visibilitychange", update);
@@ -343,6 +343,7 @@ export default function DioramaClientWrapper() {
               focusSeatId={selected}
               onSelectSeat={selectSeat}
               orbitEnabled={orbitEnabled}
+              enableZoom={orbitEnabled}
               active={visible}
               heroDemoPhase={minimalMode ? heroDemoPhase : null}
               minimalMode={minimalMode}
@@ -623,12 +624,12 @@ export default function DioramaClientWrapper() {
         </div>
       </div>
 
-      {/* Bottom-Center Scroll Prompt */}
+      {/* Bottom-Center Scroll Prompt -> Step straight into the 6-Chapter Guided Scroll */}
       <a
-        href="#capabilities"
+        href="#how-it-works"
         className="absolute bottom-5 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-[11px] font-semibold text-slate-700 shadow-md hover:border-sky-400 hover:text-sky-700 xl:inline-flex"
       >
-        <span>Explore Clinical Architecture</span>
+        <span>Step Inside AI Vision</span>
         <ArrowDown className="h-3.5 w-3.5 text-sky-600" />
       </a>
 
@@ -781,6 +782,7 @@ export function DashboardScene3D() {
               focusSeatId={selectedSeatId}
               onSelectSeat={(id) => selectSeat(id)}
               orbitEnabled={true}
+              enableZoom={true}
               active={true}
               minimalMode={false}
             />
