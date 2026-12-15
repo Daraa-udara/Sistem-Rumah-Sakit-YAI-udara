@@ -1,31 +1,66 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import { useWardStore } from "@/store/useWardStore";
 import { getStatusMeta } from "@/lib/status";
 import { DOCTOR_DOOR, FRONTDESK_STATION, SEAT_COORDS } from "./WaitingRoomInterior";
+import { createContactShadowTexture } from "./proceduralTextures";
 import type { DispatchAnimation, SeatState } from "@/lib/types";
 
-const JACKET_COLORS = ["#1D4ED8", "#0E7490", "#4338CA", "#047857", "#334155", "#6D28D9", "#0F766E", "#1E40AF"];
+export type HeroDemoPhase = "calm" | "slump" | "alert" | "dispatch" | null;
+
+// Calm, believable everyday patient wardrobe tones so status rings & clinical uniforms pop naturally
+const EVERYDAY_ATTIRE = [
+  "#475569", // Slate knit
+  "#54718B", // Steel blue
+  "#5D7366", // Muted sage
+  "#7C6054", // Warm terracotta
+  "#4B617A", // Soft denim
+  "#6B5E78", // Heather plum
+  "#4A6F73", // Muted teal
+  "#5B6472", // Charcoal
+];
 const SKIN_TONES = ["#E8BE9E", "#D9A47D", "#C48A64", "#F0CAAE"];
 
 /**
- * Articulated 3D Seated Patient with seamless shoulder caps, forearms,
- * and zero-clipping clinical posture transitions (Safe, Sleeping, Pain Clutch, Syncope Slump).
+ * Articulated, proportionally believable 3D Seated Patient.
+ * - Capsule limbs, rounded shoulders, grounded contact shadow, natural attire tones.
+ * - Renders a tiny glowing smartphone prop for Seat B1 ("Phone Safe").
+ * - Supports the Landing Page's 6-second auto-play Hero Loop on Seat A4 without mutating store alarms.
  */
-function SeatedPatient({ seat, idx }: { seat: SeatState; idx: number }) {
+function SeatedPatient({
+  seat,
+  idx,
+  heroDemoPhase,
+  contactShadowTex,
+}: {
+  seat: SeatState;
+  idx: number;
+  heroDemoPhase?: HeroDemoPhase;
+  contactShadowTex?: THREE.CanvasTexture;
+}) {
   const upperRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
   const leftArmRef = useRef<THREE.Group>(null);
   const rightArmRef = useRef<THREE.Group>(null);
 
   const coords = SEAT_COORDS[seat.id];
-  const shirtColor = JACKET_COLORS[idx % JACKET_COLORS.length];
+  const shirtColor = EVERYDAY_ATTIRE[idx % EVERYDAY_ATTIRE.length];
   const skinColor = SKIN_TONES[idx % SKIN_TONES.length];
-  const meta = getStatusMeta(seat.status);
+
+  // During initial landing page Hero Loop (before user clicks), animate Seat A4 cleanly through calm -> slump -> alert -> dispatch
+  const effectiveStatus =
+    seat.id === "A4" && heroDemoPhase
+      ? heroDemoPhase === "calm"
+        ? "SAFE"
+        : "CRITICAL_FAINT"
+      : seat.status;
+  const meta = getStatusMeta(effectiveStatus);
+  const holdingPhone =
+    seat.postureContext === "LOOKING_DOWN_PHONE" && effectiveStatus === "SAFE";
 
   useFrame((state, delta) => {
     if (!upperRef.current || !headRef.current || !leftArmRef.current || !rightArmRef.current) return;
@@ -36,49 +71,50 @@ function SeatedPatient({ seat, idx }: { seat: SeatState; idx: number }) {
     let targetTorsoPitch = 0;
     let targetHeadRoll = 0;
     let targetHeadPitch = 0;
-    let targetLeftArmPitch = 0.18;
-    let targetRightArmPitch = 0.18;
-    let targetLeftArmRoll = 0;
-    let targetRightArmRoll = 0;
+    let targetLeftArmPitch = 0.2;
+    let targetRightArmPitch = 0.2;
+    let targetLeftArmRoll = 0.05;
+    let targetRightArmRoll = -0.05;
 
-    if (seat.status === "CRITICAL_FAINT") {
-      // Clear forward-lateral syncope collapse tuned to stay cleanly inside armrests (zero mesh clipping)
-      targetTorsoRoll = 0.34;
-      targetTorsoPitch = 0.32;
-      targetHeadRoll = 0.38;
+    if (effectiveStatus === "CRITICAL_FAINT") {
+      // Unmistakable lateral head roll (>= 28 deg) + drooping shoulder slump cleanly inside armrests
+      targetTorsoRoll = 0.36;
+      targetTorsoPitch = 0.34;
+      targetHeadRoll = 0.42;
       targetHeadPitch = 0.36;
       targetLeftArmPitch = 0.36;
       targetRightArmPitch = 0.24;
       targetLeftArmRoll = 0.16;
       targetRightArmRoll = -0.14;
-    } else if (seat.status === "PAIN_DISTRESS") {
-      // Hunched forward clutching chest with subtle tremor
+    } else if (effectiveStatus === "PAIN_DISTRESS") {
+      // Leaning forward clutching chest with subtle tremor
       const tremor = Math.sin(t * 14) * 0.025;
       targetTorsoPitch = 0.28 + tremor;
       targetHeadPitch = 0.2;
-      targetLeftArmPitch = 0.85;
-      targetRightArmPitch = 0.85;
-      targetLeftArmRoll = 0.52;
-      targetRightArmRoll = -0.52;
-    } else if (seat.status === "SLEEPING_WARNING") {
-      // Upright torso, head nodded gently forward
-      targetTorsoPitch = 0.05;
-      targetHeadPitch = 0.36 + Math.sin(t * 1.4) * 0.035;
-      targetLeftArmPitch = 0.3;
-      targetRightArmPitch = 0.3;
+      targetLeftArmPitch = 0.88;
+      targetRightArmPitch = 0.88;
+      targetLeftArmRoll = 0.54;
+      targetRightArmRoll = -0.54;
+    } else if (effectiveStatus === "SLEEPING_WARNING") {
+      // Upright torso, head nodded softly forward with gentle breathing cadence
+      targetTorsoPitch = 0.04 + Math.sin(t * 1.3) * 0.015;
+      targetHeadPitch = 0.34 + Math.sin(t * 1.3) * 0.035;
+      targetLeftArmPitch = 0.32;
+      targetRightArmPitch = 0.32;
       targetLeftArmRoll = 0.12;
       targetRightArmRoll = -0.12;
-    } else if (seat.postureContext === "LOOKING_DOWN_PHONE") {
-      // Consciously looking down at smartphone (hands raised in lap)
+    } else if (holdingPhone) {
+      // Looking slightly down holding a glowing smartphone in both hands
       targetHeadPitch = 0.28;
-      targetLeftArmPitch = 0.62;
-      targetRightArmPitch = 0.62;
-      targetLeftArmRoll = 0.26;
-      targetRightArmRoll = -0.26;
+      targetTorsoPitch = 0.06;
+      targetLeftArmPitch = 0.72;
+      targetRightArmPitch = 0.72;
+      targetLeftArmRoll = 0.34;
+      targetRightArmRoll = -0.34;
     } else {
-      // Calm breathing & natural seated rest
-      targetHeadPitch = Math.sin(t * 0.9 + idx) * 0.035;
-      targetTorsoPitch = Math.sin(t * 1.6 + idx) * 0.014;
+      // Calm upright seated posture with subtle breathing
+      targetHeadPitch = Math.sin(t * 0.9 + idx) * 0.032;
+      targetTorsoPitch = Math.sin(t * 1.5 + idx) * 0.014;
       targetLeftArmPitch = 0.24;
       targetRightArmPitch = 0.24;
       targetLeftArmRoll = 0.06;
@@ -100,90 +136,115 @@ function SeatedPatient({ seat, idx }: { seat: SeatState; idx: number }) {
 
   return (
     <group position={[coords[0], 0, coords[1]]}>
-      {/* Seated Lower Body (Grounded neatly on cushion at y = 0.52 and floor at y = 0) */}
+      {/* Soft Grounded Contact Shadow beneath Feet */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0.39]}>
+        <planeGeometry args={[0.56, 0.44]} />
+        <meshBasicMaterial map={contactShadowTex} transparent depthWrite={false} opacity={0.75} />
+      </mesh>
+
+      {/* Seated Lower Body (Grounded on ergonomic cushion at y = 0.51 and floor at y = 0) */}
       <mesh position={[0, 0.54, 0.02]}>
         <boxGeometry args={[0.34, 0.12, 0.26]} />
-        <meshStandardMaterial color="#1E293B" roughness={0.7} />
+        <meshStandardMaterial color="#1E293B" roughness={0.72} />
       </mesh>
       {[-0.1, 0.1].map((lx, i) => (
         <group key={i}>
-          <mesh position={[lx, 0.53, 0.22]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.066, 0.056, 0.36, 8]} />
-            <meshStandardMaterial color="#1E293B" roughness={0.75} />
+          <mesh position={[lx, 0.535, 0.22]} rotation={[Math.PI / 2, 0, 0]}>
+            <capsuleGeometry args={[0.058, 0.26, 6, 10]} />
+            <meshStandardMaterial color="#273449" roughness={0.75} />
           </mesh>
           <mesh position={[lx, 0.28, 0.37]}>
-            <cylinderGeometry args={[0.054, 0.044, 0.42, 8]} />
-            <meshStandardMaterial color="#1E293B" roughness={0.75} />
+            <capsuleGeometry args={[0.046, 0.32, 6, 10]} />
+            <meshStandardMaterial color="#273449" roughness={0.75} />
           </mesh>
           <mesh position={[lx, 0.04, 0.43]}>
-            <boxGeometry args={[0.1, 0.07, 0.2]} />
-            <meshStandardMaterial color="#0F172A" roughness={0.5} />
+            <boxGeometry args={[0.095, 0.068, 0.2]} />
+            <meshStandardMaterial color="#1E293B" roughness={0.52} />
           </mesh>
         </group>
       ))}
 
-      {/* Articulated Upper Torso + Seamless Shoulder Caps + Arms + Head */}
+      {/* Articulated Upper Torso + Seamless Capsule Shoulders + Arms + Head */}
       <group ref={upperRef} position={[0, 0.59, -0.02]}>
         {/* Sculpted Upper Chest */}
         <mesh position={[0, 0.25, 0]} castShadow>
-          <cylinderGeometry args={[0.18, 0.145, 0.48, 12]} />
-          <meshStandardMaterial color={shirtColor} roughness={0.55} />
+          <cylinderGeometry args={[0.175, 0.145, 0.48, 12]} />
+          <meshStandardMaterial color={shirtColor} roughness={0.62} />
         </mesh>
-        {/* Shoulder Bridge Capsule so shoulders never look detached */}
+        {/* Seamless Shoulder Bridge */}
         <mesh position={[0, 0.44, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <capsuleGeometry args={[0.072, 0.27, 6, 10]} />
-          <meshStandardMaterial color={shirtColor} roughness={0.55} />
+          <capsuleGeometry args={[0.07, 0.26, 6, 10]} />
+          <meshStandardMaterial color={shirtColor} roughness={0.62} />
         </mesh>
-        {/* Biometric Status Chest Badge */}
+        {/* Subtle Clinical Collar Detail */}
+        <mesh position={[0, 0.48, 0.03]}>
+          <cylinderGeometry args={[0.085, 0.095, 0.045, 10]} />
+          <meshStandardMaterial color="#E2E8F0" roughness={0.6} />
+        </mesh>
+        {/* Subtle Biometric Chest Indicator */}
         <mesh position={[0, 0.32, 0.17]}>
-          <boxGeometry args={[0.11, 0.032, 0.018]} />
+          <boxGeometry args={[0.09, 0.025, 0.015]} />
           <meshBasicMaterial color={meta.hex} />
         </mesh>
 
-        {/* Left Arm with Seamless Shoulder Cap */}
+        {/* Left Arm */}
         <group ref={leftArmRef} position={[-0.185, 0.43, 0.01]}>
           <mesh>
-            <sphereGeometry args={[0.062, 10, 8]} />
-            <meshStandardMaterial color={shirtColor} roughness={0.55} />
+            <sphereGeometry args={[0.06, 10, 8]} />
+            <meshStandardMaterial color={shirtColor} roughness={0.62} />
           </mesh>
           <mesh position={[0, -0.16, 0.05]} rotation={[0.3, 0, 0]}>
-            <cylinderGeometry args={[0.048, 0.042, 0.32, 8]} />
-            <meshStandardMaterial color={shirtColor} roughness={0.55} />
+            <capsuleGeometry args={[0.043, 0.24, 6, 8]} />
+            <meshStandardMaterial color={shirtColor} roughness={0.62} />
           </mesh>
           <mesh position={[0, -0.31, 0.11]}>
-            <sphereGeometry args={[0.044, 8, 8]} />
-            <meshStandardMaterial color={skinColor} roughness={0.6} />
+            <sphereGeometry args={[0.042, 8, 8]} />
+            <meshStandardMaterial color={skinColor} roughness={0.58} />
           </mesh>
         </group>
 
-        {/* Right Arm with Seamless Shoulder Cap */}
+        {/* Right Arm */}
         <group ref={rightArmRef} position={[0.185, 0.43, 0.01]}>
           <mesh>
-            <sphereGeometry args={[0.062, 10, 8]} />
-            <meshStandardMaterial color={shirtColor} roughness={0.55} />
+            <sphereGeometry args={[0.06, 10, 8]} />
+            <meshStandardMaterial color={shirtColor} roughness={0.62} />
           </mesh>
           <mesh position={[0, -0.16, 0.05]} rotation={[0.3, 0, 0]}>
-            <cylinderGeometry args={[0.048, 0.042, 0.32, 8]} />
-            <meshStandardMaterial color={shirtColor} roughness={0.55} />
+            <capsuleGeometry args={[0.043, 0.24, 6, 8]} />
+            <meshStandardMaterial color={shirtColor} roughness={0.62} />
           </mesh>
           <mesh position={[0, -0.31, 0.11]}>
-            <sphereGeometry args={[0.044, 8, 8]} />
-            <meshStandardMaterial color={skinColor} roughness={0.6} />
+            <sphereGeometry args={[0.042, 8, 8]} />
+            <meshStandardMaterial color={skinColor} roughness={0.58} />
           </mesh>
         </group>
 
-        {/* Articulated Head */}
+        {/* Glowing Smartphone Prop for Phone-Lookdown Guard Demo (Seat B1) */}
+        {holdingPhone && (
+          <group position={[0, 0.23, 0.34]} rotation={[-0.78, 0, 0]}>
+            <mesh>
+              <boxGeometry args={[0.085, 0.145, 0.012]} />
+              <meshStandardMaterial color="#0F172A" metalness={0.5} roughness={0.3} />
+            </mesh>
+            <mesh position={[0, 0, 0.008]}>
+              <planeGeometry args={[0.072, 0.128]} />
+              <meshStandardMaterial color="#E0F2FE" emissive="#38BDF8" emissiveIntensity={1.1} />
+            </mesh>
+          </group>
+        )}
+
+        {/* Articulated Neck & Head */}
         <group ref={headRef} position={[0, 0.52, 0.01]}>
           <mesh position={[0, 0.04, 0]}>
-            <cylinderGeometry args={[0.05, 0.058, 0.09, 8]} />
-            <meshStandardMaterial color={skinColor} roughness={0.6} />
+            <cylinderGeometry args={[0.048, 0.056, 0.09, 8]} />
+            <meshStandardMaterial color={skinColor} roughness={0.58} />
           </mesh>
           <mesh position={[0, 0.165, 0.01]} castShadow>
-            <sphereGeometry args={[0.112, 12, 10]} />
-            <meshStandardMaterial color={skinColor} roughness={0.55} />
+            <sphereGeometry args={[0.11, 14, 12]} />
+            <meshStandardMaterial color={skinColor} roughness={0.54} />
           </mesh>
           <mesh position={[0, 0.205, -0.02]}>
-            <sphereGeometry args={[0.116, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
+            <sphereGeometry args={[0.115, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
             <meshStandardMaterial color="#18181B" roughness={0.75} />
           </mesh>
         </group>
@@ -192,12 +253,12 @@ function SeatedPatient({ seat, idx }: { seat: SeatState; idx: number }) {
   );
 }
 
-/** Articulated Standing Frontdesk Triage Nurse with Arms, Hands on Console, & Clinical Stethoscope */
-function FrontdeskNurse() {
+/** Articulated Standing Frontdesk Triage Nurse in Crisp Clinical Scrubs */
+function FrontdeskNurse({ contactShadowTex }: { contactShadowTex?: THREE.CanvasTexture }) {
   const ref = useRef<THREE.Group>(null);
   useFrame((state) => {
     if (ref.current) {
-      ref.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.7) * 0.14;
+      ref.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.7) * 0.12;
     }
   });
   return (
@@ -205,43 +266,44 @@ function FrontdeskNurse() {
       ref={ref}
       position={[FRONTDESK_STATION.nurseX, 0, FRONTDESK_STATION.nurseZ]}
     >
-      {/* Legs */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+        <planeGeometry args={[0.62, 0.62]} />
+        <meshBasicMaterial map={contactShadowTex} transparent depthWrite={false} opacity={0.8} />
+      </mesh>
       <mesh position={[-0.09, 0.44, 0]}>
-        <cylinderGeometry args={[0.058, 0.048, 0.88, 8]} />
+        <capsuleGeometry args={[0.052, 0.72, 6, 8]} />
         <meshStandardMaterial color="#0F2A4A" roughness={0.6} />
       </mesh>
       <mesh position={[0.09, 0.44, 0]}>
-        <cylinderGeometry args={[0.058, 0.048, 0.88, 8]} />
+        <capsuleGeometry args={[0.052, 0.72, 6, 8]} />
         <meshStandardMaterial color="#0F2A4A" roughness={0.6} />
       </mesh>
-      {/* Clinical Scrubs Tunic + Shoulder Bridge + ID Badge */}
       <mesh position={[0, 1.15, 0]} castShadow>
         <cylinderGeometry args={[0.17, 0.145, 0.56, 12]} />
-        <meshStandardMaterial color="#E0F7FF" roughness={0.42} />
+        <meshStandardMaterial color="#E0F7FF" roughness={0.44} />
       </mesh>
       <mesh position={[0, 1.36, 0]} rotation={[0, 0, Math.PI / 2]}>
         <capsuleGeometry args={[0.068, 0.26, 6, 10]} />
-        <meshStandardMaterial color="#E0F7FF" roughness={0.42} />
+        <meshStandardMaterial color="#E0F7FF" roughness={0.44} />
       </mesh>
-      {/* Stethoscope Accent around Collar */}
+      {/* Clinical Stethoscope */}
       <mesh position={[0, 1.38, 0.03]} rotation={[Math.PI / 2.2, 0, 0]}>
         <torusGeometry args={[0.105, 0.015, 8, 20]} />
-        <meshStandardMaterial color="#0F172A" roughness={0.4} />
+        <meshStandardMaterial color="#0F172A" roughness={0.35} />
       </mesh>
       <mesh position={[0, 1.24, 0.16]}>
-        <boxGeometry args={[0.12, 0.04, 0.02]} />
+        <boxGeometry args={[0.11, 0.038, 0.02]} />
         <meshBasicMaterial color="#0284C7" />
       </mesh>
-      {/* Articulated Arms Reaching Forward toward Triage Desk Monitors */}
       {[-0.185, 0.185].map((ax, i) => (
         <group key={i} position={[ax, 1.34, 0.02]} rotation={[-0.58, 0, i === 0 ? 0.12 : -0.12]}>
           <mesh>
             <sphereGeometry args={[0.058, 8, 8]} />
-            <meshStandardMaterial color="#E0F7FF" roughness={0.42} />
+            <meshStandardMaterial color="#E0F7FF" roughness={0.44} />
           </mesh>
           <mesh position={[0, -0.17, 0.03]}>
-            <cylinderGeometry args={[0.045, 0.04, 0.34, 8]} />
-            <meshStandardMaterial color="#E0F7FF" roughness={0.42} />
+            <capsuleGeometry args={[0.042, 0.25, 6, 8]} />
+            <meshStandardMaterial color="#E0F7FF" roughness={0.44} />
           </mesh>
           <mesh position={[0, -0.35, 0.05]}>
             <sphereGeometry args={[0.042, 8, 8]} />
@@ -249,25 +311,32 @@ function FrontdeskNurse() {
           </mesh>
         </group>
       ))}
-      {/* Neck & Head */}
       <mesh position={[0, 1.46, 0]}>
         <cylinderGeometry args={[0.046, 0.054, 0.09, 8]} />
         <meshStandardMaterial color="#E8BE9E" roughness={0.55} />
       </mesh>
       <mesh position={[0, 1.57, 0]}>
-        <sphereGeometry args={[0.11, 12, 10]} />
+        <sphereGeometry args={[0.11, 14, 12]} />
         <meshStandardMaterial color="#E8BE9E" roughness={0.55} />
       </mesh>
       <mesh position={[0, 1.61, -0.02]}>
-        <sphereGeometry args={[0.114, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+        <sphereGeometry args={[0.114, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
         <meshStandardMaterial color="#18181B" roughness={0.75} />
       </mesh>
     </group>
   );
 }
 
-/** Animated 3D Rapid-Response Nurse gliding cleanly along the center corridor from Frontdesk -> Seat -> Doctor Door */
-function DispatchedNurseRunner({ dispatch }: { dispatch: DispatchAnimation }) {
+/** Animated 3D Rapid-Response Nurse gliding cleanly along the illuminated floor pathway */
+function DispatchedNurseRunner({
+  dispatch,
+  contactShadowTex,
+  loopDurationSec = 9.0,
+}: {
+  dispatch: DispatchAnimation;
+  contactShadowTex?: THREE.CanvasTexture;
+  loopDurationSec?: number;
+}) {
   const runnerRef = useRef<THREE.Group>(null);
   const coords = SEAT_COORDS[dispatch.seatId] ?? SEAT_COORDS.A4;
 
@@ -293,9 +362,8 @@ function DispatchedNurseRunner({ dispatch }: { dispatch: DispatchAnimation }) {
 
   useFrame(() => {
     if (!runnerRef.current) return;
-    const elapsedSec = (Date.now() - dispatch.startedAt) / 1000;
-    const totalDur = 9.0;
-    const progress = (elapsedSec % totalDur) / totalDur;
+    const elapsedSec = Math.max(0, (Date.now() - dispatch.startedAt) / 1000);
+    const progress = (elapsedSec % loopDurationSec) / loopDurationSec;
     const segCount = waypoints.length - 1;
     const scaled = progress * segCount;
     const idx = Math.min(segCount - 1, Math.floor(scaled));
@@ -311,29 +379,30 @@ function DispatchedNurseRunner({ dispatch }: { dispatch: DispatchAnimation }) {
 
   return (
     <group>
-      <Line points={waypoints} color={color} lineWidth={3} transparent opacity={0.9} />
+      <Line points={waypoints} color={color} lineWidth={3.5} transparent opacity={0.92} />
       <group ref={runnerRef}>
-        {/* Ground Alert Pulse Ring under rushing nurse */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+          <planeGeometry args={[0.65, 0.65]} />
+          <meshBasicMaterial map={contactShadowTex} transparent depthWrite={false} opacity={0.7} />
+        </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.028, 0]}>
           <ringGeometry args={[0.28, 0.42, 24]} />
           <meshBasicMaterial color={color} transparent opacity={0.85} side={THREE.DoubleSide} />
         </mesh>
-        {/* Legs */}
         <mesh position={[-0.08, 0.44, 0]}>
-          <cylinderGeometry args={[0.055, 0.046, 0.86, 8]} />
+          <capsuleGeometry args={[0.048, 0.7, 6, 8]} />
           <meshStandardMaterial color="#112442" roughness={0.5} />
         </mesh>
         <mesh position={[0.08, 0.44, 0]}>
-          <cylinderGeometry args={[0.055, 0.046, 0.86, 8]} />
+          <capsuleGeometry args={[0.048, 0.7, 6, 8]} />
           <meshStandardMaterial color="#112442" roughness={0.5} />
         </mesh>
-        {/* Scrubs Torso + Shoulders + Arms */}
         <mesh position={[0, 1.12, 0]} castShadow>
-          <cylinderGeometry args={[0.17, 0.14, 0.56, 10]} />
+          <cylinderGeometry args={[0.17, 0.14, 0.56, 12]} />
           <meshStandardMaterial
             color="#FFFFFF"
             emissive={color}
-            emissiveIntensity={0.25}
+            emissiveIntensity={0.22}
             roughness={0.35}
           />
         </mesh>
@@ -344,7 +413,7 @@ function DispatchedNurseRunner({ dispatch }: { dispatch: DispatchAnimation }) {
         {[-0.18, 0.18].map((ax, i) => (
           <group key={i} position={[ax, 1.32, 0]} rotation={[i === 0 ? 0.35 : -0.35, 0, 0]}>
             <mesh position={[0, -0.16, 0]}>
-              <cylinderGeometry args={[0.042, 0.038, 0.32, 8]} />
+              <capsuleGeometry args={[0.04, 0.24, 6, 8]} />
               <meshStandardMaterial color="#FFFFFF" roughness={0.35} />
             </mesh>
             <mesh position={[0, -0.33, 0]}>
@@ -353,13 +422,12 @@ function DispatchedNurseRunner({ dispatch }: { dispatch: DispatchAnimation }) {
             </mesh>
           </group>
         ))}
-        {/* Head */}
         <mesh position={[0, 1.54, 0]}>
-          <sphereGeometry args={[0.11, 10, 8]} />
+          <sphereGeometry args={[0.11, 12, 10]} />
           <meshStandardMaterial color="#E8BE9E" roughness={0.55} />
         </mesh>
         <mesh position={[0, 1.58, -0.02]}>
-          <sphereGeometry args={[0.114, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+          <sphereGeometry args={[0.114, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
           <meshStandardMaterial color="#18181B" roughness={0.75} />
         </mesh>
       </group>
@@ -367,19 +435,61 @@ function DispatchedNurseRunner({ dispatch }: { dispatch: DispatchAnimation }) {
   );
 }
 
-export default function WardCharacters() {
+export default function WardCharacters({
+  heroDemoPhase = null,
+}: {
+  heroDemoPhase?: HeroDemoPhase;
+}) {
   const seats = useWardStore((s) => s.seats);
   const activeDispatches = useWardStore((s) => s.activeDispatches);
+  const contactShadowTex = useMemo(() => createContactShadowTexture(), []);
+  const heroDispatchStartRef = useRef<number>(Date.now());
+
+  useEffect(() => {
+    if (heroDemoPhase === "dispatch") {
+      heroDispatchStartRef.current = Date.now();
+    }
+  }, [heroDemoPhase]);
+
+  useEffect(() => {
+    return () => {
+      contactShadowTex?.dispose();
+    };
+  }, [contactShadowTex]);
+
+  const heroDemoDispatch: DispatchAnimation | null =
+    heroDemoPhase === "dispatch" && activeDispatches.length === 0
+      ? {
+          id: "HERO-LOOP-NURSE",
+          seatId: "A4",
+          label: "Nurse En Route",
+          kind: "code_blue",
+          startedAt: heroDispatchStartRef.current,
+        }
+      : null;
 
   return (
     <group>
-      <FrontdeskNurse />
+      <FrontdeskNurse contactShadowTex={contactShadowTex} />
       {seats.map((seat, idx) => (
-        <SeatedPatient key={seat.id} seat={seat} idx={idx} />
+        <SeatedPatient
+          key={seat.id}
+          seat={seat}
+          idx={idx}
+          heroDemoPhase={heroDemoPhase}
+          contactShadowTex={contactShadowTex}
+        />
       ))}
       {activeDispatches.map((d) => (
-        <DispatchedNurseRunner key={d.id} dispatch={d} />
+        <DispatchedNurseRunner key={d.id} dispatch={d} contactShadowTex={contactShadowTex} />
       ))}
+      {heroDemoDispatch && (
+        <DispatchedNurseRunner
+          dispatch={heroDemoDispatch}
+          contactShadowTex={contactShadowTex}
+          loopDurationSec={4.2}
+        />
+      )}
     </group>
   );
 }

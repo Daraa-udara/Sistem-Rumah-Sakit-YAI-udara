@@ -10,33 +10,35 @@ import NeonLightingRig from "./NeonLightingRig";
 import HospitalEnvironment from "./HospitalEnvironment";
 import WaitingRoomInterior, {
   DOCTOR_DOOR,
-  FRONTDESK_STATION,
   SEAT_COORDS,
 } from "./WaitingRoomInterior";
-import WardCharacters from "./WardCharacters";
-import NeonTelemetryOverlays from "./NeonTelemetryOverlays";
+import WardCharacters, { type HeroDemoPhase } from "./WardCharacters";
+import NeonTelemetryOverlays, { SpatialCalloutLayer } from "./NeonTelemetryOverlays";
 
 export interface StationCamera {
   position: [number, number, number];
   target: [number, number, number];
 }
 
+/**
+ * 5-Step Storyboard Camera Choreography (Inside-First Architectural Cutaway):
+ * 0 -> 1. Waiting Room: Crisp isometric cutaway focused directly on all 8 seats, wall cameras, Frontdesk & ER Bay
+ * 1 -> 2. AI Detection: Zoom toward wall-mounted AI cameras + volumetric cones + Phone-Safe Seat B1
+ * 2 -> 3. Faint Alert: Dramatic close-up on Seat A4 slumping with pulsing red ring & 1.8s callout
+ * 3 -> 4. Nurse Dispatch: Pull-back tracking shot showing glowing floor pathway A4 -> Frontdesk -> Doctor/ER Bay
+ * 4 -> 5. Live Dashboard: Elevated architectural showcase of the full cutaway hospital + contextual exterior campus
+ */
 export const STATION_CAMERAS: StationCamera[] = [
-  // 0: Exterior Architectural Showcase (2-Story Hospital, Porte-Cochere, Ambulance, Road & Skyline)
-  { position: [22.5, 14.5, 26.8], target: [-3.8, 0.8, 4.8] },
-  // 1: Cutaway Roof -> Live Waiting Room (A1-A4, B1-B4)
-  { position: [11.2, 14.6, 14.4], target: [-1.2, 0.5, 0.5] },
-  // 2: Code Blue Syncope Focus (Seat A4)
-  { position: [-7.2, 6.2, 8.8], target: [-2.2, 0.55, 1.85] },
-  // 3: Emergency / Doctor Room Entrance & Illuminated Guidance Path
-  { position: [10.8, 9.6, 11.4], target: [3.2, 1.3, -3.8] },
-  // 4: Frontdesk Triage Console & HITL Dispatch Gate
-  {
-    position: [FRONTDESK_STATION.x - 4.8, 6.8, FRONTDESK_STATION.z + 9.4],
-    target: [FRONTDESK_STATION.x - 0.1, 0.85, FRONTDESK_STATION.z + 0.7],
-  },
-  // 5: Full Urban Medical Campus Aerial Command View
-  { position: [22.8, 19.2, 23.8], target: [-1.2, 0.8, 0.6] },
+  // 0: 1. Waiting Room (Inside-First Default Cutaway)
+  { position: [10.6, 13.8, 13.8], target: [-1.45, 0.45, 0.55] },
+  // 1: 2. AI Detection (Wall Cameras + Cones + Phone-Safe B1)
+  { position: [8.2, 7.6, 10.2], target: [0.3, 1.25, -1.6] },
+  // 2: 3. Faint Alert (Close-Up on Seat A4 Slumping)
+  { position: [-6.8, 5.8, 8.2], target: [-2.2, 0.55, 1.85] },
+  // 3: 4. Nurse Dispatch (Glowing Floor Path A4 -> Frontdesk -> ER Bay — A4 clear above left card)
+  { position: [11.4, 11.8, 13.6], target: [-1.15, 0.55, -1.15] },
+  // 4: 5. Live Dashboard (Elevated Full Cutaway Hospital & Campus Showcase)
+  { position: [18.5, 15.2, 20.5], target: [-1.5, 1.2, 0.8] },
 ];
 
 const DESIGN_ASPECT = 1.35;
@@ -48,7 +50,7 @@ function framePull(size: { width: number; height: number }) {
 function NeonFog() {
   const size = useThree((st) => st.size);
   const pull = framePull(size);
-  return <fog attach="fog" args={["#DCEAF7", 48 * pull, 118 * pull]} />;
+  return <fog attach="fog" args={["#DDE8F2", 46 * pull, 114 * pull]} />;
 }
 
 function TourCameraRig({
@@ -88,7 +90,7 @@ function TourCameraRig({
     const focus = picked ?? SEAT_COORDS.A4;
     const closeUp = Boolean(picked) || station === 2;
     const shotPos: [number, number, number] = closeUp
-      ? [focus[0] - 5.2, 6.0, focus[1] + 7.4]
+      ? [focus[0] - 5.0, 5.8, focus[1] + 7.2]
       : base.position;
     const targetLook: [number, number, number] = closeUp
       ? [focus[0] - 0.55, 0.55, focus[1] + 0.35]
@@ -105,8 +107,8 @@ function TourCameraRig({
       return;
     }
 
-    const px = pointer.current.x * 0.45;
-    const py = pointer.current.y * 0.25;
+    const px = pointer.current.x * 0.42;
+    const py = pointer.current.y * 0.22;
     camera.position.x = THREE.MathUtils.damp(camera.position.x, targetPos[0] + px, 4, dt);
     camera.position.y = THREE.MathUtils.damp(camera.position.y, targetPos[1] - py, 4, dt);
     camera.position.z = THREE.MathUtils.damp(camera.position.z, targetPos[2] + px * 0.3, 4, dt);
@@ -120,7 +122,7 @@ function TourCameraRig({
   return null;
 }
 
-/** OrbitControls clamped strictly inside the hospital campus bounds so judges never clip under floor or lose sight of the ward. */
+/** OrbitControls clamped strictly inside hospital campus bounds so users never clip under the floor. */
 function ClampedOrbitControls() {
   const ref = useRef<OrbitControlsImpl>(null);
 
@@ -141,7 +143,7 @@ function ClampedOrbitControls() {
       minPolarAngle={0.22}
       maxPolarAngle={Math.PI / 2.12}
       minDistance={5.5}
-      maxDistance={38}
+      maxDistance={40}
       panSpeed={0.75}
       target={[0, 1.0, 0.2]}
       onChange={clampTarget}
@@ -160,7 +162,6 @@ function SeatHitTargets({
   const [hover, setHover] = useState<string | null>(null);
   const gl = useThree((st) => st.gl);
 
-  // Share hit-box & hover ring geometry across all 8 seats and dispose cleanly on unmount
   const shared = useMemo(
     () => ({
       hitBoxGeo: new THREE.BoxGeometry(1.35, 1.5, 1.35),
@@ -210,7 +211,7 @@ function SeatHitTargets({
             {on && (
               <mesh
                 rotation={[-Math.PI / 2, 0, 0]}
-                position={[0, 0.024, 0]}
+                position={[0, 0.026, 0]}
                 geometry={shared.ringGeo}
               >
                 <meshBasicMaterial
@@ -223,7 +224,6 @@ function SeatHitTargets({
           </group>
         );
       })}
-      {/* Subtle marker ring at Emergency / Doctor Door */}
       <mesh position={[DOCTOR_DOOR.x, 0.015, DOCTOR_DOOR.z + 0.5]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.9, 0.98, 32]} />
         <meshBasicMaterial color="#E11D48" transparent opacity={0.35} />
@@ -233,7 +233,7 @@ function SeatHitTargets({
 }
 
 function HospitalDiorama({
-  station = 1,
+  station = 0,
   roofOpen = true,
   resetTick = 0,
   showLabels = true,
@@ -241,6 +241,8 @@ function HospitalDiorama({
   onSelectSeat,
   orbitEnabled = false,
   active = true,
+  heroDemoPhase = null,
+  minimalMode = false,
 }: {
   station?: number;
   roofOpen?: boolean;
@@ -250,19 +252,24 @@ function HospitalDiorama({
   onSelectSeat?: (id: string) => void;
   orbitEnabled?: boolean;
   active?: boolean;
+  heroDemoPhase?: HeroDemoPhase;
+  minimalMode?: boolean;
 }) {
   const [contextLost, setContextLost] = useState(false);
+  const overlayDomRef = useRef<Map<string, HTMLDivElement | null>>(new Map());
 
   return (
     <div className="relative h-full w-full">
       <Canvas
-        shadows="percentage"
-        dpr={[1, 1.15]}
+        shadows="soft"
+        dpr={[1, 2]}
         camera={{
           fov: orbitEnabled ? 34 : 28,
           near: 0.6,
           far: 165,
-          position: orbitEnabled ? [11.5, 11.2, 13.0] : STATION_CAMERAS[station]?.position ?? [13, 13, 14],
+          position: orbitEnabled
+            ? [11.5, 11.2, 13.0]
+            : STATION_CAMERAS[station]?.position ?? STATION_CAMERAS[0].position,
         }}
         gl={{
           antialias: true,
@@ -284,10 +291,16 @@ function HospitalDiorama({
         frameloop={active && !contextLost ? "always" : "never"}
         className="h-full w-full"
       >
-        <color attach="background" args={["#DCEAF7"]} />
+        <color attach="background" args={["#DDE8F2"]} />
         <NeonFog />
 
-        <NeonLightingRig />
+        <NeonLightingRig
+          heroAlertSeatId={
+            heroDemoPhase === "slump" || heroDemoPhase === "alert" || heroDemoPhase === "dispatch"
+              ? "A4"
+              : null
+          }
+        />
 
         {orbitEnabled ? (
           <ClampedOrbitControls />
@@ -300,17 +313,28 @@ function HospitalDiorama({
         )}
 
         <HospitalEnvironment />
-        <WaitingRoomInterior roofOpen={roofOpen} />
-        <WardCharacters />
+        <WaitingRoomInterior roofOpen={roofOpen} emphasizeCameras={station === 1} />
+        <WardCharacters heroDemoPhase={heroDemoPhase} />
         <NeonTelemetryOverlays
           roofOpen={roofOpen}
-          showLabels={showLabels}
-          selectedSeatId={focusSeatId}
+          heroDemoPhase={heroDemoPhase}
+          minimalMode={minimalMode}
+          station={orbitEnabled ? undefined : station}
+          domRegistry={overlayDomRef}
         />
         {onSelectSeat && (
           <SeatHitTargets selected={focusSeatId} onSelect={onSelectSeat} />
         )}
       </Canvas>
+      <SpatialCalloutLayer
+        roofOpen={roofOpen}
+        showLabels={showLabels}
+        selectedSeatId={focusSeatId}
+        heroDemoPhase={heroDemoPhase}
+        minimalMode={minimalMode}
+        station={orbitEnabled ? undefined : station}
+        domRegistry={overlayDomRef}
+      />
       {contextLost && (
         <div className="absolute inset-0 z-30 grid place-items-center bg-[#E8F0F8]/92 p-4 text-center">
           <div className="rounded-2xl border border-amber-300 bg-white px-5 py-4 text-xs text-slate-700 shadow-lg">

@@ -48,57 +48,58 @@ function makeTexture(
   repeatX = 1,
   repeatY = 1,
   clampY = false,
+  isLinear = false,
 ): THREE.CanvasTexture | undefined {
   if (!canvas) return undefined;
   const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapS = repeatX === 1 && clampY ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   tex.wrapT = clampY ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
   tex.anisotropy = 4;
-  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.colorSpace = isLinear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
 /* -------------------------------------------------------------------------- */
-/* 1. Campus Exterior Textures                                                */
+/* 1. Campus Exterior Textures (Subtly muted so warm interior pops as hero)   */
 /* -------------------------------------------------------------------------- */
 
-/** Sunlit hospital park grass with soft mowed stripes and organic blade stippling */
+/** Calm desaturated hospital park grass so the brightly lit interior remains the focal point */
 export function createGrassTexture(repeatX = 24, repeatY = 24): THREE.CanvasTexture | undefined {
-  const canvas = getOrPaintCanvas("grass-v1", 256, 256, (ctx, w, h) => {
+  const canvas = getOrPaintCanvas("grass-v2", 256, 256, (ctx, w, h) => {
     const rand = seededRand(101);
-    ctx.fillStyle = "#BBD8BC";
+    ctx.fillStyle = "#C5D4C6";
     ctx.fillRect(0, 0, w, h);
 
     // Subtle mowed lawn bands
-    ctx.fillStyle = "rgba(116, 178, 126, 0.16)";
+    ctx.fillStyle = "rgba(130, 162, 136, 0.14)";
     ctx.fillRect(0, 0, w / 2, h);
     ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
     ctx.fillRect(w / 2, 0, w / 2, h);
 
-    // Soft dappled meadow patches
-    for (let i = 0; i < 42; i++) {
+    // Soft organic meadow patches
+    for (let i = 0; i < 36; i++) {
       const x = rand() * w;
       const y = rand() * h;
       const r = 12 + rand() * 26;
-      ctx.fillStyle = rand() > 0.5 ? "rgba(86, 152, 98, 0.10)" : "rgba(220, 245, 214, 0.12)";
+      ctx.fillStyle = rand() > 0.5 ? "rgba(105, 138, 112, 0.08)" : "rgba(226, 238, 224, 0.10)";
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Crisp micro-blade speckles
-    for (let i = 0; i < 900; i++) {
+    // Fine grass stippling
+    for (let i = 0; i < 820; i++) {
       const x = Math.floor(rand() * w);
       const y = Math.floor(rand() * h);
       const v = rand();
       ctx.fillStyle =
         v < 0.45
-          ? "rgba(63, 125, 78, 0.18)"
+          ? "rgba(86, 118, 92, 0.14)"
           : v < 0.8
-            ? "rgba(104, 168, 112, 0.16)"
-            : "rgba(236, 250, 228, 0.22)";
+            ? "rgba(120, 152, 126, 0.12)"
+            : "rgba(238, 246, 236, 0.18)";
       ctx.fillRect(x, y, 2, 3);
     }
   });
@@ -493,6 +494,82 @@ export function createClinicalTerrazzoTexture(
     ctx.stroke();
   });
   return makeTexture(canvas, repeatX, repeatY);
+}
+
+/** Matching PBR Roughness Map for terrazzo/epoxy floor (glossy tile centers ~0.28, matte grout ~0.85) */
+export function createTerrazzoRoughnessTexture(
+  repeatX = 9,
+  repeatY = 7,
+): THREE.CanvasTexture | undefined {
+  const canvas = getOrPaintCanvas("terrazzo-rough-v1", 256, 256, (ctx, w, h) => {
+    const rand = seededRand(809);
+    // Mid-low roughness base (darker = glossier in Three.js roughnessMap)
+    ctx.fillStyle = "#5C5C5C";
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle sheen variation across tiles
+    ctx.fillStyle = "#686868";
+    ctx.fillRect(0, 0, w / 2, h / 2);
+    ctx.fillRect(w / 2, h / 2, w / 2, h / 2);
+
+    // Fine micro-roughness variation across terrazzo flecks
+    for (let i = 0; i < 280; i++) {
+      ctx.fillStyle = rand() > 0.5 ? "#484848" : "#787878";
+      ctx.fillRect(rand() * w, rand() * h, 3, 3);
+    }
+
+    // Matte grout seams (bright = rough)
+    ctx.strokeStyle = "#DCDCDC";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
+    ctx.beginPath();
+    ctx.moveTo(w / 2, 0);
+    ctx.lineTo(w / 2, h);
+    ctx.moveTo(0, h / 2);
+    ctx.lineTo(w, h / 2);
+    ctx.stroke();
+  });
+  return makeTexture(canvas, repeatX, repeatY, false, true);
+}
+
+/** Soft radial Contact-Shadow AO disc texture (zero extra shadow passes, grounds furniture & characters) */
+export function createContactShadowTexture(): THREE.CanvasTexture | undefined {
+  const canvas = getOrPaintCanvas("contact-shadow-v1", 128, 128, (ctx, w, h) => {
+    const grad = ctx.createRadialGradient(w / 2, h / 2, w * 0.08, w / 2, h / 2, w * 0.48);
+    grad.addColorStop(0, "rgba(15, 23, 42, 0.34)");
+    grad.addColorStop(0.55, "rgba(15, 23, 42, 0.16)");
+    grad.addColorStop(1, "rgba(15, 23, 42, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+  });
+  return makeTexture(canvas, 1, 1, true);
+}
+
+/** Crisp directional clinical floor decal texture (e.g. "ZONE A · CARDIOLOGY PRIORITY" or "ER BAY →") */
+export function createFloorDecalTexture(
+  label: string,
+  accentHex: string,
+  bgHex = "#F8FAFC",
+): THREE.CanvasTexture | undefined {
+  const canvas = getOrPaintCanvas(`floor-decal-${label}-${accentHex}`, 512, 96, (ctx, w, h) => {
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(0, 0, 14, h);
+    ctx.fillRect(w - 14, 0, 14, h);
+
+    ctx.strokeStyle = `${accentHex}55`;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, w - 4, h - 4);
+
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "800 30px ui-monospace, SFMono-Regular, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, w / 2, h / 2 + 1, w - 48);
+  });
+  return makeTexture(canvas, 1, 1, true);
 }
 
 /** Woven acoustic clinical carpet tile (white-balanced so zone tint color shines through) */

@@ -18,11 +18,13 @@ import {
   HeartPulse,
   Home,
   Layers,
+  LayoutDashboard,
   Orbit,
   Pause,
   Play,
   RotateCcw,
-  ShieldCheck,
+  SlidersHorizontal,
+  Smartphone,
   Sparkles,
   Stethoscope,
   Tag,
@@ -30,12 +32,13 @@ import {
 import { selectLiveWardMetrics, useWardStore } from "@/store/useWardStore";
 import { wardEngine } from "@/lib/wardEngine";
 import { getStatusMeta } from "@/lib/status";
+import type { HeroDemoPhase } from "./WardCharacters";
 import { SeatInspector, StatusLegend, SurgeTourControl, TourEventFeed } from "./TourPanels";
 
 const HospitalDiorama = dynamic(() => import("./HospitalDiorama"), {
   ssr: false,
   loading: () => (
-    <div className="grid h-full w-full place-items-center bg-[#E8F0F8]">
+    <div className="grid h-full w-full place-items-center bg-[#DDE8F2]">
       <div className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white/95 px-4 py-2 text-xs font-semibold text-slate-700 shadow-md">
         <span className="h-2 w-2 rounded-full bg-sky-500" />
         Initializing 3D Hospital Waiting Room…
@@ -46,8 +49,8 @@ const HospitalDiorama = dynamic(() => import("./HospitalDiorama"), {
 
 interface StationDef {
   id: number;
-  short: string;
-  badge: string;
+  stepLabel: string;
+  eyebrow: string;
   headline: string;
   body: string;
   icon: typeof Home;
@@ -57,56 +60,47 @@ interface StationDef {
 const STATIONS: StationDef[] = [
   {
     id: 0,
-    short: "Overview",
-    badge: "01 · 3D Patient-Safety Digital Twin",
-    headline: "Zero silent collapses in hospital waiting rooms.",
-    body: "Wall-mounted smart cameras analyze faces, blink cadence (EAR), pain grimaces, and syncope slumps 100% locally in-browser—alerting Frontdesk Nurses in under 2 seconds.",
+    stepLabel: "1. Waiting Room",
+    eyebrow: "AI WAITING ROOM SAFETY · LIVE 3D DEMO",
+    headline: "AI cameras that catch fainting in waiting rooms in under 2 seconds.",
+    body: "Monitors waiting seats locally in your browser to detect silent fainting and severe pain, alerting frontdesk nurses instantly—with zero video recorded or uploaded.",
     icon: Home,
-    defaultRoofOpen: false,
+    defaultRoofOpen: true,
   },
   {
     id: 1,
-    short: "Edge AI",
-    badge: "02 · MediaPipe Face + Pose Telemetry",
-    headline: "Every seat watched. Zero raw video uploaded.",
-    body: "The roof lifts onto Seats A1–A4 & B1–B4: glowing holographic status halos illuminate the waiting room floor while our Phone-Lookdown Guard prevents false alarms.",
+    stepLabel: "2. AI Detection",
+    eyebrow: "STEP 2 · ZERO-VIDEO EDGE VISION",
+    headline: "Wall cameras spot real distress—never phone lookdowns.",
+    body: "AI cameras scan eye closure and posture locally at 60 FPS across Seats A1–B4. Seat B1 stays marked safe while checking a phone, with zero video leaving the browser.",
     icon: Camera,
     defaultRoofOpen: true,
   },
   {
     id: 2,
-    short: "Code Blue",
-    badge: "03 · Instant Syncope / Faint Detection",
-    headline: "Spot fainting in 2 seconds—without waiting 5m.",
-    body: "When closed eyes (EAR < 0.18) combine with a sudden lateral head slump (≥ 28°), Seat A4 triggers a Hyper Crimson Code Blue strobe, siren, and bilingual Voice PA.",
+    stepLabel: "3. Faint Alert",
+    eyebrow: "STEP 3 · INSTANT 2-SECOND ALERT",
+    headline: "Silent fainting triggers a red alert in 1.8 seconds.",
+    body: "When closed eyes combine with a sudden sideways head slump, Seat A4 lights up with a pulsing red floor ring and immediate Pain Alert or Code Blue triage.",
     icon: HeartPulse,
     defaultRoofOpen: true,
   },
   {
     id: 3,
-    short: "ER Path",
-    badge: "04 · Guided Emergency Room Transfer",
-    headline: "Illuminated clinical pathways straight to the Doctor.",
-    body: "Illuminated floor guidance strips direct Rapid-Response Nurses from the Frontdesk Console directly to distressed seats and into the Emergency / Doctor Treatment Bay.",
+    stepLabel: "4. Nurse Dispatch",
+    eyebrow: "STEP 4 · RAPID NURSE DISPATCH",
+    headline: "Illuminated floor pathways guide nurses straight to the patient.",
+    body: "Frontdesk nurses confirm the alert in one tap, lighting up the floor route from Seat A4 to the Doctor/ER Bay to meet a 10-second rapid-response SLA.",
     icon: Stethoscope,
     defaultRoofOpen: true,
   },
   {
     id: 4,
-    short: "Frontdesk",
-    badge: "05 · Nurse Triage Console & HITL Gate",
-    headline: "AI spots distress. Nurses rush the patient in.",
-    body: "High-acuity alerts lock onto the Frontdesk Console with full biometric evidence & Gemini Flash SBAR reports. Approve below to dispatch a 3D nurse to Seat A4 live.",
-    icon: ShieldCheck,
-    defaultRoofOpen: true,
-  },
-  {
-    id: 5,
-    short: "Analytics",
-    badge: "06 · Synchronized Clinical Telemetry",
-    headline: "4 synchronized modes. One clinical truth.",
-    body: "2D Simulation, Demo Hospital CCTV, Live Clinical Camera, and this 3D Digital Twin share live Zustand, BroadcastChannel, and Firebase RTDB telemetry.",
-    icon: BarChart3,
+    stepLabel: "5. Live Dashboard",
+    eyebrow: "STEP 5 · 4 SYNCHRONIZED MODES",
+    headline: "Launch the full clinical workspace—all 4 live modes synced.",
+    body: "Switch seamlessly between 2D Surge Simulation, Demo Hospital CCTV, Live Webcam with Privacy Wireframe, and this 3D Waiting Room Twin.",
+    icon: LayoutDashboard,
     defaultRoofOpen: true,
   },
 ];
@@ -126,7 +120,7 @@ function detectWebGL(): boolean {
 function NeonIsometricFallback({ roofOpen }: { roofOpen: boolean }) {
   const seats = useWardStore((s) => s.seats);
   return (
-    <div className="grid h-full w-full place-items-center bg-[#E8F0F8] p-6">
+    <div className="grid h-full w-full place-items-center bg-[#DDE8F2] p-6">
       <svg viewBox="0 0 900 520" className="max-h-[70vh] w-full max-w-4xl select-none">
         <polygon points="450,60 810,240 450,430 90,240" fill="#FFFFFF" stroke="#0284C7" strokeWidth="2" />
         <line x1="450" y1="360" x2="620" y2="180" stroke="#E11D48" strokeWidth="5" strokeDasharray="8 6" />
@@ -185,6 +179,9 @@ export default function DioramaClientWrapper() {
   const [webglOk, setWebglOk] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
   const [visible, setVisible] = useState(true);
+  const [hudUnlocked, setHudUnlocked] = useState(false);
+  const [canvasHovered, setCanvasHovered] = useState(false);
+  const [heroDemoPhase, setHeroDemoPhase] = useState<HeroDemoPhase>("slump");
   const rootRef = useRef<HTMLDivElement>(null);
 
   const seats = useWardStore((s) => s.seats);
@@ -198,6 +195,33 @@ export default function DioramaClientWrapper() {
     setWebglOk(detectWebGL());
     wardEngine.attachPassive();
   }, []);
+
+  // Auto-Play 6-Second Hero Loop on initial load (before any user interaction)
+  // Sequence: 0.0-1.0s calm -> 1.0-2.6s Seat A4 slumps + 1.8s callout -> 2.6-3.8s red alert -> 3.8-6.0s glowing floor path + nurse responds
+  useEffect(() => {
+    if (hudUnlocked || station !== 0 || !visible) {
+      setHeroDemoPhase(null);
+      return;
+    }
+
+    let cancelled = false;
+    const timers: number[] = [];
+
+    const runCycle = () => {
+      if (cancelled) return;
+      setHeroDemoPhase("slump");
+      timers.push(window.setTimeout(() => !cancelled && setHeroDemoPhase("alert"), 2000));
+      timers.push(window.setTimeout(() => !cancelled && setHeroDemoPhase("dispatch"), 3600));
+      timers.push(window.setTimeout(() => !cancelled && setHeroDemoPhase("calm"), 5400));
+      timers.push(window.setTimeout(() => !cancelled && runCycle(), 6000));
+    };
+
+    runCycle();
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [hudUnlocked, station, visible]);
 
   useEffect(() => {
     if (!autoTour || !visible) return;
@@ -229,6 +253,7 @@ export default function DioramaClientWrapper() {
   }, []);
 
   const selectSeat = useCallback((id: string) => {
+    setHudUnlocked(true);
     setAutoTour(false);
     setRoofOverride(true);
     useWardStore.getState().selectSeat(id);
@@ -241,6 +266,7 @@ export default function DioramaClientWrapper() {
   }, []);
 
   const goStation = useCallback((idx: number) => {
+    if (idx > 0) setHudUnlocked(true);
     setAutoTour(false);
     setOrbitEnabled(false);
     setRoofOverride(null);
@@ -248,7 +274,17 @@ export default function DioramaClientWrapper() {
     setStation(idx);
   }, []);
 
-  const currentStation = STATIONS[station];
+  const handleWatchLiveFaintAlert = useCallback(() => {
+    setHudUnlocked(true);
+    setAutoTour(false);
+    setOrbitEnabled(false);
+    setRoofOverride(true);
+    setSelected(null);
+    wardEngine.triggerScenario("A4", "trigger_faint");
+    setStation(2); // Jump smoothly to 3. Faint Alert close-up on Seat A4
+  }, []);
+
+  const currentStation = STATIONS[station] ?? STATIONS[0];
   const roofOpen = roofOverride !== null ? roofOverride : currentStation.defaultRoofOpen;
   const metrics = useMemo(
     () =>
@@ -263,34 +299,39 @@ export default function DioramaClientWrapper() {
   );
   const seatA4 = seats.find((s) => s.id === "A4");
 
-  const telemetryPill = useMemo(() => {
+  const statusPillText = useMemo(() => {
     if (station === 0) {
-      return `${metrics.occupied}/${metrics.totalSeats} seats live · ${metrics.codeBlueCount} Code Blue · ${metrics.painCount} Pain · ${metrics.sleepingCount} Sleep`;
+      const faintAlerts = Math.max(
+        metrics.codeBlueCount,
+        heroDemoPhase && heroDemoPhase !== "calm" ? 1 : 0,
+      );
+      return `${metrics.occupied} Seats Live · ${faintAlerts} Faint Alert · 0 Video Uploaded`;
     }
     if (station === 1) {
-      return `Face + Pose · 60 FPS · ${kpis.falsePositivesSuppressed} lookdowns safe`;
+      return `Seat B1 Phone Safe · 60 FPS · 0 Video Uploaded`;
     }
     if (station === 2 && seatA4) {
-      return `Seat A4 · Tilt ${seatA4.metrics.headTiltDeg.toFixed(1)}° · EAR ${seatA4.metrics.ear.toFixed(2)} · ${getStatusMeta(seatA4.status).shortLabel}`;
+      return `Seat A4 · Faint Detected 1.8s · Tilt ${seatA4.metrics.headTiltDeg.toFixed(0)}°`;
     }
     if (station === 3) {
-      return `Avg Response ${metrics.avgResponseSec}s · ${dispatches.length} ER transfers`;
-    }
-    if (station === 4) {
       return tourDispatchApproved
-        ? `Dispatched · 3D Nurse en route · Audit #${audit.length}`
-        : `Frontdesk Ready · Seat A4 Code Blue (ESI-1)`;
+        ? `Nurse En Route · ${metrics.avgResponseSec}s SLA · Audit #${audit.length}`
+        : `Seat A4 → ER Bay · Rapid Nurse Dispatch Ready`;
     }
-    return `SLA ${metrics.slaCompliancePct}% · 4 Modes Synced · Broadcast + RTDB`;
-  }, [station, metrics, kpis.falsePositivesSuppressed, seatA4, dispatches.length, tourDispatchApproved, audit.length]);
+    return `${metrics.slaCompliancePct}% Response SLA · 4 Modes Synced Live`;
+  }, [station, metrics, heroDemoPhase, seatA4, tourDispatchApproved, audit.length]);
+
+  const minimalMode = !hudUnlocked && station === 0 && !selected && !orbitEnabled;
 
   return (
     <div
       id="tour"
       ref={rootRef}
-      className="relative h-[calc(100dvh-3.5rem)] min-h-[640px] max-h-[960px] w-full overflow-hidden border-b border-slate-200 bg-[#E8F0F8] text-slate-900"
+      onMouseEnter={() => setCanvasHovered(true)}
+      onMouseLeave={() => setCanvasHovered(false)}
+      className="relative h-[calc(100dvh-3.5rem)] min-h-[640px] max-h-[960px] w-full overflow-hidden border-b border-slate-200 bg-[#DDE8F2] text-slate-900"
     >
-      {/* Full-Stage Bright 3D Canvas */}
+      {/* Full-Stage Bright Architectural 3D Waiting Room Cutaway */}
       <div className="absolute inset-0">
         {webglOk ? (
           <WebGLErrorBoundary fallback={<NeonIsometricFallback roofOpen={roofOpen} />}>
@@ -303,6 +344,8 @@ export default function DioramaClientWrapper() {
               onSelectSeat={selectSeat}
               orbitEnabled={orbitEnabled}
               active={visible}
+              heroDemoPhase={minimalMode ? heroDemoPhase : null}
+              minimalMode={minimalMode}
             />
           </WebGLErrorBoundary>
         ) : (
@@ -310,36 +353,72 @@ export default function DioramaClientWrapper() {
         )}
       </div>
 
-      {/* Top-Left Legend & Hint */}
-      <div className="pointer-events-none absolute left-5 top-4 z-20 hidden flex-col items-start gap-1.5 lg:flex">
-        <StatusLegend />
-        <span className="rounded-full border border-slate-200 bg-white/92 px-3 py-0.5 text-[10.5px] font-medium text-slate-600 shadow-sm">
-          Click any 3D seat to inspect biometrics · Toggle OrbitControls bottom-right
-        </span>
-      </div>
-
-      {/* Top-Right Telemetry Strip + Live Surge Control + Event Feed */}
-      <div className="pointer-events-none absolute right-5 top-4 z-20 hidden flex-col items-end gap-2 sm:flex">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-200 bg-white/94 px-3.5 py-1.5 text-[11px] font-semibold text-slate-800 shadow-md">
-          <span className="h-2 w-2 rounded-full bg-emerald-500" />
-          <span>3D Waiting Room Digital Twin</span>
-          <span className="text-slate-300">·</span>
-          <span className="font-mono font-bold text-sky-700">{metrics.slaCompliancePct}% SLA</span>
-        </div>
-
-        {metrics.codeBlueCount > 0 && (
-          <Link
-            href="/dashboard"
-            className="code-blue-pulse pointer-events-auto flex items-center gap-1.5 rounded-full border border-rose-400 bg-rose-600 px-3.5 py-1 text-[11px] font-bold text-white shadow-md"
+      {/* Subtle Canvas Hover / Interactive Hint (Zero developer jargon) */}
+      <AnimatePresence>
+        {(canvasHovered || orbitEnabled) && !hudUnlocked && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+            className="pointer-events-none absolute left-1/2 top-4 z-20 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm backdrop-blur-md sm:inline-flex"
           >
-            <AlertTriangle className="h-3.5 w-3.5" />
-            {metrics.codeBlueCount} CODE BLUE FAINT ALERT
-          </Link>
+            <Orbit className="h-3.5 w-3.5 text-sky-600" />
+            <span>Drag to rotate · Click any seat</span>
+          </motion.div>
         )}
+      </AnimatePresence>
 
-        <SurgeTourControl />
-        {!selected && <TourEventFeed onPick={selectSeat} />}
-      </div>
+      {/* Progressive Disclosure: Top-Left Status Legend (Hidden on initial load until interaction) */}
+      <AnimatePresence>
+        {hudUnlocked && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28 }}
+            className="pointer-events-none absolute left-5 top-4 z-20 hidden flex-col items-start gap-1.5 lg:flex"
+          >
+            <StatusLegend />
+            <span className="rounded-full border border-slate-200 bg-white/92 px-3 py-0.5 text-[10.5px] font-medium text-slate-600 shadow-sm">
+              Drag to rotate · Click any seat to inspect live vitals
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Progressive Disclosure: Top-Right Live Telemetry + Surge Controls (Hidden until interaction) */}
+      <AnimatePresence>
+        {hudUnlocked && (
+          <motion.div
+            initial={{ opacity: 0, x: 14 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 14 }}
+            transition={{ duration: 0.3 }}
+            className="pointer-events-none absolute right-5 top-4 z-20 hidden flex-col items-end gap-2 sm:flex"
+          >
+            <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-slate-200 bg-white/94 px-3.5 py-1.5 text-[11px] font-semibold text-slate-800 shadow-md">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span>3D Waiting Room Twin</span>
+              <span className="text-slate-300">·</span>
+              <span className="font-mono font-bold text-sky-700">{metrics.slaCompliancePct}% SLA</span>
+            </div>
+
+            {metrics.codeBlueCount > 0 && (
+              <Link
+                href="/dashboard"
+                className="code-blue-pulse pointer-events-auto flex items-center gap-1.5 rounded-full border border-rose-400 bg-rose-600 px-3.5 py-1 text-[11px] font-bold text-white shadow-md"
+              >
+                <AlertTriangle className="h-3.5 w-3.5" />
+                {metrics.codeBlueCount} CODE BLUE FAINT ALERT
+              </Link>
+            )}
+
+            <SurgeTourControl />
+            {!selected && <TourEventFeed onPick={selectSeat} />}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Clickable Seat Biometric Inspector */}
       <AnimatePresence>
@@ -350,19 +429,19 @@ export default function DioramaClientWrapper() {
         )}
       </AnimatePresence>
 
-      {/* Station 5 Interactive Live HITL Code Blue Dispatch Card */}
+      {/* Station 4 (Nurse Dispatch): Interactive Frontdesk Dispatch Gate */}
       <AnimatePresence>
-        {station === 4 && !selected && (
+        {station === 3 && !selected && (
           <motion.div
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            className="absolute bottom-20 right-5 z-30 hidden w-[300px] rounded-2xl border border-rose-300 bg-white/96 p-4 shadow-2xl md:block lg:w-[340px]"
+            className="absolute bottom-20 right-5 z-30 hidden w-[300px] rounded-2xl border border-rose-300 bg-white/96 p-4 shadow-2xl md:block lg:w-[338px]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-600">
                 <Bot className="h-3.5 w-3.5" />
-                Live Frontdesk Dispatch Gate
+                Frontdesk Nurse Dispatch
               </span>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
@@ -371,27 +450,23 @@ export default function DioramaClientWrapper() {
                     : "border border-rose-200 bg-rose-50 text-rose-700"
                 }`}
               >
-                {tourDispatchApproved ? "Dispatched" : "Code Blue · Ready"}
+                {tourDispatchApproved ? "Nurse En Route" : "10s SLA Ready"}
               </span>
             </div>
             <div className="mt-2 font-display text-sm font-bold text-slate-900">
-              Rush Nurse → Seat A4 (Bring to Doctor)
+              Send Nurse → Seat A4 (Escort to ER Bay)
             </div>
             <p className="mt-1 text-xs leading-relaxed text-slate-600">
-              MediaPipe locked lateral head slump{" "}
+              Sideways head slump{" "}
               <span className="font-mono font-bold text-rose-600">
-                {seatA4?.metrics.headTiltDeg.toFixed(1) ?? "36.4"}°
+                {seatA4?.metrics.headTiltDeg.toFixed(0) ?? "36"}°
               </span>{" "}
-              with closed eyes{" "}
-              <span className="font-mono font-bold text-amber-700">
-                EAR {seatA4?.metrics.ear.toFixed(2) ?? "0.09"}
-              </span>{" "}
-              sustained ≥2.0s.
+              detected with closed eyes for ≥1.8s. Confirm below to dispatch the 3D nurse live.
             </p>
             {tourDispatchApproved ? (
               <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                3D Nurse dispatched · Guiding patient to Doctor Bay
+                Nurse dispatched · Guiding patient to ER Bay
               </div>
             ) : (
               <button
@@ -399,22 +474,22 @@ export default function DioramaClientWrapper() {
                   dispatchNurseToSeat("A4", {
                     actor: "frontdesk",
                     escortToDoctor: true,
-                    note: "Frontdesk confirmed Code Blue at Seat A4 — rapid transfer to Doctor Bay.",
+                    note: "Frontdesk confirmed Faint Alert at Seat A4 — rapid transfer to Doctor Bay.",
                   })
                 }
                 className="btn-danger mt-3 w-full !py-2.5 text-xs font-bold"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Dispatch Nurse / Bring to Doctor
+                Dispatch Nurse to Seat A4
               </button>
             )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Bottom-Left Storytelling Card + 6-Station Horizontal Dock */}
+      {/* Bottom-Left Hero Story Card + Streamlined 5-Step Storyboard Tour Bar */}
       <div
-        className={`absolute bottom-5 left-4 z-30 w-[calc(100vw-2rem)] max-w-[360px] flex-col gap-2.5 sm:left-6 lg:left-8 lg:max-w-[420px] ${
+        className={`absolute bottom-5 left-4 z-30 w-[calc(100vw-2rem)] max-w-[400px] flex-col gap-2.5 sm:left-6 lg:left-8 lg:max-w-[468px] ${
           selected ? "hidden sm:flex" : "flex"
         }`}
       >
@@ -430,7 +505,7 @@ export default function DioramaClientWrapper() {
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-sky-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                {currentStation.badge}
+                {currentStation.eyebrow}
               </span>
               <span className="font-mono text-[10px] font-bold text-slate-500">
                 {station + 1} / {STATIONS.length}
@@ -456,49 +531,92 @@ export default function DioramaClientWrapper() {
               {currentStation.body}
             </p>
 
+            {/* Compact Dynamic Live Status Pill */}
             <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-700">
               <Compass className="h-3.5 w-3.5 shrink-0 text-sky-600" />
-              <span className="truncate font-mono text-[10.5px]">{telemetryPill}</span>
+              <span className="truncate font-mono text-[10.5px] font-semibold">
+                {statusPillText}
+              </span>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Link href="/dashboard" className="btn-primary flex-1 !rounded-full !py-2.5 text-xs">
-                <span>Open Command Center</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              <button
-                onClick={() => goStation((station + 1) % STATIONS.length)}
-                className="btn-ghost !rounded-full !px-4 !py-2.5 text-xs"
-              >
-                {station === STATIONS.length - 1 ? "Restart Tour" : "Next Station →"}
-              </button>
-            </div>
+            {/* Station-Specific High-Clarity CTAs */}
+            {station === 0 ? (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <button
+                  onClick={handleWatchLiveFaintAlert}
+                  className="btn-primary flex-1 !rounded-full !py-2.5 text-xs"
+                >
+                  <HeartPulse className="h-3.5 w-3.5" />
+                  <span>Watch Live Faint Alert</span>
+                </button>
+                <Link
+                  href="/dashboard"
+                  className="btn-ghost !rounded-full !px-4 !py-2.5 text-xs font-bold"
+                >
+                  <span>Open Dashboard →</span>
+                </Link>
+              </div>
+            ) : station === 4 ? (
+              <div className="mt-4 grid grid-cols-3 gap-1.5">
+                <Link href="/dashboard" className="btn-primary !rounded-xl !px-2.5 !py-2 text-[11px]">
+                  <LayoutDashboard className="h-3.5 w-3.5" />
+                  <span>Dashboard</span>
+                </Link>
+                <Link href="/analytics" className="btn-ghost !rounded-xl !px-2.5 !py-2 text-[11px]">
+                  <BarChart3 className="h-3.5 w-3.5 text-violet-600" />
+                  <span>Analytics</span>
+                </Link>
+                <Link href="/nurse" className="btn-ghost !rounded-xl !px-2.5 !py-2 text-[11px]">
+                  <Smartphone className="h-3.5 w-3.5 text-rose-600" />
+                  <span>Nurse</span>
+                </Link>
+              </div>
+            ) : (
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <Link href="/dashboard" className="btn-primary flex-1 !rounded-full !py-2.5 text-xs">
+                  <span>Open Dashboard</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <button
+                  onClick={() => goStation((station + 1) % STATIONS.length)}
+                  className="btn-ghost !rounded-full !px-4 !py-2.5 text-xs"
+                >
+                  Next Step →
+                </button>
+              </div>
+            )}
           </motion.div>
         </AnimatePresence>
 
-        {/* Horizontal 6-Station Switcher Icon Dock */}
+        {/* Streamlined 5-Step Storyboard Tour Bar */}
         <div
           role="tablist"
-          aria-label="3D Hospital Tour Stations"
-          className="grid grid-cols-6 gap-1.5 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-lg"
+          aria-label="5-Step Hospital AI Storyboard"
+          className="grid grid-cols-5 gap-1 rounded-2xl border border-slate-200 bg-white/95 p-1.5 shadow-lg"
         >
           {STATIONS.map((s) => {
             const Icon = s.icon;
             const active = station === s.id;
+            const labelBody = s.stepLabel.replace(/^\d+\.\s*/, "");
             return (
               <button
                 key={s.id}
                 role="tab"
                 aria-selected={active}
                 onClick={() => goStation(s.id)}
-                className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-[10px] font-bold transition-all active:scale-95 ${
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-2 text-center transition-all active:scale-95 ${
                   active
                     ? "bg-sky-600 text-white shadow-xs"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
-                <Icon className="h-4 w-4" />
-                <span className="truncate">{s.short}</span>
+                <span className="inline-flex items-center gap-1">
+                  <span className={`font-mono text-[9px] font-extrabold ${active ? "text-sky-100" : "text-sky-600"}`}>
+                    {s.id + 1}
+                  </span>
+                  <Icon className="h-3.5 w-3.5" />
+                </span>
+                <span className="text-[9.5px] font-bold leading-tight">{labelBody}</span>
               </button>
             );
           })}
@@ -514,76 +632,95 @@ export default function DioramaClientWrapper() {
         <ArrowDown className="h-3.5 w-3.5 text-sky-600" />
       </a>
 
-      {/* Bottom-Right Micro Controls (Auto-Tour, Free Orbit, Roof Cutaway, Labels, Reset) */}
+      {/* Progressive Disclosure: Bottom-Right Camera Controls (Reveals on interaction or via Interactive Controls button) */}
       <div className="absolute bottom-5 right-5 z-30 hidden items-center gap-2 sm:flex">
-        <button
-          onClick={() => setAutoTour((v) => !v)}
-          title={autoTour ? "Pause Auto-Tour" : "Play Auto-Tour"}
-          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
-            autoTour
-              ? "border-sky-600 bg-sky-600 text-white"
-              : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
-          }`}
-        >
-          {autoTour ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-        </button>
-        <button
-          onClick={() => {
-            setAutoTour(false);
-            setRoofOverride(true);
-            setOrbitEnabled((v) => !v);
-          }}
-          title={orbitEnabled ? "Return to Station Camera" : "Enable 360° Orbit Controls"}
-          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
-            orbitEnabled
-              ? "border-violet-600 bg-violet-600 text-white"
-              : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
-          }`}
-        >
-          <Orbit className="h-4 w-4" />
-        </button>
-        <button
-          onClick={() => setRoofOverride(!roofOpen)}
-          title={roofOpen ? "Close Roof" : "Open Roof Cutaway"}
-          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
-            roofOpen
-              ? "border-emerald-300 bg-emerald-50 text-emerald-700"
-              : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
-          }`}
-        >
-          <Layers className="h-4 w-4" />
-        </button>
-        <button
-          onClick={() => setShowLabels((v) => !v)}
-          title={showLabels ? "Hide 3D Biometric Pills" : "Show 3D Biometric Pills"}
-          className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
-            showLabels
-              ? "border-sky-300 bg-sky-50 text-sky-700"
-              : "border-slate-200 bg-white/80 text-slate-400"
-          }`}
-        >
-          <Tag className="h-4 w-4" />
-        </button>
-        <button
-          onClick={() => {
-            setAutoTour(false);
-            setOrbitEnabled(false);
-            setRoofOverride(null);
-            setSelected(null);
-            setResetTick((n) => n + 1);
-          }}
-          title="Reset Camera"
-          className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-md hover:border-sky-400 hover:text-sky-700 active:scale-95"
-        >
-          <RotateCcw className="h-4 w-4" />
-        </button>
+        {!hudUnlocked ? (
+          <button
+            onClick={() => {
+              setHudUnlocked(true);
+              setOrbitEnabled(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/94 px-3.5 py-2 text-[11px] font-semibold text-slate-700 shadow-md transition-colors hover:border-sky-400 hover:text-sky-700"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 text-sky-600" />
+            <span>Interactive Controls</span>
+          </button>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center gap-2"
+          >
+            <button
+              onClick={() => setAutoTour((v) => !v)}
+              title={autoTour ? "Pause Guided Tour" : "Play Guided Tour"}
+              className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
+                autoTour
+                  ? "border-sky-600 bg-sky-600 text-white"
+                  : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
+              }`}
+            >
+              {autoTour ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            </button>
+            <button
+              onClick={() => {
+                setAutoTour(false);
+                setRoofOverride(true);
+                setOrbitEnabled((v) => !v);
+              }}
+              title={orbitEnabled ? "Return to Guided View" : "Drag to Rotate 3D View"}
+              className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
+                orbitEnabled
+                  ? "border-violet-600 bg-violet-600 text-white"
+                  : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
+              }`}
+            >
+              <Orbit className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setRoofOverride(!roofOpen)}
+              title={roofOpen ? "Show Exterior Roof" : "Cutaway Interior View"}
+              className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
+                roofOpen
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-700"
+                  : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
+              }`}
+            >
+              <Layers className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setShowLabels((v) => !v)}
+              title={showLabels ? "Hide 3D Callouts" : "Show 3D Callouts"}
+              className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
+                showLabels
+                  ? "border-sky-300 bg-sky-50 text-sky-700"
+                  : "border-slate-200 bg-white/80 text-slate-400"
+              }`}
+            >
+              <Tag className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => {
+                setAutoTour(false);
+                setOrbitEnabled(false);
+                setRoofOverride(null);
+                setSelected(null);
+                setResetTick((n) => n + 1);
+              }}
+              title="Reset Camera"
+              className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white/95 text-slate-700 shadow-md hover:border-sky-400 hover:text-sky-700 active:scale-95"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </button>
+          </motion.div>
+        )}
       </div>
     </div>
   );
 }
 
 /**
- * Embedded High-Neon Interactive 3D Waiting Room Scene for Mode 4 inside Command Center (/dashboard).
+ * Embedded Interactive 3D Waiting Room Scene for Mode 4 inside Command Center (/dashboard).
  * Supports full OrbitControls, clickable 3D seats, real-time cross-mode sync, and instant scenario injection.
  */
 export function DashboardScene3D() {
@@ -608,7 +745,7 @@ export function DashboardScene3D() {
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           <span className="chip border border-violet-200 bg-violet-50 text-violet-700">
             <Orbit className="h-3 w-3" />
-            Drag to Orbit · Scroll to Zoom · Click Seat
+            Drag to Rotate · Scroll to Zoom · Click Seat
           </span>
           <span className="font-mono text-xs text-slate-600">
             Focused: <strong className="text-slate-900">{focused.label}</strong>{" "}
@@ -622,7 +759,7 @@ export function DashboardScene3D() {
             className="btn-ghost !px-2.5 !py-1 !text-[11px]"
           >
             <Layers className="h-3.5 w-3.5 text-sky-600" />
-            {roofOpen ? "Hide Roof" : "Show Roof"}
+            {roofOpen ? "Show Exterior" : "Cutaway View"}
           </button>
           <button
             onClick={() => setShowLabels((v) => !v)}
@@ -635,7 +772,7 @@ export function DashboardScene3D() {
       </div>
 
       {/* Interactive 3D Stage */}
-      <div className="relative h-[470px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#E8F0F8] shadow-inner sm:h-[520px]">
+      <div className="relative h-[470px] w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#DDE8F2] shadow-inner sm:h-[520px]">
         {webglOk ? (
           <WebGLErrorBoundary fallback={<NeonIsometricFallback roofOpen={roofOpen} />}>
             <HospitalDiorama
@@ -645,6 +782,7 @@ export function DashboardScene3D() {
               onSelectSeat={(id) => selectSeat(id)}
               orbitEnabled={true}
               active={true}
+              minimalMode={false}
             />
           </WebGLErrorBoundary>
         ) : (
@@ -684,7 +822,7 @@ export function DashboardScene3D() {
               onClick={() => wardEngine.triggerScenario(focused.id, "trigger_pain")}
               className="rounded-lg border border-orange-300 bg-orange-50 px-2 py-0.5 font-semibold text-orange-800 hover:bg-orange-100"
             >
-              Pain
+              Pain Alert
             </button>
             <button
               onClick={() => wardEngine.triggerScenario(focused.id, "trigger_faint")}

@@ -51,7 +51,7 @@ const CLINICAL_PALETTE: Record<
     primary: "#EA580C",
     soft: "rgba(234, 88, 12, 0.18)",
     pillBg: "rgba(124, 45, 18, 0.94)",
-    label: "PRIORITY • ACUTE PAIN DISTRESS",
+    label: "PRIORITY • ACUTE PAIN ALERT",
   },
   RED: {
     primary: "#E11D48",

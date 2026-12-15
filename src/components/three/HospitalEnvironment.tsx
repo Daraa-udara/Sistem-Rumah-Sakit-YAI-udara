@@ -7,6 +7,7 @@ import {
   createAsphaltTexture,
   createBarkTexture,
   createConcretePaverTexture,
+  createContactShadowTexture,
   createFoliageTexture,
   createGrassTexture,
 } from "./proceduralTextures";
@@ -152,38 +153,50 @@ function createMonumentSignTexture(): THREE.CanvasTexture | undefined {
 }
 
 const CAMPUS_TREES: { pos: [number, number, number]; scale: number; tint: string }[] = [
-  { pos: [-9.2, -0.26, 5.8], scale: 1.05, tint: "#4D9A6A" },
-  { pos: [-10.5, -0.26, 1.5], scale: 0.95, tint: "#3E885B" },
-  { pos: [-9.8, -0.26, -3.5], scale: 1.1, tint: "#57A675" },
-  { pos: [-8.5, -0.26, -8.2], scale: 1.0, tint: "#4D9A6A" },
-  { pos: [9.4, -0.26, 6.2], scale: 1.05, tint: "#57A675" },
-  { pos: [10.4, -0.26, 1.8], scale: 0.9, tint: "#4D9A6A" },
-  { pos: [10.2, -0.26, -3.8], scale: 1.15, tint: "#3E885B" },
-  { pos: [8.8, -0.26, -8.4], scale: 1.0, tint: "#57A675" },
-  { pos: [-12.5, -0.26, 10.6], scale: 0.95, tint: "#4D9A6A" },
-  { pos: [12.5, -0.26, 10.6], scale: 1.0, tint: "#57A675" },
-  { pos: [-11.0, -0.26, 20.6], scale: 1.05, tint: "#3E885B" },
-  { pos: [4.5, -0.26, 20.6], scale: 0.95, tint: "#4D9A6A" },
-  { pos: [17.5, -0.26, 20.6], scale: 1.05, tint: "#57A675" },
-  { pos: [-22.6, -0.26, -1.5], scale: 1.0, tint: "#4D9A6A" },
-  { pos: [-22.6, -0.26, 8.5], scale: 0.92, tint: "#57A675" },
+  { pos: [-9.2, -0.26, 5.8], scale: 1.05, tint: "#6A9978" },
+  { pos: [-10.5, -0.26, 1.5], scale: 0.95, tint: "#5C8A6B" },
+  { pos: [-9.8, -0.26, -3.5], scale: 1.1, tint: "#74A282" },
+  { pos: [-8.5, -0.26, -8.2], scale: 1.0, tint: "#6A9978" },
+  { pos: [9.4, -0.26, 6.2], scale: 1.05, tint: "#74A282" },
+  { pos: [10.4, -0.26, 1.8], scale: 0.9, tint: "#6A9978" },
+  { pos: [10.2, -0.26, -3.8], scale: 1.15, tint: "#5C8A6B" },
+  { pos: [8.8, -0.26, -8.4], scale: 1.0, tint: "#74A282" },
+  { pos: [-12.5, -0.26, 10.6], scale: 0.95, tint: "#6A9978" },
+  { pos: [12.5, -0.26, 10.6], scale: 1.0, tint: "#74A282" },
+  { pos: [-11.0, -0.26, 20.6], scale: 1.05, tint: "#5C8A6B" },
+  { pos: [4.5, -0.26, 20.6], scale: 0.95, tint: "#6A9978" },
+  { pos: [17.5, -0.26, 20.6], scale: 1.05, tint: "#74A282" },
+  { pos: [-22.6, -0.26, -1.5], scale: 1.0, tint: "#6A9978" },
+  { pos: [-22.6, -0.26, 8.5], scale: 0.92, tint: "#74A282" },
 ];
 
-/** Instanced Campus Trees: renders all 15 textured trees in ONLY 2 draw calls total! */
+/** Multi-Clustered Soft Architectural Trees + Ground Shadows (15 trees in ONLY 5 draw calls!) */
 function InstancedCampusTrees({
   foliageTex,
   barkTex,
+  contactShadowTex,
 }: {
   foliageTex?: THREE.CanvasTexture;
   barkTex?: THREE.CanvasTexture;
+  contactShadowTex?: THREE.CanvasTexture;
 }) {
   const trunkRef = useRef<THREE.InstancedMesh>(null);
-  const crownRef = useRef<THREE.InstancedMesh>(null);
+  const crownMainRef = useRef<THREE.InstancedMesh>(null);
+  const crownLeftRef = useRef<THREE.InstancedMesh>(null);
+  const crownRightRef = useRef<THREE.InstancedMesh>(null);
+  const shadowRef = useRef<THREE.InstancedMesh>(null);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
     CAMPUS_TREES.forEach((t, i) => {
+      if (shadowRef.current) {
+        dummy.position.set(t.pos[0], t.pos[1] + 0.05, t.pos[2]);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.set(t.scale * 2.1, t.scale * 2.1, 1);
+        dummy.updateMatrix();
+        shadowRef.current.setMatrixAt(i, dummy.matrix);
+      }
       if (trunkRef.current) {
         dummy.position.set(t.pos[0], t.pos[1] + 0.72 * t.scale, t.pos[2]);
         dummy.scale.set(t.scale, t.scale, t.scale);
@@ -191,31 +204,62 @@ function InstancedCampusTrees({
         dummy.updateMatrix();
         trunkRef.current.setMatrixAt(i, dummy.matrix);
       }
-      if (crownRef.current) {
-        dummy.position.set(t.pos[0], t.pos[1] + 1.95 * t.scale, t.pos[2]);
-        dummy.scale.set(t.scale * 1.08, t.scale * 0.96, t.scale * 1.08);
-        dummy.rotation.set(0, i * 0.8, 0);
+      if (crownMainRef.current) {
+        dummy.position.set(t.pos[0], t.pos[1] + 2.05 * t.scale, t.pos[2]);
+        dummy.scale.set(t.scale * 0.95, t.scale * 0.85, t.scale * 0.95);
+        dummy.rotation.set(0, i * 0.7, 0);
         dummy.updateMatrix();
-        crownRef.current.setMatrixAt(i, dummy.matrix);
-        crownRef.current.setColorAt(i, color.set(t.tint));
+        crownMainRef.current.setMatrixAt(i, dummy.matrix);
+        crownMainRef.current.setColorAt(i, color.set(t.tint));
+      }
+      if (crownLeftRef.current) {
+        dummy.position.set(t.pos[0] - 0.42 * t.scale, t.pos[1] + 1.72 * t.scale, t.pos[2] + 0.25 * t.scale);
+        dummy.scale.set(t.scale * 0.68, t.scale * 0.62, t.scale * 0.68);
+        dummy.rotation.set(0, i * 1.1, 0);
+        dummy.updateMatrix();
+        crownLeftRef.current.setMatrixAt(i, dummy.matrix);
+        crownLeftRef.current.setColorAt(i, color.set(t.tint).offsetHSL(0.01, -0.02, 0.04));
+      }
+      if (crownRightRef.current) {
+        dummy.position.set(t.pos[0] + 0.4 * t.scale, t.pos[1] + 1.76 * t.scale, t.pos[2] - 0.24 * t.scale);
+        dummy.scale.set(t.scale * 0.65, t.scale * 0.58, t.scale * 0.65);
+        dummy.rotation.set(0, i * 1.4, 0);
+        dummy.updateMatrix();
+        crownRightRef.current.setMatrixAt(i, dummy.matrix);
+        crownRightRef.current.setColorAt(i, color.set(t.tint).offsetHSL(-0.01, 0, -0.04));
       }
     });
+    if (shadowRef.current) shadowRef.current.instanceMatrix.needsUpdate = true;
     if (trunkRef.current) trunkRef.current.instanceMatrix.needsUpdate = true;
-    if (crownRef.current) {
-      crownRef.current.instanceMatrix.needsUpdate = true;
-      if (crownRef.current.instanceColor) crownRef.current.instanceColor.needsUpdate = true;
-    }
+    [crownMainRef, crownLeftRef, crownRightRef].forEach((ref) => {
+      if (ref.current) {
+        ref.current.instanceMatrix.needsUpdate = true;
+        if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true;
+      }
+    });
   }, []);
 
   return (
     <group>
+      <instancedMesh ref={shadowRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial map={contactShadowTex} transparent depthWrite={false} opacity={0.55} />
+      </instancedMesh>
       <instancedMesh ref={trunkRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
-        <cylinderGeometry args={[0.11, 0.16, 1.45, 6]} />
+        <cylinderGeometry args={[0.1, 0.16, 1.45, 8]} />
         <meshStandardMaterial map={barkTex} color="#FFFFFF" roughness={0.88} />
       </instancedMesh>
-      <instancedMesh ref={crownRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
-        <icosahedronGeometry args={[0.98, 1]} />
-        <meshStandardMaterial map={foliageTex} color="#FFFFFF" roughness={0.82} />
+      <instancedMesh ref={crownMainRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
+        <sphereGeometry args={[0.88, 12, 10]} />
+        <meshStandardMaterial map={foliageTex} color="#FFFFFF" roughness={0.84} />
+      </instancedMesh>
+      <instancedMesh ref={crownLeftRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
+        <sphereGeometry args={[0.85, 10, 8]} />
+        <meshStandardMaterial map={foliageTex} color="#FFFFFF" roughness={0.84} />
+      </instancedMesh>
+      <instancedMesh ref={crownRightRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
+        <sphereGeometry args={[0.85, 10, 8]} />
+        <meshStandardMaterial map={foliageTex} color="#FFFFFF" roughness={0.84} />
       </instancedMesh>
     </group>
   );
@@ -247,13 +291,15 @@ function StreetLamp({
   );
 }
 
-/** Detailed Procedural 3D Hospital Ambulance parked under the Emergency Porte-Cochere */
+/** Refined Procedural 3D Hospital Ambulance with Beveled Roof, Wheel Arches, Tinted Glass & Contact Shadow */
 function HospitalAmbulance({
   position,
   rotationY = Math.PI / 2,
+  contactShadowTex,
 }: {
   position: [number, number, number];
   rotationY?: number;
+  contactShadowTex?: THREE.CanvasTexture;
 }) {
   const redLightRef = useRef<THREE.MeshStandardMaterial>(null);
   const blueLightRef = useRef<THREE.MeshStandardMaterial>(null);
@@ -266,9 +312,19 @@ function HospitalAmbulance({
 
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
+      {/* Grounded Contact Shadow beneath Ambulance */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0.2]}>
+        <planeGeometry args={[2.9, 5.1]} />
+        <meshBasicMaterial map={contactShadowTex} transparent depthWrite={false} opacity={0.88} />
+      </mesh>
+      {/* Main Medical Box Chassis + Beveled Roof Cap */}
       <mesh position={[0, 1.18, -0.45]} castShadow receiveShadow>
-        <boxGeometry args={[1.95, 1.56, 2.75]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={0.28} metalness={0.12} />
+        <boxGeometry args={[1.95, 1.52, 2.75]} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.28} metalness={0.14} />
+      </mesh>
+      <mesh position={[0, 1.98, -0.45]}>
+        <boxGeometry args={[1.78, 0.12, 2.58]} />
+        <meshStandardMaterial color="#E2E8F0" roughness={0.35} metalness={0.12} />
       </mesh>
       <mesh position={[0, 0.92, -0.45]}>
         <boxGeometry args={[2.0, 0.24, 2.79]} />
@@ -286,22 +342,29 @@ function HospitalAmbulance({
           </mesh>
         </group>
       ))}
+      {/* Sculpted Front Cab + Hood + Tinted Physical Glass Windshield */}
       <mesh position={[0, 0.98, 1.38]} castShadow receiveShadow>
         <boxGeometry args={[1.82, 1.16, 1.1]} />
-        <meshStandardMaterial color="#FFFFFF" roughness={0.28} metalness={0.15} />
+        <meshStandardMaterial color="#F8FAFC" roughness={0.26} metalness={0.16} />
       </mesh>
       <mesh position={[0, 0.72, 2.02]}>
         <boxGeometry args={[1.76, 0.64, 0.55]} />
-        <meshStandardMaterial color="#F8FAFC" roughness={0.3} metalness={0.15} />
+        <meshStandardMaterial color="#F1F5F9" roughness={0.28} metalness={0.16} />
       </mesh>
       <mesh position={[0, 1.24, 1.92]} rotation={[-0.28, 0, 0]}>
         <boxGeometry args={[1.64, 0.56, 0.06]} />
-        <meshStandardMaterial color="#38BDF8" metalness={0.45} roughness={0.15} />
+        <meshPhysicalMaterial color="#1E3A5F" metalness={0.25} roughness={0.08} clearcoat={1} />
       </mesh>
-      <mesh position={[0, 0.44, 2.3]}>
-        <boxGeometry args={[1.82, 0.2, 0.12]} />
+      {/* Front Grille & Bumper */}
+      <mesh position={[0, 0.62, 2.3]}>
+        <boxGeometry args={[0.92, 0.22, 0.06]} />
+        <meshStandardMaterial color="#1E293B" roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.42, 2.3]}>
+        <boxGeometry args={[1.84, 0.2, 0.14]} />
         <meshStandardMaterial color="#334155" roughness={0.5} />
       </mesh>
+      {/* Roof Lightbar */}
       <mesh position={[0, 1.66, 1.32]}>
         <boxGeometry args={[1.3, 0.12, 0.24]} />
         <meshStandardMaterial color="#1E293B" roughness={0.4} />
@@ -314,6 +377,18 @@ function HospitalAmbulance({
         <boxGeometry args={[0.48, 0.11, 0.2]} />
         <meshStandardMaterial ref={blueLightRef} color="#0284C7" emissive="#0284C7" emissiveIntensity={1.2} />
       </mesh>
+      {/* Wheel-Well Arches */}
+      {[
+        [-0.96, 0.46, 1.52],
+        [0.96, 0.46, 1.52],
+        [-0.96, 0.46, -1.05],
+        [0.96, 0.46, -1.05],
+      ].map(([ax, ay, az], i) => (
+        <mesh key={`arch-${i}`} position={[ax, ay, az]}>
+          <boxGeometry args={[0.14, 0.44, 0.84]} />
+          <meshStandardMaterial color="#1E293B" roughness={0.75} />
+        </mesh>
+      ))}
       {/* Headlights & Red Taillights on Ambulance */}
       {[-0.64, 0.64].map((hx, i) => (
         <group key={`ahl-${i}`}>
@@ -491,15 +566,17 @@ function HospitalEnvironment() {
       asphaltLot: createAsphaltTexture(2.6, 2.2),
       foliage: createFoliageTexture(),
       bark: createBarkTexture(),
+      contactShadow: createContactShadowTexture(),
     }),
     [],
   );
+  // Muted contextual urban backdrop so the warmly lit Waiting Room cutaway stands out
   const facadeTextures = useMemo(
     () => ({
-      clinic: createBuildingFacadeTexture("#F1F5F9", "#7DD3FC", "#E0F2FE", 6, 8),
-      glass: createBuildingFacadeTexture("#CBD5E1", "#38BDF8", "#BAE6FD", 8, 10),
-      warm: createBuildingFacadeTexture("#E7E5E4", "#64748B", "#FEF3C7", 5, 7),
-      slate: createBuildingFacadeTexture("#DCE4EE", "#475569", "#E2E8F0", 6, 6),
+      clinic: createBuildingFacadeTexture("#E7EDF4", "#8DB4CC", "#DCEAF5", 6, 8),
+      glass: createBuildingFacadeTexture("#D0DAE5", "#6EA3C2", "#C7DFEE", 8, 10),
+      warm: createBuildingFacadeTexture("#E2E0DC", "#7B8794", "#F2EAD9", 5, 7),
+      slate: createBuildingFacadeTexture("#D8E0E9", "#64748B", "#DCE4EC", 6, 6),
     }),
     [],
   );
@@ -620,7 +697,11 @@ function HospitalEnvironment() {
       </group>
 
       {/* Parked 3D Hospital Ambulance at Emergency Canopy */}
-      <HospitalAmbulance position={[3.0, -0.18, 8.2]} rotationY={-Math.PI / 2} />
+      <HospitalAmbulance
+        position={[3.0, -0.18, 8.2]}
+        rotationY={-Math.PI / 2}
+        contactShadowTex={envTex.contactShadow}
+      />
 
       {/* Visitor Parking Bay on Right-Front Side */}
       <group position={[14.2, -0.2, 7.6]}>
@@ -689,8 +770,12 @@ function HospitalEnvironment() {
         );
       })}
 
-      {/* Instanced Campus Park Trees (2 draw calls total!) */}
-      <InstancedCampusTrees foliageTex={envTex.foliage} barkTex={envTex.bark} />
+      {/* Instanced Campus Park Trees (5 draw calls total for 15 multi-clustered trees!) */}
+      <InstancedCampusTrees
+        foliageTex={envTex.foliage}
+        barkTex={envTex.bark}
+        contactShadowTex={envTex.contactShadow}
+      />
     </group>
   );
 }

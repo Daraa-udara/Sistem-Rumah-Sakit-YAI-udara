@@ -29,7 +29,7 @@ export const STATUS_META: Record<SeatStatus, StatusVisualMeta> = {
   PAIN_DISTRESS: {
     status: "PAIN_DISTRESS",
     alertLevel: "ORANGE",
-    label: "Acute Pain · Distress",
+    label: "Pain Alert · Urgent",
     shortLabel: "PAIN ALERT",
     hex: "#EA580C",
     glowRgba: "rgba(234, 88, 12, 0.18)",

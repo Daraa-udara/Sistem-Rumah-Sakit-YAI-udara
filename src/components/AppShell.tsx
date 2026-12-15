@@ -110,7 +110,7 @@ function ClinicianAccountChip() {
             {initials || "DR"}
           </span>
         )}
-        <span className="hidden max-w-[120px] truncate text-xs font-semibold text-slate-800 sm:inline">
+        <span className="hidden max-w-[190px] truncate text-xs font-semibold text-slate-800 sm:inline">
           {user.name}
         </span>
         <ChevronDown className="h-3.5 w-3.5 text-slate-500" />

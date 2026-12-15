@@ -91,42 +91,115 @@ export function SurgeTourControl({ compact = false }: { compact?: boolean }) {
   );
 }
 
+function summarizeSeatStatus(seat: {
+  id: string;
+  status: SeatStatus;
+  metrics: { headTiltDeg: number; painScore: number };
+}) {
+  if (seat.status === "CRITICAL_FAINT") {
+    return `Faint detected · ${seat.metrics.headTiltDeg.toFixed(0)}° slump`;
+  }
+  if (seat.status === "PAIN_DISTRESS") {
+    return `Pain Alert · ${seat.metrics.painScore}% grimace`;
+  }
+  if (seat.status === "SLEEPING_WARNING") {
+    return `Sleeping check-in · upright`;
+  }
+  if (seat.status === "DISPATCHED") {
+    return `Nurse en route → ER Bay`;
+  }
+  return `Conscious · vitals stable`;
+}
+
 export function TourEventFeed({ onPick }: { onPick: (seatId: string) => void }) {
+  const seats = useWardStore((s) => s.seats);
   const events = useWardStore((s) => s.events);
-  const recent = events.slice(0, 3);
-  if (!recent.length) return null;
+
+  // Deduplicated live feed synced 1-to-1 with active seat alerts (never duplicates rows or clips awkwardly)
+  const items: { key: string; seatId: string; summary: string; severity: "critical" | "warn" | "info" }[] = [];
+  const seen = new Set<string>();
+
+  for (const seat of seats) {
+    if (
+      seat.status === "CRITICAL_FAINT" ||
+      seat.status === "PAIN_DISTRESS" ||
+      seat.status === "SLEEPING_WARNING" ||
+      seat.status === "DISPATCHED"
+    ) {
+      const key = `${seat.id}:${seat.status}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({
+        key,
+        seatId: seat.id,
+        summary: summarizeSeatStatus(seat),
+        severity:
+          seat.status === "CRITICAL_FAINT"
+            ? "critical"
+            : seat.status === "PAIN_DISTRESS" || seat.status === "SLEEPING_WARNING"
+              ? "warn"
+              : "info",
+      });
+    }
+  }
+
+  // Fallback to latest deduplicated event if all seats are currently SAFE
+  if (items.length === 0) {
+    for (const e of events) {
+      const key = `${e.seatId}:${e.kind}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({
+        key,
+        seatId: e.seatId,
+        summary: e.detail.length > 32 ? `${e.detail.slice(0, 31)}…` : e.detail,
+        severity:
+          e.kind === "CODE_BLUE_FAINT"
+            ? "critical"
+            : e.kind === "PAIN_ALERT" || e.kind === "SLEEPING_ALERT"
+              ? "warn"
+              : "info",
+      });
+      if (items.length >= 3) break;
+    }
+  }
+
+  const visibleItems = items.slice(0, 3);
+  if (!visibleItems.length) return null;
 
   return (
-    <div className="pointer-events-auto w-[268px] rounded-2xl border border-slate-200 bg-white/94 p-2.5 text-[11px] shadow-md">
-      <div className="mb-1 px-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-sky-700">
-        Live Waiting Room Telemetry
+    <div className="pointer-events-auto w-[274px] rounded-2xl border border-slate-200 bg-white/95 p-2.5 text-[11px] shadow-md">
+      <div className="mb-1 flex items-center justify-between px-1 text-[9.5px] font-bold uppercase tracking-[0.12em] text-sky-700">
+        <span>Live Waiting Room Feed</span>
+        <span className="font-mono text-[9px] text-slate-400">{visibleItems.length} active</span>
       </div>
       <AnimatePresence initial={false}>
-        {recent.map((e) => {
-          const critical = e.kind === "CODE_BLUE_FAINT";
-          const warn = e.kind === "PAIN_ALERT" || e.kind === "SLEEPING_ALERT";
-          return (
-            <motion.button
-              key={e.id}
-              layout
-              initial={{ opacity: 0, y: -5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              onClick={() => onPick(e.seatId)}
-              title={e.detail}
-              className="flex w-full items-baseline gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-slate-100"
+        {visibleItems.map((item) => (
+          <motion.button
+            key={item.key}
+            layout
+            initial={{ opacity: 0, y: -5 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            onClick={() => onPick(item.seatId)}
+            className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-slate-100"
+          >
+            <span
+              className={`shrink-0 font-mono font-bold ${
+                item.severity === "critical"
+                  ? "text-rose-600"
+                  : item.severity === "warn"
+                    ? "text-amber-700"
+                    : "text-violet-700"
+              }`}
             >
-              <span
-                className={`shrink-0 font-mono font-bold ${
-                  critical ? "text-rose-600" : warn ? "text-amber-700" : "text-sky-700"
-                }`}
-              >
-                {e.seatId}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-slate-700">{e.detail}</span>
-            </motion.button>
-          );
-        })}
+              {item.seatId}
+            </span>
+            <span className="min-w-0 flex-1 whitespace-nowrap text-slate-700">
+              {item.summary}
+            </span>
+          </motion.button>
+        ))}
       </AnimatePresence>
     </div>
   );

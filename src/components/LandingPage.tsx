@@ -33,7 +33,7 @@ import {
 import DioramaClientWrapper from "@/components/three/DioramaClientWrapper";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { useAuth } from "@/components/AuthProvider";
-import { CLINICAL_BASELINE, summarizeSafetyImpact } from "@/lib/clinicalMath";
+import { summarizeSafetyImpact } from "@/lib/clinicalMath";
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -78,7 +78,7 @@ const CORE_PILLARS = [
     accent: "text-rose-600",
     barColor: "bg-rose-500",
     points: [
-      "4-tier clinical acuity: SAFE, SLEEPING, PAIN DISTRESS & CODE BLUE",
+      "4-tier clinical acuity: SAFE, SLEEPING, PAIN ALERT & CODE BLUE",
       "Zero-Video Privacy Blueprint Wireframe masks patient identity on-screen",
       "Clear 3D floor pathways guide rapid transfers to the Doctor Door",
     ],
@@ -92,7 +92,7 @@ const CORE_PILLARS = [
     barColor: "bg-violet-500",
     points: [
       "Automatic fallback clinical rule engine works with zero API keys",
-      "Firebase RTDB (0ms status push / 1.5s heartbeat) + BroadcastChannel",
+      "Firebase RTDB (instant local / 1.5s RTDB sync) + BroadcastChannel",
       "Tamper-evident FNV-1a hash-chained clinical incident audit trail",
     ],
   },
@@ -136,7 +136,7 @@ const PIPELINE_STEPS = [
 const CLINICAL_STATES = [
   { name: "SAFE", hex: "#059669", desc: "EAR ≥ 0.18 · Upright · Phone Guard OK" },
   { name: "SLEEPING", hex: "#D97706", desc: "Eyes closed ≥ 5m (5s Demo) · Check-In" },
-  { name: "PAIN DISTRESS", hex: "#EA580C", desc: "Grimace ≥ 62% or Chest/Head Clutch" },
+  { name: "PAIN ALERT", hex: "#EA580C", desc: "Grimace ≥ 62% or Chest/Head Clutch" },
   { name: "CODE BLUE", hex: "#E11D48", desc: "Eyes closed + Tilt ≥ 28° for ≥ 2s" },
   { name: "DISPATCHED", hex: "#7C3AED", desc: "Nurse rushing patient → Doctor Bay" },
 ];
@@ -298,7 +298,7 @@ export default function LandingPage() {
           pointerEvents: showRail ? "auto" : "none",
         }}
         transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
-        className="fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-1.5 rounded-full border border-slate-200/90 bg-white/92 p-1.5 shadow-lg backdrop-blur-md xl:flex 2xl:right-5 2xl:rounded-2xl 2xl:p-2"
+        className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-1.5 rounded-2xl border border-slate-200/90 bg-white/92 p-2 shadow-lg backdrop-blur-md 2xl:flex"
       >
         {CHAPTERS.map((ch) => {
           const active = activeChapter === ch.id;
@@ -396,7 +396,7 @@ export default function LandingPage() {
               { label: "Video Egress", value: "0 Bytes", sub: "100% browser edge CV", cls: "text-emerald-700", bar: "bg-emerald-500" },
               { label: "Syncope Trigger", value: "2.0 sec", sub: "EAR < 0.18 + Tilt ≥ 28°", cls: "text-rose-600", bar: "bg-rose-500" },
               { label: "HUD Frame Rate", value: "60 FPS", sub: "Decoupled rAF canvas", cls: "text-sky-700", bar: "bg-sky-500" },
-              { label: "Cloud Sync", value: "0ms / 1.5s", sub: "RTDB + BroadcastChannel", cls: "text-violet-700", bar: "bg-violet-500" },
+              { label: "Cloud Sync", value: "Instant local / 1.5s RTDB", sub: "BroadcastChannel + Firebase", cls: "text-violet-700 !text-lg sm:!text-xl leading-tight", bar: "bg-violet-500" },
             ].map((item, idx) => (
               <motion.div
                 key={item.label}
@@ -683,8 +683,8 @@ export default function LandingPage() {
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-slate-600">
                 Adjust waiting room seating capacity and daily patient volume. Compares manual
-                visual frontdesk checks ({CLINICAL_BASELINE.manualDetectionSec}s avg lag) against
-                AegisMed Edge-AI ({CLINICAL_BASELINE.aiDetectionSec}s instant detection).
+                visual frontdesk checks ({impact.avgManualLatencySec}s avg lag) against
+                AegisMed Edge-AI ({impact.avgAiLatencySec}s instant detection).
               </p>
 
               <div className="panel mt-7 space-y-5 p-5">
