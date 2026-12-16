@@ -25,22 +25,184 @@ const EVERYDAY_ATTIRE = [
 ];
 const SKIN_TONES = ["#E8BE9E", "#D9A47D", "#C48A64", "#F0CAAE"];
 
+// Shared GPU-friendly unit geometries & materials for 60 FPS holographic AI skeletons
+const HOLO_GEOS = {
+  boneUnit: new THREE.CylinderGeometry(1, 1, 1, 8),
+  vertebra: new THREE.SphereGeometry(0.018, 8, 6),
+  joint: new THREE.SphereGeometry(0.024, 8, 6),
+  rib: new THREE.TorusGeometry(0.145, 0.0085, 6, 18),
+  pelvis: new THREE.TorusGeometry(0.115, 0.01, 6, 18),
+  skull: new THREE.IcosahedronGeometry(0.122, 1),
+  eyeRing: new THREE.RingGeometry(0.012, 0.02, 12),
+};
+
+const holoMatCache = new Map<
+  string,
+  {
+    bone: THREE.MeshStandardMaterial;
+    skull: THREE.MeshBasicMaterial;
+    eye: THREE.MeshBasicMaterial;
+  }
+>();
+
+function getHoloMaterials(color: string) {
+  let entry = holoMatCache.get(color);
+  if (!entry) {
+    entry = {
+      bone: new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: 1.55,
+        transparent: true,
+        opacity: 0.86,
+        depthWrite: false,
+      }),
+      skull: new THREE.MeshBasicMaterial({
+        color,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.68,
+        depthWrite: false,
+      }),
+      eye: new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.96,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    };
+    holoMatCache.set(color, entry);
+  }
+  return entry;
+}
+
+/** Thin glowing bone cylinder connecting two 3D anatomical joints (zero geometry allocation) */
+function HoloBone({
+  a,
+  b,
+  color,
+  radius = 0.011,
+}: {
+  a: [number, number, number];
+  b: [number, number, number];
+  color: string;
+  radius?: number;
+}) {
+  const { pos, quat, len } = useMemo(() => {
+    const va = new THREE.Vector3(...a);
+    const vb = new THREE.Vector3(...b);
+    const dir = new THREE.Vector3().subVectors(vb, va);
+    const length = Math.max(0.01, dir.length());
+    const mid = new THREE.Vector3().addVectors(va, vb).multiplyScalar(0.5);
+    const q = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      dir.clone().normalize(),
+    );
+    return { pos: [mid.x, mid.y, mid.z] as [number, number, number], quat: q, len: length };
+  }, [a, b]);
+
+  const mats = getHoloMaterials(color);
+
+  return (
+    <mesh
+      position={pos}
+      quaternion={quat}
+      scale={[radius, len, radius]}
+      geometry={HOLO_GEOS.boneUnit}
+      material={mats.bone}
+    />
+  );
+}
+
+/** Translucent Holographic Cyan/Emerald/Crimson Anatomical Ribcage & Spine Overlay */
+function HolographicAnatomicalTorso({ color }: { color: string }) {
+  const mats = getHoloMaterials(color);
+  return (
+    <group position={[0, 0, 0.03]}>
+      <HoloBone a={[0, 0.02, -0.02]} b={[0, 0.48, -0.01]} color={color} radius={0.013} />
+      {[0.08, 0.16, 0.24, 0.32, 0.4, 0.46].map((vy, i) => (
+        <mesh
+          key={`v-${i}`}
+          position={[0, vy, -0.015]}
+          geometry={HOLO_GEOS.vertebra}
+          material={mats.bone}
+        />
+      ))}
+      {[0.2, 0.26, 0.32, 0.38].map((ry, i) => {
+        const sc = i === 1 || i === 2 ? 1.08 : 0.95;
+        return (
+          <mesh
+            key={`rib-${i}`}
+            position={[0, ry, 0.01]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={[1.05 * sc, 0.72 * sc, 1]}
+            geometry={HOLO_GEOS.rib}
+            material={mats.bone}
+          />
+        );
+      })}
+      <HoloBone a={[-0.185, 0.43, 0.0]} b={[0.185, 0.43, 0.0]} color={color} radius={0.011} />
+      {[
+        [-0.185, 0.43, 0.0],
+        [0.185, 0.43, 0.0],
+        [0, 0.02, 0.0],
+      ].map(([jx, jy, jz], i) => (
+        <mesh
+          key={`j-${i}`}
+          position={[jx, jy, jz]}
+          geometry={HOLO_GEOS.joint}
+          material={mats.bone}
+        />
+      ))}
+      <mesh
+        position={[0, 0.04, 0.01]}
+        rotation={[Math.PI / 2, 0, 0]}
+        scale={[1.1, 0.65, 1]}
+        geometry={HOLO_GEOS.pelvis}
+        material={mats.bone}
+      />
+    </group>
+  );
+}
+
+/** Holographic Wireframe Cranium & Luminous Eye-Aspect-Ratio (EAR) Landmark Rings */
+function HolographicSkullMesh({ color }: { color: string }) {
+  const mats = getHoloMaterials(color);
+  return (
+    <group position={[0, 0.165, 0.015]}>
+      <mesh scale={[0.96, 1.12, 1.02]} geometry={HOLO_GEOS.skull} material={mats.skull} />
+      {[-0.038, 0.038].map((ex, i) => (
+        <mesh
+          key={i}
+          position={[ex, 0.015, 0.112]}
+          geometry={HOLO_GEOS.eyeRing}
+          material={mats.eye}
+        />
+      ))}
+    </group>
+  );
+}
+
 /**
  * Articulated, proportionally believable 3D Seated Patient.
  * - Capsule limbs, rounded shoulders, grounded contact shadow, natural attire tones.
  * - Renders a tiny glowing smartphone prop for Seat B1 ("Phone Safe").
  * - Supports the Landing Page's 6-second auto-play Hero Loop on Seat A4 without mutating store alarms.
+ * - Supports glowing holographic AI Detection anatomical skeleton & eye landmark overlay.
  */
 function SeatedPatient({
   seat,
   idx,
   heroDemoPhase,
   contactShadowTex,
+  showAiDetection = false,
 }: {
   seat: SeatState;
   idx: number;
   heroDemoPhase?: HeroDemoPhase;
   contactShadowTex?: THREE.CanvasTexture;
+  showAiDetection?: boolean;
 }) {
   const upperRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
@@ -134,6 +296,13 @@ function SeatedPatient({
 
   if (!coords || seat.status === "EMPTY") return null;
 
+  const holoHex =
+    effectiveStatus === "CRITICAL_FAINT"
+      ? "#FF3B5C"
+      : holdingPhone
+        ? "#10B981"
+        : "#00E5FF";
+
   return (
     <group position={[coords[0], 0, coords[1]]}>
       {/* Soft Grounded Contact Shadow beneath Feet */}
@@ -161,6 +330,12 @@ function SeatedPatient({
             <boxGeometry args={[0.095, 0.068, 0.2]} />
             <meshStandardMaterial color="#1E293B" roughness={0.52} />
           </mesh>
+          {showAiDetection && (
+            <>
+              <HoloBone a={[lx, 0.535, 0.06]} b={[lx, 0.535, 0.37]} color={holoHex} radius={0.01} />
+              <HoloBone a={[lx, 0.535, 0.37]} b={[lx, 0.08, 0.38]} color={holoHex} radius={0.009} />
+            </>
+          )}
         </group>
       ))}
 
@@ -247,7 +422,16 @@ function SeatedPatient({
             <sphereGeometry args={[0.115, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
             <meshStandardMaterial color="#18181B" roughness={0.75} />
           </mesh>
+          {showAiDetection && <HolographicSkullMesh color={holoHex} />}
         </group>
+
+        {/* Holographic Anatomical Skeleton Overlay during AI Detection */}
+        {showAiDetection && <HolographicAnatomicalTorso color={holoHex} />}
+
+        {/* Emerald Phone-Glance Vector connecting Eyes -> Smartphone on Phone-Safe Patient */}
+        {showAiDetection && holdingPhone && (
+          <HoloBone a={[0, 0.66, 0.14]} b={[0, 0.24, 0.34]} color="#10B981" radius={0.008} />
+        )}
       </group>
     </group>
   );
@@ -437,8 +621,10 @@ function DispatchedNurseRunner({
 
 export default function WardCharacters({
   heroDemoPhase = null,
+  showAiDetection = false,
 }: {
   heroDemoPhase?: HeroDemoPhase;
+  showAiDetection?: boolean;
 }) {
   const seats = useWardStore((s) => s.seats);
   const activeDispatches = useWardStore((s) => s.activeDispatches);
@@ -478,6 +664,7 @@ export default function WardCharacters({
           idx={idx}
           heroDemoPhase={heroDemoPhase}
           contactShadowTex={contactShadowTex}
+          showAiDetection={showAiDetection}
         />
       ))}
       {activeDispatches.map((d) => (

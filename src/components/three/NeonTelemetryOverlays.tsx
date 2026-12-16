@@ -119,6 +119,7 @@ function FloatingSeatHalo({
   z,
   hex,
   isCodeBlue,
+  isPhoneGuard,
   isAlert,
   subtle,
 }: {
@@ -126,12 +127,26 @@ function FloatingSeatHalo({
   z: number;
   hex: string;
   isCodeBlue: boolean;
+  isPhoneGuard: boolean;
   isAlert: boolean;
   subtle: boolean;
 }) {
   const haloRef = useRef<THREE.Group>(null);
   const strobeRingRef = useRef<THREE.Mesh>(null);
   const strobeMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const phoneHaloRef = useRef<THREE.Mesh>(null);
+  const hexFrameRef = useRef<THREE.LineLoop>(null);
+
+  const hexGeo = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+      pts.push(new THREE.Vector3(Math.cos(a) * 0.62, Math.sin(a) * 0.56, 0));
+    }
+    return new THREE.BufferGeometry().setFromPoints(pts);
+  }, []);
+
+  useEffect(() => () => hexGeo.dispose(), [hexGeo]);
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
@@ -144,6 +159,13 @@ function FloatingSeatHalo({
       const s = 0.68 + wave * 1.15;
       strobeRingRef.current.scale.set(s, s, 1);
       strobeMatRef.current.opacity = 0.78 * (1 - wave);
+    }
+    if (isCodeBlue && hexFrameRef.current) {
+      hexFrameRef.current.position.y = 0.88 + Math.sin(t * 2.4) * 0.03;
+    }
+    if (isPhoneGuard && phoneHaloRef.current) {
+      const sc = 1 + Math.sin(t * 2.2) * 0.04;
+      phoneHaloRef.current.scale.set(sc, sc, 1);
     }
   });
 
@@ -173,8 +195,47 @@ function FloatingSeatHalo({
         </group>
       )}
 
+      {isPhoneGuard && (
+        <group>
+          <mesh ref={phoneHaloRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.024, 0]}>
+            <ringGeometry args={[0.56, 0.68, 36]} />
+            <meshStandardMaterial
+              color="#10B981"
+              emissive="#10B981"
+              emissiveIntensity={1.35}
+              transparent
+              opacity={0.9}
+              side={THREE.DoubleSide}
+              depthWrite={false}
+            />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.018, 0]}>
+            <circleGeometry args={[0.56, 32]} />
+            <meshBasicMaterial
+              color="#10B981"
+              transparent
+              opacity={0.12}
+              side={THREE.DoubleSide}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
+      )}
+
       {isCodeBlue && (
         <>
+          {/* Dual-Tone Waist AI Radar Ring (Crimson Inner + Cyan Outer) */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.56, 0.06]}>
+            <ringGeometry args={[0.48, 0.55, 36]} />
+            <meshBasicMaterial color="#FF3B5C" transparent opacity={0.85} side={THREE.DoubleSide} depthWrite={false} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.555, 0.06]}>
+            <ringGeometry args={[0.63, 0.69, 36]} />
+            <meshBasicMaterial color="#00E5FF" transparent opacity={0.78} side={THREE.DoubleSide} depthWrite={false} />
+          </mesh>
+          <lineLoop ref={hexFrameRef} geometry={hexGeo} position={[0, 0.88, 0.36]}>
+            <lineBasicMaterial color="#FF3B5C" transparent opacity={0.75} />
+          </lineLoop>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.022, 0]}>
             <ringGeometry args={[0.56, 0.68, 32]} />
             <meshBasicMaterial
@@ -222,6 +283,7 @@ function FloatingSeatHalo({
 const ANCHOR_POINTS: Record<string, [number, number, number]> = {
   "callout-a4": [SEAT_COORDS.A4[0], 1.95, SEAT_COORDS.A4[1]],
   "callout-b1": [SEAT_COORDS.B1[0], 1.92, SEAT_COORDS.B1[1]],
+  "callout-a1": [SEAT_COORDS.A1[0], 1.85, SEAT_COORDS.A1[1]],
   "callout-dispatch": [0.35, 1.55, -2.95],
   ...Object.fromEntries(
     Object.entries(SEAT_COORDS).map(([id, [x, z]]) => [`seat-${id}`, [x, 1.72, z]]),
@@ -358,6 +420,10 @@ export default function NeonTelemetryOverlays({
               : "CRITICAL_FAINT"
             : seat.status;
         const meta = getStatusMeta(effectiveStatus);
+        const isPhoneGuard =
+          seat.postureContext === "LOOKING_DOWN_PHONE" &&
+          effectiveStatus === "SAFE" &&
+          (station === 1 || !minimalMode);
         return (
           <FloatingSeatHalo
             key={`halo-${seat.id}`}
@@ -365,6 +431,7 @@ export default function NeonTelemetryOverlays({
             z={coords[1]}
             hex={meta.hex}
             isCodeBlue={effectiveStatus === "CRITICAL_FAINT"}
+            isPhoneGuard={isPhoneGuard}
             isAlert={isAlertStatus(effectiveStatus)}
             subtle={minimalMode}
           />
@@ -461,21 +528,32 @@ export function SpatialCalloutLayer({
         </div>
       )}
 
-      {/* 2. Station 1 (AI Detection): Phone-Safe Spotlight on Seat B1 */}
+      {/* 2. Station 1 (AI Detection): Phone-Safe Spotlight on Seat B1 + Normal Posture Pill on Seat A1 */}
       {!minimalMode && station === 1 && !selectedSeatId && (
-        <div
-          ref={bindRef("callout-b1")}
-          style={{ opacity: 0 }}
-          className="absolute left-0 top-0 z-20 will-change-transform"
-        >
-          <div className="flex flex-col items-center">
-            <div className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-300 bg-white/96 px-3 py-1 text-[10.5px] font-bold text-emerald-800 shadow-lg">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              <span>B1 · Phone Lookdown Filtered Safe</span>
+        <>
+          <div
+            ref={bindRef("callout-b1")}
+            style={{ opacity: 0 }}
+            className="absolute left-0 top-0 z-20 will-change-transform"
+          >
+            <div className="flex flex-col items-center">
+              <div className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-400/90 bg-emerald-950/82 px-3 py-1 text-[10.5px] font-bold text-white shadow-lg backdrop-blur-md">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
+                <span className="font-mono">B1 · PHONE GUARD · SAFE</span>
+              </div>
+              <div className="h-2.5 w-px bg-emerald-400/80" />
             </div>
-            <div className="h-2.5 w-px bg-emerald-400/80" />
           </div>
-        </div>
+          <div
+            ref={bindRef("callout-a1")}
+            style={{ opacity: 0 }}
+            className="absolute left-0 top-0 z-15 will-change-transform"
+          >
+            <div className="flex items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-300/70 bg-slate-900/72 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold text-cyan-100 shadow-md backdrop-blur-md">
+              SAFE · NORMAL POSTURE
+            </div>
+          </div>
+        </>
       )}
 
       {/* 3. Station 3 (Nurse Dispatch): Corridor SLA Callout */}

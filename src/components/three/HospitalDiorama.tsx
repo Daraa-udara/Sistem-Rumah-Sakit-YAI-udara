@@ -245,6 +245,7 @@ function HospitalDiorama({
   active = true,
   heroDemoPhase = null,
   minimalMode = false,
+  aiMeshOverride = false,
 }: {
   station?: number;
   roofOpen?: boolean;
@@ -257,9 +258,21 @@ function HospitalDiorama({
   active?: boolean;
   heroDemoPhase?: HeroDemoPhase;
   minimalMode?: boolean;
+  aiMeshOverride?: boolean;
 }) {
   const [contextLost, setContextLost] = useState(false);
   const overlayDomRef = useRef<Map<string, HTMLDivElement | null>>(new Map());
+  const storePrivacy = useWardStore((s) => s.settings.privacyWireframe);
+  const seatA4CodeBlue = useWardStore(
+    (s) => s.seats.find((seat) => seat.id === "A4")?.status === "CRITICAL_FAINT",
+  );
+  const alertActive =
+    heroDemoPhase === "slump" ||
+    heroDemoPhase === "alert" ||
+    heroDemoPhase === "dispatch" ||
+    (!orbitEnabled && (station === 2 || station === 3)) ||
+    (orbitEnabled && seatA4CodeBlue);
+  const showAiDetection = aiMeshOverride || storePrivacy || (!orbitEnabled && station === 1);
 
   return (
     <div className="relative h-full w-full">
@@ -316,8 +329,12 @@ function HospitalDiorama({
         )}
 
         <HospitalEnvironment />
-        <WaitingRoomInterior roofOpen={roofOpen} emphasizeCameras={station === 1} />
-        <WardCharacters heroDemoPhase={heroDemoPhase} />
+        <WaitingRoomInterior
+          roofOpen={roofOpen}
+          emphasizeCameras={!orbitEnabled && station === 1}
+          alertActive={alertActive}
+        />
+        <WardCharacters heroDemoPhase={heroDemoPhase} showAiDetection={showAiDetection} />
         <NeonTelemetryOverlays
           roofOpen={roofOpen}
           heroDemoPhase={heroDemoPhase}

@@ -176,6 +176,7 @@ export default function DioramaClientWrapper() {
   const [orbitEnabled, setOrbitEnabled] = useState(false);
   const [resetTick, setResetTick] = useState(0);
   const [showLabels, setShowLabels] = useState(true);
+  const [aiMesh, setAiMesh] = useState(false);
   const [webglOk, setWebglOk] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
   const [visible, setVisible] = useState(true);
@@ -347,6 +348,7 @@ export default function DioramaClientWrapper() {
               active={visible}
               heroDemoPhase={minimalMode ? heroDemoPhase : null}
               minimalMode={minimalMode}
+              aiMeshOverride={aiMesh}
             />
           </WebGLErrorBoundary>
         ) : (
@@ -690,6 +692,17 @@ export default function DioramaClientWrapper() {
               <Layers className="h-4 w-4" />
             </button>
             <button
+              onClick={() => setAiMesh((v) => !v)}
+              title={aiMesh ? "Hide AI Skeleton Mesh" : "Show AI Skeleton Mesh"}
+              className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
+                aiMesh || station === 1
+                  ? "border-cyan-400 bg-cyan-50 text-cyan-700"
+                  : "border-slate-200 bg-white/95 text-slate-700 hover:border-sky-400"
+              }`}
+            >
+              <Eye className="h-4 w-4" />
+            </button>
+            <button
               onClick={() => setShowLabels((v) => !v)}
               title={showLabels ? "Hide 3D Callouts" : "Show 3D Callouts"}
               className={`grid h-10 w-10 place-items-center rounded-full border shadow-md transition-all active:scale-95 ${
@@ -729,6 +742,7 @@ export function DashboardScene3D() {
   const selectSeat = useWardStore((s) => s.selectSeat);
   const seats = useWardStore((s) => s.seats);
   const [showLabels, setShowLabels] = useState(true);
+  const [aiMesh, setAiMesh] = useState(true);
   const [roofOpen, setRoofOpen] = useState(true);
   const [webglOk, setWebglOk] = useState(true);
 
@@ -755,6 +769,13 @@ export function DashboardScene3D() {
         </div>
 
         <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setAiMesh((v) => !v)}
+            className="btn-ghost !px-2.5 !py-1 !text-[11px]"
+          >
+            <Activity className="h-3.5 w-3.5 text-cyan-600" />
+            {aiMesh ? "AI Mesh On" : "AI Mesh Off"}
+          </button>
           <button
             onClick={() => setRoofOpen((v) => !v)}
             className="btn-ghost !px-2.5 !py-1 !text-[11px]"
@@ -785,6 +806,7 @@ export function DashboardScene3D() {
               enableZoom={true}
               active={true}
               minimalMode={false}
+              aiMeshOverride={aiMesh}
             />
           </WebGLErrorBoundary>
         ) : (

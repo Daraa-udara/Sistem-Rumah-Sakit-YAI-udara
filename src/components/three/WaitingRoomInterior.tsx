@@ -725,64 +725,184 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
 /* Interior Clinical Equipment & Furniture                                    */
 /* -------------------------------------------------------------------------- */
 
-/** Wall-mounted PTZ / Dome Smart AI Camera with glowing status LED & volumetric FOV cone */
+/** Sculpted Wall-Mounted Smart AI Dome/PTZ Camera with Pulsing LED Ring & Alert-Reactive Volumetric Frustum */
 function SmartCctvCamera({
   position,
   rotationY,
   emphasized = false,
+  alertRed = false,
 }: {
   position: [number, number, number];
   rotationY: number;
   emphasized?: boolean;
+  alertRed?: boolean;
 }) {
+  const ledRingRef = useRef<THREE.MeshStandardMaterial>(null);
+  const coneMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const scanRingRef = useRef<THREE.Mesh>(null);
+
+  const tintHex = alertRed ? "#FF3B5C" : "#00E5FF";
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    const pulse = 0.5 + 0.5 * Math.sin(t * (alertRed ? 6.5 : 2.6));
+    if (ledRingRef.current) {
+      ledRingRef.current.emissiveIntensity = alertRed ? 1.5 + pulse * 1.4 : 1.0 + pulse * 0.9;
+    }
+    if (coneMatRef.current) {
+      const baseOp = alertRed ? 0.14 : emphasized ? 0.15 : 0.06;
+      coneMatRef.current.opacity = baseOp + pulse * 0.025;
+    }
+    if (scanRingRef.current) {
+      const wave = (t * (alertRed ? 1.1 : 0.55)) % 1;
+      scanRingRef.current.position.z = 0.45 + wave * 4.4;
+      const sc = 0.18 + wave * 1.0;
+      scanRingRef.current.scale.set(sc, sc, 1);
+    }
+  });
+
   return (
     <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Wall mounting baseplate */}
+      {/* Sculpted Brushed-Steel Wall Baseplate */}
       <mesh>
-        <boxGeometry args={[0.16, 0.16, 0.12]} />
-        <meshStandardMaterial color="#475569" metalness={0.55} roughness={0.32} />
+        <cylinderGeometry args={[0.11, 0.125, 0.06, 18]} />
+        <meshStandardMaterial color="#CBD5E1" metalness={0.7} roughness={0.26} />
       </mesh>
-      {/* Articulated gooseneck arm */}
+      {/* Articulated Gooseneck Arm */}
       <mesh position={[0, -0.02, 0.14]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.032, 0.04, 0.2, 10]} />
-        <meshStandardMaterial color="#94A3B8" metalness={0.65} roughness={0.28} />
+        <cylinderGeometry args={[0.028, 0.036, 0.24, 12]} />
+        <meshStandardMaterial color="#94A3B8" metalness={0.75} roughness={0.24} />
       </mesh>
-      {/* Sleek PTZ Housing + Glass Optical Dome + Status LED */}
-      <group position={[0, -0.05, 0.24]} rotation={[0.42, 0, 0]}>
-        <mesh castShadow>
-          <boxGeometry args={[0.22, 0.15, 0.34]} />
-          <meshStandardMaterial color="#F8FAFC" metalness={0.25} roughness={0.26} />
+      {/* Sleek Matte-White Rounded Smart AI Dome Housing */}
+      <group position={[0, -0.06, 0.27]} rotation={[0.46, 0, 0]}>
+        {/* Sculpted White Bullet/Dome Enclosure */}
+        <mesh castShadow rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.115, 0.135, 0.24, 22]} />
+          <meshStandardMaterial color="#F8FAFC" metalness={0.14} roughness={0.24} />
         </mesh>
-        <mesh position={[0, -0.04, 0.04]}>
-          <sphereGeometry args={[0.082, 12, 10]} />
+        {/* Brushed Aluminum Trim Collar */}
+        <mesh position={[0, 0, 0.115]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.105, 0.115, 0.035, 22]} />
+          <meshStandardMaterial color="#CBD5E1" metalness={0.72} roughness={0.22} />
+        </mesh>
+        {/* Dark Optical Glass Hemisphere Dome */}
+        <mesh position={[0, 0, 0.13]}>
+          <sphereGeometry args={[0.088, 18, 14]} />
           <meshPhysicalMaterial
-            color="#0F172A"
-            roughness={0.08}
-            metalness={0.15}
+            color="#0B1220"
+            roughness={0.06}
+            metalness={0.18}
             clearcoat={1}
           />
         </mesh>
-        {/* Lens bezel */}
-        <mesh position={[0, 0, 0.175]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.055, 0.06, 0.04, 12]} />
-          <meshStandardMaterial color="#0284C7" metalness={0.4} roughness={0.22} />
-        </mesh>
-        {/* Active AI Edge Status LED */}
-        <mesh position={[0.075, 0.048, 0.172]}>
-          <sphereGeometry args={[0.016, 8, 8]} />
+        {/* Pulsing Glowing Status LED Ring */}
+        <mesh position={[0, 0, 0.135]}>
+          <torusGeometry args={[0.094, 0.011, 10, 26]} />
           <meshStandardMaterial
-            color="#10B981"
-            emissive="#10B981"
-            emissiveIntensity={emphasized ? 2.2 : 1.3}
+            ref={ledRingRef}
+            color={tintHex}
+            emissive={tintHex}
+            emissiveIntensity={1.6}
           />
         </mesh>
-        {/* Volumetric Translucent AI Detection Cone */}
-        <mesh position={[0, 0, 2.55]} rotation={[-Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[1.95, 4.7, 20, 1, true]} />
+        {/* Volumetric Additive AI Scanning Frustum Cone */}
+        <mesh position={[0, 0, 2.65]} rotation={[-Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[2.1, 4.9, 24, 1, true]} />
           <meshBasicMaterial
-            color={emphasized ? "#0EA5E9" : "#0284C7"}
+            ref={coneMatRef}
+            color={tintHex}
             transparent
-            opacity={emphasized ? 0.12 : 0.055}
+            opacity={emphasized ? 0.15 : 0.06}
+            blending={THREE.AdditiveBlending}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
+        </mesh>
+        {/* Traveling Volumetric Scan Pulse Ring Inside Frustum (Active in AI Detection & Alert) */}
+        {(emphasized || alertRed) && (
+          <mesh ref={scanRingRef} position={[0, 0, 1.5]}>
+            <ringGeometry args={[1.65, 1.76, 28]} />
+            <meshBasicMaterial
+              color={tintHex}
+              transparent
+              opacity={alertRed ? 0.42 : 0.36}
+              side={THREE.DoubleSide}
+              depthWrite={false}
+            />
+          </mesh>
+        )}
+      </group>
+    </group>
+  );
+}
+
+/** Sleek Center Overhead Pendant Matte-White AI Dome Camera Mounted on Cantilever Boom */
+function PendantCeilingAiDome({
+  emphasized = false,
+  alertRed = false,
+}: {
+  emphasized?: boolean;
+  alertRed?: boolean;
+}) {
+  const ledRef = useRef<THREE.MeshStandardMaterial>(null);
+  const coneRef = useRef<THREE.MeshBasicMaterial>(null);
+  const tintHex = alertRed ? "#FF3B5C" : "#00E5FF";
+
+  useFrame((state) => {
+    const pulse = 0.5 + 0.5 * Math.sin(state.clock.elapsedTime * (alertRed ? 6.5 : 2.6));
+    if (ledRef.current) {
+      ledRef.current.emissiveIntensity = alertRed ? 1.5 + pulse * 1.4 : 1.0 + pulse * 0.8;
+    }
+    if (coneRef.current) {
+      const base = alertRed ? 0.12 : emphasized ? 0.13 : 0.045;
+      coneRef.current.opacity = base + pulse * 0.02;
+    }
+  });
+
+  return (
+    <group>
+      {/* Slim Anodized Cantilever Boom Extending from Back Wall Over Central Aisle */}
+      <mesh position={[0, 3.46, -3.55]} castShadow>
+        <boxGeometry args={[0.09, 0.06, 3.5]} />
+        <meshStandardMaterial color="#CBD5E1" metalness={0.72} roughness={0.26} />
+      </mesh>
+      {/* Pendant Drop Stem + Sculpted Matte-White AI Dome at [0, 3.05, -1.85] */}
+      <group position={[0, 3.05, -1.85]}>
+        <mesh position={[0, 0.24, 0]}>
+          <cylinderGeometry args={[0.032, 0.038, 0.44, 14]} />
+          <meshStandardMaterial color="#E2E8F0" metalness={0.65} roughness={0.26} />
+        </mesh>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.21, 0.15, 0.16, 26]} />
+          <meshStandardMaterial color="#F8FAFC" roughness={0.25} metalness={0.1} />
+        </mesh>
+        <mesh position={[0, -0.09, 0]}>
+          <sphereGeometry args={[0.115, 20, 14, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55]} />
+          <meshPhysicalMaterial
+            color="#0B1220"
+            roughness={0.06}
+            metalness={0.2}
+            clearcoat={1}
+          />
+        </mesh>
+        <mesh position={[0, -0.08, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.126, 0.012, 10, 26]} />
+          <meshStandardMaterial
+            ref={ledRef}
+            color={tintHex}
+            emissive={tintHex}
+            emissiveIntensity={1.5}
+          />
+        </mesh>
+        {/* Soft Wide-Angle Downward Volumetric Scan Cone */}
+        <mesh position={[0, -1.52, 0.8]} rotation={[-0.45, 0, 0]}>
+          <coneGeometry args={[2.55, 3.1, 28, 1, true]} />
+          <meshBasicMaterial
+            ref={coneRef}
+            color={tintHex}
+            transparent
+            opacity={0.05}
+            blending={THREE.AdditiveBlending}
             side={THREE.DoubleSide}
             depthWrite={false}
           />
@@ -1323,9 +1443,11 @@ function ClinicalFloorPathways({
 function WaitingRoomInterior({
   roofOpen,
   emphasizeCameras = false,
+  alertActive = false,
 }: {
   roofOpen: boolean;
   emphasizeCameras?: boolean;
+  alertActive?: boolean;
 }) {
   const textures = useMemo(
     () => ({
@@ -1518,17 +1640,20 @@ function WaitingRoomInterior({
       <IndoorPlanter position={[5.7, 0, 4.3]} foliageTex={textures.foliage} contactShadowTex={textures.contactShadow} />
       <HandSanitizerStand position={[-5.55, 0, 1.55]} contactShadowTex={textures.contactShadow} />
 
-      {/* Solid Back-Wall Mounted Smart PTZ/Dome AI Cameras (Flush mounted on solid back wall) */}
+      {/* Upgraded Sculpted Smart AI Dome/PTZ Cameras + Center Pendant Ceiling AI Dome */}
       <SmartCctvCamera
         position={[-5.55, 3.15, -5.3]}
         rotationY={Math.PI * 0.16}
         emphasized={emphasizeCameras}
+        alertRed={alertActive}
       />
       <SmartCctvCamera
         position={[5.35, 3.15, -5.3]}
         rotationY={-Math.PI * 0.16}
         emphasized={emphasizeCameras}
+        alertRed={alertActive}
       />
+      <PendantCeilingAiDome emphasized={emphasizeCameras} alertRed={alertActive} />
 
       {/* Tandem Structural Steel Bench Frames + Ergonomic Cushioned Seats */}
       <TandemBenchFrames contactShadowTex={textures.contactShadow} />
