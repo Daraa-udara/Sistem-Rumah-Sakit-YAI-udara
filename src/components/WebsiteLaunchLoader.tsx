@@ -71,7 +71,7 @@ export default function WebsiteLaunchLoader() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 1.03 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full max-w-[400px] overflow-hidden rounded-3xl border border-sky-200/90 bg-white/96 p-7 text-center shadow-[0_24px_70px_rgba(15,23,42,0.12)] backdrop-blur-xl"
+            className="relative w-full max-w-[400px] overflow-hidden rounded-3xl border border-sky-200/90 bg-white p-7 text-center shadow-[0_24px_70px_rgba(15,23,42,0.12)]"
           >
             {/* Pulsing Sonar Clinical Brand Emblem */}
             <div className="relative mx-auto flex h-16 w-16 items-center justify-center">

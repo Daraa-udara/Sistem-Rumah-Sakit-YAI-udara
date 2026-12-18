@@ -785,15 +785,10 @@ function SmartCctvCamera({
           <cylinderGeometry args={[0.105, 0.115, 0.035, 22]} />
           <meshStandardMaterial color="#CBD5E1" metalness={0.72} roughness={0.22} />
         </mesh>
-        {/* Dark Optical Glass Hemisphere Dome */}
+        {/* Dark Optical Glass Hemisphere Dome (Fast glossy StandardMaterial instead of heavy Physical clearcoat) */}
         <mesh position={[0, 0, 0.13]}>
-          <sphereGeometry args={[0.088, 18, 14]} />
-          <meshPhysicalMaterial
-            color="#0B1220"
-            roughness={0.06}
-            metalness={0.18}
-            clearcoat={1}
-          />
+          <sphereGeometry args={[0.088, 14, 12]} />
+          <meshStandardMaterial color="#0B1220" roughness={0.08} metalness={0.35} />
         </mesh>
         {/* Pulsing Glowing Status LED Ring */}
         <mesh position={[0, 0, 0.135]}>
@@ -877,13 +872,8 @@ function PendantCeilingAiDome({
           <meshStandardMaterial color="#F8FAFC" roughness={0.25} metalness={0.1} />
         </mesh>
         <mesh position={[0, -0.09, 0]}>
-          <sphereGeometry args={[0.115, 20, 14, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55]} />
-          <meshPhysicalMaterial
-            color="#0B1220"
-            roughness={0.06}
-            metalness={0.2}
-            clearcoat={1}
-          />
+          <sphereGeometry args={[0.115, 16, 12, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55]} />
+          <meshStandardMaterial color="#0B1220" roughness={0.08} metalness={0.35} />
         </mesh>
         <mesh position={[0, -0.08, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.126, 0.012, 10, 26]} />
@@ -1172,16 +1162,15 @@ function FrontdeskTriageConsole({
         </mesh>
       ))}
 
-      {/* Physical Glass Sneeze Guard with Brushed Aluminum Stanchion Clamps */}
+      {/* Glass Sneeze Guard with Brushed Aluminum Stanchion Clamps */}
       <mesh position={[x, height + 0.34, z + depth / 2 - 0.01]}>
         <boxGeometry args={[width - 0.14, 0.56, 0.022]} />
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           color="#E0F2FE"
           transparent
-          opacity={0.3}
-          roughness={0.08}
-          metalness={0.08}
-          clearcoat={1}
+          opacity={0.32}
+          roughness={0.1}
+          metalness={0.18}
         />
       </mesh>
       {[-1.1, 0, 1.1].map((sx, i) => (
@@ -1264,11 +1253,10 @@ function EmergencyDoctorEntrance({
           </mesh>
           <mesh position={[0, 0.35, 0.05]}>
             <planeGeometry args={[0.52, 0.95]} />
-            <meshPhysicalMaterial
+            <meshStandardMaterial
               color="#BAE6FD"
-              roughness={0.08}
-              metalness={0.12}
-              clearcoat={1}
+              roughness={0.1}
+              metalness={0.22}
               transparent
               opacity={0.78}
             />

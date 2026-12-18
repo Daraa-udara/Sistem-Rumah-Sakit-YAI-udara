@@ -363,7 +363,7 @@ export default function SimulationBoard() {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.94 }}
                   transition={{ duration: 0.14 }}
-                  className="relative z-20 m-2 rounded-xl border border-slate-200 bg-white/98 p-2 shadow-xl backdrop-blur-md sm:absolute sm:m-0 sm:w-56 sm:[bottom:var(--pb)] sm:[left:var(--pl)] sm:[right:var(--pr)] sm:[top:var(--pt)]"
+                  className="relative z-20 m-2 rounded-xl border border-slate-200 bg-white/98 p-2 shadow-xl sm:absolute sm:m-0 sm:w-56 sm:[bottom:var(--pb)] sm:[left:var(--pl)] sm:[right:var(--pr)] sm:[top:var(--pt)]"
                   style={popoverPlacement(toSceneRoi(seat.roi))}
                 >
                   <div className="flex items-center justify-between border-b border-slate-200 px-2 py-1.5 text-xs font-bold text-slate-900">

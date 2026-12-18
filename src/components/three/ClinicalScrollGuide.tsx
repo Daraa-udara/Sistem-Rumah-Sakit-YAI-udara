@@ -479,7 +479,7 @@ export default function ClinicalScrollGuide() {
     } catch {
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
@@ -955,17 +955,53 @@ export default function ClinicalScrollGuide() {
     const colorCrimson = new THREE.Color(0xdc2626);
     const scratchColor = new THREE.Color();
 
+    // Pre-sample corridor spline into a flat LUT (zero getPointAt binary search & zero GC per frame!)
+    const LUT_SAMPLES = 128;
+    const corridorLut = new Float32Array((LUT_SAMPLES + 1) * 3);
+    for (let i = 0; i <= LUT_SAMPLES; i++) {
+      const pt = corridorCurve.getPointAt(i / LUT_SAMPLES);
+      corridorLut[i * 3] = pt.x;
+      corridorLut[i * 3 + 1] = pt.y;
+      corridorLut[i * 3 + 2] = pt.z;
+    }
+
+    // Pre-allocated 3D world tag anchors (zero new THREE.Vector3 allocations per frame!)
+    const tagPrivacyPos = new THREE.Vector3(0.05, 1.92, 0);
+    const tagPhonePos = new THREE.Vector3(0.12, 1.02, 0.52);
+    const tagFaintPos = new THREE.Vector3(0.18, 1.88, 0.05);
+    const tagAssistedPos = new THREE.Vector3(7.4, 2.35, -0.25);
+    const corridorTagPositions = CORRIDOR_NODES.map(
+      (n) => new THREE.Vector3(n.x, 0.25, 0.35),
+    );
+    const camPosScratch = new THREE.Vector3();
+    const camTgtScratch = new THREE.Vector3();
+
+    // Cached layout metrics updated strictly on mount & resize (zero forced reflow inside rAF!)
+    let cachedTrackTopDoc = 0;
+    let cachedScrollable = 1;
+    let cachedVw = host.clientWidth || window.innerWidth;
+    let cachedVh = host.clientHeight || window.innerHeight;
+
+    const measureLayout = () => {
+      const rect = track.getBoundingClientRect();
+      cachedTrackTopDoc = window.scrollY + rect.top;
+      cachedScrollable = Math.max(1, rect.height - window.innerHeight);
+      cachedVw = host.clientWidth || window.innerWidth;
+      cachedVh = host.clientHeight || window.innerHeight;
+    };
+    measureLayout();
+
     let targetProgress = 0;
     let currentProgress = 0;
+    let lastCoalesce = -1;
     let lastChapterIdx = 0;
     let inView = false;
+    let needsRender = true;
     let rafId: number | null = null;
     const clock = new THREE.Clock();
 
-    const readTargetProgress = () => {
-      const rect = track.getBoundingClientRect();
-      const scrollableDistance = Math.max(1, rect.height - window.innerHeight);
-      targetProgress = clamp01(-rect.top / scrollableDistance);
+    const readTargetProgressFast = () => {
+      targetProgress = clamp01((window.scrollY - cachedTrackTopDoc) / cachedScrollable);
     };
 
     const projectOverlayTag = (
@@ -978,12 +1014,12 @@ export default function ClinicalScrollGuide() {
       const el = microTagRefs.current[key];
       if (!el) return;
       if (opacity <= 0.01) {
-        el.style.opacity = "0";
+        if (el.style.opacity !== "0") el.style.opacity = "0";
         return;
       }
       tempVec.copy(worldPos).project(camera);
       if (tempVec.z < -1 || tempVec.z > 1) {
-        el.style.opacity = "0";
+        if (el.style.opacity !== "0") el.style.opacity = "0";
         return;
       }
       const sx = (tempVec.x * 0.5 + 0.5) * w;
@@ -998,20 +1034,36 @@ export default function ClinicalScrollGuide() {
         return;
       }
 
-      readTargetProgress();
+      readTargetProgressFast();
 
       // Frame-rate-independent lerp matching 0.08 feel at 60 FPS across 60Hz/120Hz/144Hz
       const dt = Math.min(clock.getDelta(), 0.05);
-      const alpha = 1 - Math.pow(1 - 0.08, dt * 60);
-      currentProgress += (targetProgress - currentProgress) * alpha;
+      const diff = targetProgress - currentProgress;
+      const settling = Math.abs(diff) > 0.00025;
+
+      if (!settling && !needsRender) {
+        // Sleep rAF completely when scrolled position has settled (0% idle GPU/CPU!)
+        rafId = null;
+        return;
+      }
+
+      if (settling) {
+        const alpha = 1 - Math.pow(1 - 0.08, dt * 60);
+        currentProgress += diff * alpha;
+      } else {
+        currentProgress = targetProgress;
+      }
+      needsRender = false;
 
       const p = currentProgress;
       const uPos = mapProgressToU(p, posWaypointU);
       const uTgt = mapProgressToU(p, tgtWaypointU);
 
-      // Strict spline camera contract (synchronized arc-length u per curve)
-      camera.position.copy(cameraPosCurve.getPointAt(uPos));
-      camera.lookAt(cameraTargetCurve.getPointAt(uTgt));
+      // Strict spline camera contract (zero Vector3 allocation via scratch vectors)
+      cameraPosCurve.getPointAt(uPos, camPosScratch);
+      cameraTargetCurve.getPointAt(uTgt, camTgtScratch);
+      camera.position.copy(camPosScratch);
+      camera.lookAt(camTgtScratch);
 
       // --- Chapter 00: Aperture Frame Dissolve ---
       const apFade = 1 - smoothstep(0.09, 0.15, p);
@@ -1026,21 +1078,25 @@ export default function ClinicalScrollGuide() {
       const cloudOpacity =
         smoothstep(0.01, 0.07, p) * (1 - smoothstep(0.24, 0.34, p) * 0.65);
       cloudMat.opacity = 0.92 * cloudOpacity;
-      for (let i = 0; i < PARTICLE_COUNT; i++) {
-        const ix = i * 3;
-        livePositions[ix] = THREE.MathUtils.lerp(startPositions[ix], targetPositions[ix], coalesce);
-        livePositions[ix + 1] = THREE.MathUtils.lerp(
-          startPositions[ix + 1],
-          targetPositions[ix + 1],
-          coalesce,
-        );
-        livePositions[ix + 2] = THREE.MathUtils.lerp(
-          startPositions[ix + 2],
-          targetPositions[ix + 2],
-          coalesce,
-        );
+      dotCloud.visible = cloudOpacity > 0.01;
+      if (Math.abs(coalesce - lastCoalesce) > 0.0005) {
+        lastCoalesce = coalesce;
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const ix = i * 3;
+          livePositions[ix] = THREE.MathUtils.lerp(startPositions[ix], targetPositions[ix], coalesce);
+          livePositions[ix + 1] = THREE.MathUtils.lerp(
+            startPositions[ix + 1],
+            targetPositions[ix + 1],
+            coalesce,
+          );
+          livePositions[ix + 2] = THREE.MathUtils.lerp(
+            startPositions[ix + 2],
+            targetPositions[ix + 2],
+            coalesce,
+          );
+        }
+        cloudPosAttr.needsUpdate = true;
       }
-      cloudPosAttr.needsUpdate = true;
 
       // Patient Wireframe Visibility & Privacy Scan Ring (Chapter 01)
       const wireFade = smoothstep(0.08, 0.17, p);
@@ -1119,14 +1175,16 @@ export default function ClinicalScrollGuide() {
       streamMat.opacity = corrVis * 0.98;
       streamMat.color.copy(colorCrimson).lerp(colorCyan, smoothstep(0.76, 0.9, p));
 
+      corridorGroup.visible = corrVis > 0.01;
       if (corrVis > 0.01) {
         const flowOffset = (p - 0.64) * 3.2;
         for (let i = 0; i < STREAM_COUNT; i++) {
           const tStream = ((i / STREAM_COUNT + flowOffset) % 1 + 1) % 1;
-          const pt = corridorCurve.getPointAt(tStream);
-          streamPositions[i * 3] = pt.x;
-          streamPositions[i * 3 + 1] = pt.y + Math.sin(i * 1.7 + p * 20) * 0.04;
-          streamPositions[i * 3 + 2] = pt.z;
+          const lutIdx = Math.min(LUT_SAMPLES, Math.round(tStream * LUT_SAMPLES)) * 3;
+          streamPositions[i * 3] = corridorLut[lutIdx];
+          streamPositions[i * 3 + 1] =
+            corridorLut[lutIdx + 1] + Math.sin(i * 1.7 + p * 20) * 0.04;
+          streamPositions[i * 3 + 2] = corridorLut[lutIdx + 2];
         }
         streamAttr.needsUpdate = true;
       }
@@ -1171,22 +1229,22 @@ export default function ClinicalScrollGuide() {
         el.style.pointerEvents = op > 0.5 && i === 5 ? "auto" : "none";
       }
 
-      // Projected 3D Micro-Tags (Privacy, Phone Guard, Faint Telemetry, Corridor Nodes, Assisted)
-      const vw = host.clientWidth || window.innerWidth;
-      const vh = host.clientHeight || window.innerHeight;
-      projectOverlayTag("tag-privacy", new THREE.Vector3(0.05, 1.92, 0), chapterOpacity(p, 0.16, 0.19, 0.26, 0.29), vw, vh);
-      projectOverlayTag("tag-phone", new THREE.Vector3(0.12, 1.02, 0.52), chapterOpacity(p, 0.34, 0.37, 0.44, 0.47), vw, vh);
-      projectOverlayTag("tag-faint", new THREE.Vector3(0.18, 1.88, 0.05), chapterOpacity(p, 0.51, 0.54, 0.62, 0.65), vw, vh);
+      // Projected 3D Micro-Tags using cached viewport dimensions & pre-allocated Vector3s (zero reflow/GC!)
+      const vw = cachedVw;
+      const vh = cachedVh;
+      projectOverlayTag("tag-privacy", tagPrivacyPos, chapterOpacity(p, 0.16, 0.19, 0.26, 0.29), vw, vh);
+      projectOverlayTag("tag-phone", tagPhonePos, chapterOpacity(p, 0.34, 0.37, 0.44, 0.47), vw, vh);
+      projectOverlayTag("tag-faint", tagFaintPos, chapterOpacity(p, 0.51, 0.54, 0.62, 0.65), vw, vh);
 
       const corrTagOp = chapterOpacity(p, 0.67, 0.7, 0.82, 0.85);
-      CORRIDOR_NODES.forEach((n) => {
+      for (let i = 0; i < CORRIDOR_NODES.length; i++) {
+        const n = CORRIDOR_NODES[i];
         const lit = smoothstep(n.threshold - 0.03, n.threshold, p);
-        // Keep upcoming nodes legible at 0.62 standby opacity, ramping to 1.0 as signal arrives
         const litOp = corrTagOp * (0.62 + 0.38 * lit);
-        projectOverlayTag(n.id, new THREE.Vector3(n.x, 0.25, 0.35), litOp, vw, vh);
-      });
+        projectOverlayTag(n.id, corridorTagPositions[i], litOp, vw, vh);
+      }
 
-      projectOverlayTag("tag-assisted", new THREE.Vector3(7.4, 2.35, -0.25), smoothstep(0.88, 0.93, p), vw, vh);
+      projectOverlayTag("tag-assisted", tagAssistedPos, smoothstep(0.88, 0.93, p), vw, vh);
 
       // Only notify React state when discrete chapter index (0..5) changes
       const nextIdx = activeChapterForProgress(p);
@@ -1195,13 +1253,21 @@ export default function ClinicalScrollGuide() {
         setActiveChapter(nextIdx);
       }
 
-      rafId = window.requestAnimationFrame(renderFrame);
+      // Continue rAF only while lerping toward targetProgress
+      if (Math.abs(targetProgress - currentProgress) > 0.00025) {
+        rafId = window.requestAnimationFrame(renderFrame);
+      } else {
+        rafId = null;
+      }
     };
 
-    const startLoop = () => {
-      if (rafId !== null || !inView || document.hidden) return;
-      clock.getDelta();
-      rafId = window.requestAnimationFrame(renderFrame);
+    const wakeLoop = () => {
+      if (!inView || document.hidden) return;
+      needsRender = true;
+      if (rafId === null) {
+        clock.getDelta();
+        rafId = window.requestAnimationFrame(renderFrame);
+      }
     };
 
     const stopLoop = () => {
@@ -1211,42 +1277,51 @@ export default function ClinicalScrollGuide() {
       }
     };
 
-    // Pause WebGL render loop whenever off-screen (rootMargin: 200px) so top 3D Tour & Guided Scroll never compete!
+    const onScroll = () => {
+      if (!inView) return;
+      readTargetProgressFast();
+      wakeLoop();
+    };
+
+    // Strict viewport IntersectionObserver (rootMargin: 0px) so top 3D Tour & Guided Scroll NEVER render simultaneously!
     const io = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting;
         if (inView) {
-          readTargetProgress();
+          measureLayout();
+          readTargetProgressFast();
           currentProgress = targetProgress;
-          startLoop();
+          wakeLoop();
         } else {
           stopLoop();
         }
       },
-      { rootMargin: "200px 0px 200px 0px", threshold: 0 },
+      { rootMargin: "0px", threshold: 0 },
     );
     io.observe(track);
 
     const onResize = () => {
-      const w = host.clientWidth || window.innerWidth;
-      const h = host.clientHeight || window.innerHeight;
-      camera.aspect = w / Math.max(1, h);
+      measureLayout();
+      camera.aspect = cachedVw / Math.max(1, cachedVh);
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setSize(cachedVw, cachedVh);
+      wakeLoop();
     };
 
     const onVisibility = () => {
       if (document.hidden) stopLoop();
-      else if (inView) startLoop();
+      else if (inView) wakeLoop();
     };
 
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
       stopLoop();
       io.disconnect();
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
       disposablesGeo.forEach((g) => g.dispose());
@@ -1303,7 +1378,7 @@ export default function ClinicalScrollGuide() {
               microTagRefs.current["tag-privacy"] = el;
             }}
             style={{ opacity: 0 }}
-            className="absolute left-0 top-0 whitespace-nowrap rounded-full border border-sky-300 bg-white/95 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-sky-800 shadow-md backdrop-blur-md will-change-transform"
+            className="absolute left-0 top-0 whitespace-nowrap rounded-full border border-sky-300 bg-white/95 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-sky-800 shadow-md will-change-transform"
           >
             0 BYTES VIDEO · LANDMARKS ONLY
           </div>
@@ -1313,7 +1388,7 @@ export default function ClinicalScrollGuide() {
               microTagRefs.current["tag-phone"] = el;
             }}
             style={{ opacity: 0 }}
-            className="absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-300 bg-emerald-50/96 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.1em] text-emerald-800 shadow-md backdrop-blur-md will-change-transform"
+            className="absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-300 bg-emerald-50/96 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.1em] text-emerald-800 shadow-md will-change-transform"
           >
             <ShieldCheck className="h-3 w-3 text-emerald-600" />
             <span>PHONE LOOKDOWN · FILTERED SAFE</span>
@@ -1324,7 +1399,7 @@ export default function ClinicalScrollGuide() {
               microTagRefs.current["tag-faint"] = el;
             }}
             style={{ opacity: 0 }}
-            className="absolute left-0 top-0 flex items-center gap-2 whitespace-nowrap rounded-full border border-rose-300 bg-rose-50/96 px-3.5 py-1 font-mono text-[10.5px] font-bold tabular-nums tracking-[0.08em] text-rose-800 shadow-md backdrop-blur-md will-change-transform"
+            className="absolute left-0 top-0 flex items-center gap-2 whitespace-nowrap rounded-full border border-rose-300 bg-rose-50/96 px-3.5 py-1 font-mono text-[10.5px] font-bold tabular-nums tracking-[0.08em] text-rose-800 shadow-md will-change-transform"
           >
             <span className="h-2 w-2 animate-pulse rounded-full bg-rose-600" />
             <span ref={faintMetricsRef}>TILT 36.4° · EAR 0.09 · TRIGGER 2.0s</span>
@@ -1337,7 +1412,7 @@ export default function ClinicalScrollGuide() {
                 microTagRefs.current[n.id] = el;
               }}
               style={{ opacity: 0 }}
-              className={`absolute left-0 top-0 whitespace-nowrap rounded-xl border bg-white/95 px-2.5 py-1 text-center shadow-md backdrop-blur-md will-change-transform ${
+              className={`absolute left-0 top-0 whitespace-nowrap rounded-xl border bg-white/95 px-2.5 py-1 text-center shadow-md will-change-transform ${
                 i === 3 ? "border-emerald-300" : "border-sky-200"
               }`}
             >
@@ -1357,7 +1432,7 @@ export default function ClinicalScrollGuide() {
               microTagRefs.current["tag-assisted"] = el;
             }}
             style={{ opacity: 0 }}
-            className="absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-300 bg-emerald-50/95 px-3.5 py-1 font-mono text-[10.5px] font-bold tracking-[0.12em] text-emerald-800 shadow-md backdrop-blur-md will-change-transform"
+            className="absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-300 bg-emerald-50/95 px-3.5 py-1 font-mono text-[10.5px] font-bold tracking-[0.12em] text-emerald-800 shadow-md will-change-transform"
           >
             <Eye className="h-3.5 w-3.5 text-sky-600" />
             <span>PATIENT ASSISTED · SLA MET</span>
@@ -1415,7 +1490,7 @@ export default function ClinicalScrollGuide() {
 
             {/* 2. Top-Right Monospace Chapter Counter */}
             <div className="mt-3 flex items-center justify-end">
-              <div className="rounded-full border border-slate-200 bg-white/92 px-3 py-1 font-mono text-[10.5px] font-semibold tabular-nums tracking-[0.12em] text-slate-600 shadow-xs backdrop-blur-md">
+              <div className="rounded-full border border-slate-200 bg-white/95 px-3 py-1 font-mono text-[10.5px] font-semibold tabular-nums tracking-[0.12em] text-slate-600 shadow-xs">
                 <span className="font-bold text-sky-700">{currentMeta.code}</span>
                 <span className="mx-1 text-slate-300">/</span>
                 <span>05</span>
@@ -1483,7 +1558,7 @@ export default function ClinicalScrollGuide() {
           style={{ opacity: 1 }}
           className="pointer-events-none absolute bottom-7 left-1/2 z-20 -translate-x-1/2"
         >
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/92 px-3.5 py-1.5 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-slate-600 shadow-sm backdrop-blur-md">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-1.5 font-mono text-[10.5px] font-semibold tracking-[0.12em] text-slate-600 shadow-sm">
             <span>Scroll to explore</span>
             <ArrowDown className="h-3 w-3 text-sky-600" />
           </div>
@@ -1493,7 +1568,7 @@ export default function ClinicalScrollGuide() {
         <button
           type="button"
           onClick={skipGuide}
-          className="absolute bottom-6 right-5 z-30 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/92 px-3.5 py-1.5 font-mono text-[10.5px] font-semibold text-slate-600 shadow-sm backdrop-blur-md transition-colors hover:border-sky-400 hover:text-sky-700 sm:right-8"
+          className="absolute bottom-6 right-5 z-30 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-1.5 font-mono text-[10.5px] font-semibold text-slate-600 shadow-sm transition-colors hover:border-sky-400 hover:text-sky-700 sm:right-8"
         >
           <span>Skip Guide</span>
           <ArrowDown className="h-3 w-3" />

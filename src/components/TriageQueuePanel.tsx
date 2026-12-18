@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence } from "framer-motion";
 import {
   Activity,
@@ -23,22 +24,31 @@ import {
 import { useWardStore } from "@/store/useWardStore";
 import { getStatusMeta, isAlertStatus, sortSeatsByUrgency } from "@/lib/status";
 import type { SeatState } from "@/lib/types";
-import SbarReportModal from "./SbarReportModal";
+
+const SbarReportModal = dynamic(() => import("./SbarReportModal"), { ssr: false });
 
 const GRID = "#E2E8F0";
 
-export default function TriageQueuePanel() {
+function TriageQueuePanel() {
   const seats = useWardStore((s) => s.seats);
   const selectedSeatId = useWardStore((s) => s.selectedSeatId);
   const selectSeat = useWardStore((s) => s.selectSeat);
-  const historyMap = useWardStore((s) => s.biometricHistory);
+  // Atomic selector: only subscribes to the focused seat's biometric history
+  const rawSeries = useWardStore((s) => s.biometricHistory[s.selectedSeatId]);
   const dispatchNurseToSeat = useWardStore((s) => s.dispatchNurseToSeat);
   const markSeatCheckedSleeping = useWardStore((s) => s.markSeatCheckedSleeping);
   const [sbarSeat, setSbarSeat] = useState<SeatState | null>(null);
 
-  const focusedSeat = seats.find((s) => s.id === selectedSeatId) ?? seats[0];
-  const series = historyMap[focusedSeat.id] ?? [];
-  const activeAlerts = sortSeatsByUrgency(seats).filter((s) => isAlertStatus(s.status));
+  const focusedSeat = useMemo(
+    () => seats.find((s) => s.id === selectedSeatId) ?? seats[0],
+    [seats, selectedSeatId],
+  );
+  // Cap rolling chart points at 20 samples for instant zero-lag Recharts redraws
+  const series = useMemo(() => (rawSeries ? rawSeries.slice(-20) : []), [rawSeries]);
+  const activeAlerts = useMemo(
+    () => sortSeatsByUrgency(seats).filter((s) => isAlertStatus(s.status)),
+    [seats],
+  );
 
   return (
     <section className="panel space-y-4 p-4">
@@ -266,3 +276,5 @@ export default function TriageQueuePanel() {
     </section>
   );
 }
+
+export default memo(TriageQueuePanel);

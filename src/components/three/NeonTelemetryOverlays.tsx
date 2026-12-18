@@ -483,7 +483,7 @@ export function SpatialCalloutLayer({
         >
           <div className="flex flex-col items-center">
             <div
-              className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold shadow-lg backdrop-blur-md ${
+              className={`flex items-center gap-2 whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold shadow-lg ${
                 heroDemoPhase === "dispatch"
                   ? "border-violet-300 bg-white/96 text-slate-900"
                   : "border-rose-400 bg-white/96 text-rose-800"
@@ -537,7 +537,7 @@ export function SpatialCalloutLayer({
             className="absolute left-0 top-0 z-20 will-change-transform"
           >
             <div className="flex flex-col items-center">
-              <div className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-400/90 bg-emerald-950/82 px-3 py-1 text-[10.5px] font-bold text-white shadow-lg backdrop-blur-md">
+              <div className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-emerald-400/90 bg-emerald-950/90 px-3 py-1 text-[10.5px] font-bold text-white shadow-lg">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
                 <span className="font-mono">B1 · PHONE GUARD · SAFE</span>
               </div>
@@ -549,7 +549,7 @@ export function SpatialCalloutLayer({
             style={{ opacity: 0 }}
             className="absolute left-0 top-0 z-15 will-change-transform"
           >
-            <div className="flex items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-300/70 bg-slate-900/72 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold text-cyan-100 shadow-md backdrop-blur-md">
+            <div className="flex items-center gap-1.5 whitespace-nowrap rounded-md border border-cyan-300/70 bg-slate-900/86 px-2.5 py-0.5 font-mono text-[9.5px] font-semibold text-cyan-100 shadow-md">
               SAFE · NORMAL POSTURE
             </div>
           </div>

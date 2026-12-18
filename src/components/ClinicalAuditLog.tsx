@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link2, ShieldCheck, ShieldX } from "lucide-react";
 import { useWardStore, verifyAuditChain } from "@/store/useWardStore";
@@ -13,17 +13,22 @@ const ACTOR_TONE: Record<string, string> = {
   system: "border border-slate-200 bg-slate-100 text-slate-600",
 };
 
-export default function ClinicalAuditLog() {
+function ClinicalAuditLog() {
   const [tab, setTab] = useState<"audit" | "dispatches" | "events">("audit");
   const auditLog = useWardStore((s) => s.audit);
   const dispatches = useWardStore((s) => s.dispatches);
   const events = useWardStore((s) => s.events);
   const valid = useMemo(() => verifyAuditChain(auditLog), [auditLog]);
 
-  const avgResp = dispatches.length
-    ? Math.round(dispatches.reduce((a, d) => a + d.responseSec, 0) / dispatches.length)
-    : 0;
-  const totalSaved = dispatches.reduce((a, d) => a + d.savedSec, 0);
+  const { avgResp, totalSaved } = useMemo(
+    () => ({
+      avgResp: dispatches.length
+        ? Math.round(dispatches.reduce((a, d) => a + d.responseSec, 0) / dispatches.length)
+        : 0,
+      totalSaved: dispatches.reduce((a, d) => a + d.savedSec, 0),
+    }),
+    [dispatches],
+  );
 
   return (
     <section className="panel p-4">
@@ -188,3 +193,5 @@ export default function ClinicalAuditLog() {
     </section>
   );
 }
+
+export default memo(ClinicalAuditLog);

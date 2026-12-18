@@ -47,6 +47,23 @@ function framePull(size: { width: number; height: number }) {
   return Math.min(2.3, Math.max(1, DESIGN_ASPECT / (size.width / Math.max(1, size.height))));
 }
 
+/** Freezes static shadow map auto-updates after initial render and refreshes once when roof cutaway toggles. */
+function StaticShadowBaker({ roofOpen }: { roofOpen: boolean }) {
+  const gl = useThree((st) => st.gl);
+
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    // Schedule one crisp refresh after textures & roof settle
+    const id = window.setTimeout(() => {
+      gl.shadowMap.needsUpdate = true;
+    }, 450);
+    return () => window.clearTimeout(id);
+  }, [gl, roofOpen]);
+
+  return null;
+}
+
 function NeonFog() {
   const size = useThree((st) => st.size);
   const pull = framePull(size);
@@ -89,19 +106,20 @@ function TourCameraRig({
     const picked = focusSeatId ? SEAT_COORDS[focusSeatId] : undefined;
     const focus = picked ?? SEAT_COORDS.A4;
     const closeUp = Boolean(picked) || station === 2;
-    const shotPos: [number, number, number] = closeUp
-      ? [focus[0] - 5.0, 5.8, focus[1] + 7.2]
-      : base.position;
-    const targetLook: [number, number, number] = closeUp
-      ? [focus[0] - 0.55, 0.55, focus[1] + 0.35]
-      : base.target;
-    const targetPos = shotPos.map(
-      (v, i) => targetLook[i] + (v - targetLook[i]) * pull,
-    ) as [number, number, number];
+    const sx = closeUp ? focus[0] - 5.0 : base.position[0];
+    const sy = closeUp ? 5.8 : base.position[1];
+    const sz = closeUp ? focus[1] + 7.2 : base.position[2];
+    const lx = closeUp ? focus[0] - 0.55 : base.target[0];
+    const ly = closeUp ? 0.55 : base.target[1];
+    const lz = closeUp ? focus[1] + 0.35 : base.target[2];
+
+    const tx = lx + (sx - lx) * pull;
+    const ty = ly + (sy - ly) * pull;
+    const tz = lz + (sz - lz) * pull;
 
     if (!initRef.current) {
-      camera.position.set(...targetPos);
-      lookAtCurrent.current.set(...targetLook);
+      camera.position.set(tx, ty, tz);
+      lookAtCurrent.current.set(lx, ly, lz);
       camera.lookAt(lookAtCurrent.current);
       initRef.current = true;
       return;
@@ -109,13 +127,13 @@ function TourCameraRig({
 
     const px = pointer.current.x * 0.42;
     const py = pointer.current.y * 0.22;
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, targetPos[0] + px, 4, dt);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, targetPos[1] - py, 4, dt);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, targetPos[2] + px * 0.3, 4, dt);
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, tx + px, 4, dt);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, ty - py, 4, dt);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, tz + px * 0.3, 4, dt);
 
-    lookAtCurrent.current.x = THREE.MathUtils.damp(lookAtCurrent.current.x, targetLook[0], 4, dt);
-    lookAtCurrent.current.y = THREE.MathUtils.damp(lookAtCurrent.current.y, targetLook[1], 4, dt);
-    lookAtCurrent.current.z = THREE.MathUtils.damp(lookAtCurrent.current.z, targetLook[2], 4, dt);
+    lookAtCurrent.current.x = THREE.MathUtils.damp(lookAtCurrent.current.x, lx, 4, dt);
+    lookAtCurrent.current.y = THREE.MathUtils.damp(lookAtCurrent.current.y, ly, 4, dt);
+    lookAtCurrent.current.z = THREE.MathUtils.damp(lookAtCurrent.current.z, lz, 4, dt);
     camera.lookAt(lookAtCurrent.current);
   });
 
@@ -277,8 +295,8 @@ function HospitalDiorama({
   return (
     <div className="relative h-full w-full">
       <Canvas
-        shadows="soft"
-        dpr={[1, 2]}
+        shadows
+        dpr={[1, 1.5]}
         camera={{
           fov: orbitEnabled ? 34 : 28,
           near: 0.6,
@@ -309,6 +327,7 @@ function HospitalDiorama({
       >
         <color attach="background" args={["#DDE8F2"]} />
         <NeonFog />
+        <StaticShadowBaker roofOpen={roofOpen} />
 
         <NeonLightingRig
           heroAlertSeatId={

@@ -23,7 +23,7 @@ const SeatCard = memo(function SeatCard({
   seat: SeatState;
   clock: number;
   selected: boolean;
-  onSelect: () => void;
+  onSelect: (seatId: string) => void;
   compact?: boolean;
 }) {
   const meta = getStatusMeta(seat.status);
@@ -37,13 +37,13 @@ const SeatCard = memo(function SeatCard({
 
   return (
     <div
-      onClick={onSelect}
+      onClick={() => onSelect(seat.id)}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onSelect();
+          onSelect(seat.id);
         }
       }}
       className={`fade-up relative flex cursor-pointer flex-col justify-between rounded-xl border transition-colors ${
@@ -192,7 +192,7 @@ const SeatCard = memo(function SeatCard({
   );
 });
 
-export default function SeatTelemetry({ layout = "side" }: { layout?: "side" | "grid" }) {
+function SeatTelemetry({ layout = "side" }: { layout?: "side" | "grid" }) {
   const seats = useWardStore((s) => s.seats);
   const clock = useWardStore((s) => s.clock);
   const selectedSeatId = useWardStore((s) => s.selectedSeatId);
@@ -227,7 +227,7 @@ export default function SeatTelemetry({ layout = "side" }: { layout?: "side" | "
             seat={seat}
             clock={clock}
             selected={selectedSeatId === seat.id}
-            onSelect={() => selectSeat(seat.id)}
+            onSelect={selectSeat}
             compact={isSide}
           />
         ))}
@@ -235,3 +235,5 @@ export default function SeatTelemetry({ layout = "side" }: { layout?: "side" | "
     </section>
   );
 }
+
+export default memo(SeatTelemetry);

@@ -243,7 +243,7 @@ export default function DioramaClientWrapper() {
         onScreen = e.isIntersecting;
         update();
       },
-      { rootMargin: "200px 0px 200px 0px", threshold: 0 },
+      { rootMargin: "0px", threshold: 0 },
     );
     io.observe(el);
     document.addEventListener("visibilitychange", update);
@@ -364,7 +364,7 @@ export default function DioramaClientWrapper() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.2 }}
-            className="pointer-events-none absolute left-1/2 top-4 z-20 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm backdrop-blur-md sm:inline-flex"
+            className="pointer-events-none absolute left-1/2 top-4 z-20 hidden -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm sm:inline-flex"
           >
             <Orbit className="h-3.5 w-3.5 text-sky-600" />
             <span>Drag to rotate · Click any seat</span>

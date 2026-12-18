@@ -170,6 +170,9 @@ const CAMPUS_TREES: { pos: [number, number, number]; scale: number; tint: string
   { pos: [-22.6, -0.26, 8.5], scale: 0.92, tint: "#74A282" },
 ];
 
+// Shared unit geometry for all distant background city buildings (zero duplicate BoxGeometry allocations)
+const ENV_BOX_UNIT = new THREE.BoxGeometry(1, 1, 1);
+
 /** Multi-Clustered Soft Architectural Trees + Ground Shadows (15 trees in ONLY 5 draw calls!) */
 function InstancedCampusTrees({
   foliageTex,
@@ -247,19 +250,19 @@ function InstancedCampusTrees({
       </instancedMesh>
       <instancedMesh ref={trunkRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
         <cylinderGeometry args={[0.1, 0.16, 1.45, 8]} />
-        <meshStandardMaterial map={barkTex} color="#FFFFFF" roughness={0.88} />
+        <meshLambertMaterial map={barkTex} color="#FFFFFF" />
       </instancedMesh>
       <instancedMesh ref={crownMainRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
-        <sphereGeometry args={[0.88, 12, 10]} />
-        <meshStandardMaterial map={foliageTex} color="#FFFFFF" roughness={0.84} />
+        <sphereGeometry args={[0.88, 10, 8]} />
+        <meshLambertMaterial map={foliageTex} color="#FFFFFF" />
       </instancedMesh>
       <instancedMesh ref={crownLeftRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
-        <sphereGeometry args={[0.85, 10, 8]} />
-        <meshStandardMaterial map={foliageTex} color="#FFFFFF" roughness={0.84} />
+        <sphereGeometry args={[0.85, 8, 6]} />
+        <meshLambertMaterial map={foliageTex} color="#FFFFFF" />
       </instancedMesh>
       <instancedMesh ref={crownRightRef} args={[undefined, undefined, CAMPUS_TREES.length]}>
-        <sphereGeometry args={[0.85, 10, 8]} />
-        <meshStandardMaterial map={foliageTex} color="#FFFFFF" roughness={0.84} />
+        <sphereGeometry args={[0.85, 8, 6]} />
+        <meshLambertMaterial map={foliageTex} color="#FFFFFF" />
       </instancedMesh>
     </group>
   );
@@ -353,7 +356,7 @@ function HospitalAmbulance({
       </mesh>
       <mesh position={[0, 1.24, 1.92]} rotation={[-0.28, 0, 0]}>
         <boxGeometry args={[1.64, 0.56, 0.06]} />
-        <meshPhysicalMaterial color="#1E3A5F" metalness={0.25} roughness={0.08} clearcoat={1} />
+        <meshStandardMaterial color="#1E3A5F" metalness={0.35} roughness={0.14} />
       </mesh>
       {/* Front Grille & Bumper */}
       <mesh position={[0, 0.62, 2.3]}>
@@ -592,44 +595,44 @@ function HospitalEnvironment() {
 
   return (
     <group>
-      {/* Expansive Ground & Campus Park Lawn */}
+      {/* Expansive Ground & Campus Park Lawn (Fast Lambert shader for matte ground) */}
       <mesh position={[0, -0.36, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[170, 170]} />
-        <meshStandardMaterial map={envTex.grass} color="#FFFFFF" roughness={0.95} />
+        <meshLambertMaterial map={envTex.grass} color="#FFFFFF" />
       </mesh>
 
       {/* Main Hospital Concrete Campus Plaza / Sidewalk Block */}
       <mesh position={[0, -0.29, 0.6]} receiveShadow>
         <boxGeometry args={[25.5, 0.14, 19.6]} />
-        <meshStandardMaterial map={envTex.paverPlaza} color="#FFFFFF" roughness={0.82} />
+        <meshLambertMaterial map={envTex.paverPlaza} color="#FFFFFF" />
       </mesh>
       <mesh position={[0, -0.25, 10.45]}>
         <boxGeometry args={[25.8, 0.18, 0.28]} />
-        <meshStandardMaterial color="#CBD5E1" roughness={0.75} />
+        <meshLambertMaterial color="#CBD5E1" />
       </mesh>
 
       {/* Courtyard Green Lawn Strips flanking the Hospital */}
       <mesh position={[-9.8, -0.205, -0.6]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[4.4, 13.5]} />
-        <meshStandardMaterial map={envTex.courtyardGrass} color="#DCEFD9" roughness={0.92} />
+        <meshLambertMaterial map={envTex.courtyardGrass} color="#DCEFD9" />
       </mesh>
       <mesh position={[9.8, -0.205, -0.6]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[4.4, 13.5]} />
-        <meshStandardMaterial map={envTex.courtyardGrass} color="#DCEFD9" roughness={0.92} />
+        <meshLambertMaterial map={envTex.courtyardGrass} color="#DCEFD9" />
       </mesh>
 
       {/* Ambulance & Patient Drop-Off Driveway Loop */}
       <mesh position={[0, -0.202, 8.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[21.5, 3.2]} />
-        <meshStandardMaterial map={envTex.asphaltDrive} color="#FFFFFF" roughness={0.88} />
+        <meshLambertMaterial map={envTex.asphaltDrive} color="#FFFFFF" />
       </mesh>
       <mesh position={[-9.0, -0.202, 10.4]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[3.4, 2.4]} />
-        <meshStandardMaterial map={envTex.asphaltLot} color="#FFFFFF" roughness={0.88} />
+        <meshLambertMaterial map={envTex.asphaltLot} color="#FFFFFF" />
       </mesh>
       <mesh position={[9.0, -0.202, 10.4]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[3.4, 2.4]} />
-        <meshStandardMaterial map={envTex.asphaltLot} color="#FFFFFF" roughness={0.88} />
+        <meshLambertMaterial map={envTex.asphaltLot} color="#FFFFFF" />
       </mesh>
       <mesh position={[2.6, -0.185, 6.72]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[6.4, 0.24]} />
@@ -639,21 +642,21 @@ function HospitalEnvironment() {
       {/* Main 2-Lane City Boulevard */}
       <mesh position={[0, -0.26, 15.0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[120, 7.0]} />
-        <meshStandardMaterial map={roadTex} color="#FFFFFF" roughness={0.85} />
+        <meshLambertMaterial map={roadTex} color="#FFFFFF" />
       </mesh>
       <mesh position={[0, -0.29, 20.6]}>
         <boxGeometry args={[120, 0.14, 4.2]} />
-        <meshStandardMaterial map={envTex.paverWalk} color="#FFFFFF" roughness={0.85} />
+        <meshLambertMaterial map={envTex.paverWalk} color="#FFFFFF" />
       </mesh>
 
       {/* Cross-Street / Side Avenue */}
       <mesh position={[-17.5, -0.245, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 2]}>
         <planeGeometry args={[110, 6.4]} />
-        <meshStandardMaterial map={roadTex} color="#FFFFFF" roughness={0.85} />
+        <meshLambertMaterial map={roadTex} color="#FFFFFF" />
       </mesh>
       <mesh position={[-17.5, -0.228, 15.0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[7.2, 7.2]} />
-        <meshStandardMaterial map={envTex.asphaltLot} color="#E2E8F0" roughness={0.86} />
+        <meshLambertMaterial map={envTex.asphaltLot} color="#E2E8F0" />
       </mesh>
 
       {/* Pedestrian Zebra Crosswalks (Clean 0.03m vertical separation) */}
@@ -673,7 +676,7 @@ function HospitalEnvironment() {
       {/* Back Service Road behind Hospital */}
       <mesh position={[4, -0.26, -12.5]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[95, 5.0]} />
-        <meshStandardMaterial map={envTex.asphaltRoad} color="#FFFFFF" roughness={0.88} />
+        <meshLambertMaterial map={envTex.asphaltRoad} color="#FFFFFF" />
       </mesh>
 
       {/* Hospital Roadside Monument Sign — Planes 0.035m proud of housing (Zero Z-Fighting!) */}
@@ -729,40 +732,38 @@ function HospitalEnvironment() {
       <StreetLamp position={[16.5, -0.22, 19.6]} rotationY={Math.PI / 2} />
       <StreetLamp position={[-13.8, -0.22, -7.2]} rotationY={Math.PI} />
 
-      {/* Surrounding City & Medical Campus Background Buildings (No expensive shadow casting) */}
+      {/* Surrounding City & Medical Campus Background Buildings (Fast Lambert + shared unit BoxGeometry) */}
       {CITY_BUILDINGS.map((b, idx) => {
         const [w, h, d] = b.size;
         const tex = facadeTextures[b.variant];
         return (
           <group key={idx} position={[b.pos[0], -0.28, b.pos[2]]}>
-            <mesh position={[0, h / 2, 0]}>
-              <boxGeometry args={[w, h, d]} />
-              <meshStandardMaterial
-                map={tex}
-                color="#FFFFFF"
-                roughness={b.variant === "glass" ? 0.28 : 0.62}
-                metalness={b.variant === "glass" ? 0.22 : 0.06}
-              />
+            <mesh position={[0, h / 2, 0]} scale={[w, h, d]} geometry={ENV_BOX_UNIT}>
+              <meshLambertMaterial map={tex} color="#FFFFFF" />
             </mesh>
-            <mesh position={[0, h + 0.18, 0]}>
-              <boxGeometry args={[w + 0.24, 0.36, d + 0.24]} />
-              <meshStandardMaterial color="#E2E8F0" roughness={0.55} />
+            <mesh
+              position={[0, h + 0.18, 0]}
+              scale={[w + 0.24, 0.36, d + 0.24]}
+              geometry={ENV_BOX_UNIT}
+            >
+              <meshLambertMaterial color="#E2E8F0" />
             </mesh>
             {b.rooftopHvac && (
-              <mesh position={[w * 0.16, h + 0.75, -d * 0.12]}>
-                <boxGeometry args={[w * 0.36, 0.85, d * 0.32]} />
-                <meshStandardMaterial color="#CBD5E1" roughness={0.6} />
+              <mesh
+                position={[w * 0.16, h + 0.75, -d * 0.12]}
+                scale={[w * 0.36, 0.85, d * 0.32]}
+                geometry={ENV_BOX_UNIT}
+              >
+                <meshLambertMaterial color="#CBD5E1" />
               </mesh>
             )}
             {b.medicalSign && (
               <group position={[0, h - 1.3, d / 2 + 0.1]}>
-                <mesh>
-                  <boxGeometry args={[1.6, 0.42, 0.08]} />
-                  <meshStandardMaterial color="#0284C7" roughness={0.35} />
+                <mesh scale={[1.6, 0.42, 0.08]} geometry={ENV_BOX_UNIT}>
+                  <meshBasicMaterial color="#0284C7" />
                 </mesh>
-                <mesh>
-                  <boxGeometry args={[0.42, 1.6, 0.08]} />
-                  <meshStandardMaterial color="#0284C7" roughness={0.35} />
+                <mesh scale={[0.42, 1.6, 0.08]} geometry={ENV_BOX_UNIT}>
+                  <meshBasicMaterial color="#0284C7" />
                 </mesh>
               </group>
             )}

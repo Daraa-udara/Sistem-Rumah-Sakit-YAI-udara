@@ -25,6 +25,25 @@ const EVERYDAY_ATTIRE = [
 ];
 const SKIN_TONES = ["#E8BE9E", "#D9A47D", "#C48A64", "#F0CAAE"];
 
+// Shared geometries for all 8 seated patients (eliminates ~120 duplicate BufferGeometry allocations)
+const PATIENT_GEOS = {
+  footShadow: new THREE.PlaneGeometry(0.56, 0.44),
+  pelvis: new THREE.BoxGeometry(0.34, 0.12, 0.26),
+  thigh: new THREE.CapsuleGeometry(0.058, 0.26, 4, 8),
+  shin: new THREE.CapsuleGeometry(0.046, 0.32, 4, 8),
+  shoe: new THREE.BoxGeometry(0.095, 0.068, 0.2),
+  torso: new THREE.CylinderGeometry(0.175, 0.145, 0.48, 10),
+  shoulders: new THREE.CapsuleGeometry(0.07, 0.26, 4, 8),
+  collar: new THREE.CylinderGeometry(0.085, 0.095, 0.045, 8),
+  chestTag: new THREE.BoxGeometry(0.09, 0.025, 0.015),
+  shoulderJoint: new THREE.SphereGeometry(0.06, 8, 6),
+  arm: new THREE.CapsuleGeometry(0.043, 0.24, 4, 6),
+  hand: new THREE.SphereGeometry(0.042, 6, 6),
+  neck: new THREE.CylinderGeometry(0.048, 0.056, 0.09, 8),
+  head: new THREE.SphereGeometry(0.11, 12, 10),
+  hair: new THREE.SphereGeometry(0.115, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
+};
+
 // Shared GPU-friendly unit geometries & materials for 60 FPS holographic AI skeletons
 const HOLO_GEOS = {
   boneUnit: new THREE.CylinderGeometry(1, 1, 1, 8),
@@ -306,28 +325,23 @@ function SeatedPatient({
   return (
     <group position={[coords[0], 0, coords[1]]}>
       {/* Soft Grounded Contact Shadow beneath Feet */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0.39]}>
-        <planeGeometry args={[0.56, 0.44]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0.39]} geometry={PATIENT_GEOS.footShadow}>
         <meshBasicMaterial map={contactShadowTex} transparent depthWrite={false} opacity={0.75} />
       </mesh>
 
       {/* Seated Lower Body (Grounded on ergonomic cushion at y = 0.51 and floor at y = 0) */}
-      <mesh position={[0, 0.54, 0.02]}>
-        <boxGeometry args={[0.34, 0.12, 0.26]} />
+      <mesh position={[0, 0.54, 0.02]} geometry={PATIENT_GEOS.pelvis}>
         <meshStandardMaterial color="#1E293B" roughness={0.72} />
       </mesh>
       {[-0.1, 0.1].map((lx, i) => (
         <group key={i}>
-          <mesh position={[lx, 0.535, 0.22]} rotation={[Math.PI / 2, 0, 0]}>
-            <capsuleGeometry args={[0.058, 0.26, 6, 10]} />
+          <mesh position={[lx, 0.535, 0.22]} rotation={[Math.PI / 2, 0, 0]} geometry={PATIENT_GEOS.thigh}>
             <meshStandardMaterial color="#273449" roughness={0.75} />
           </mesh>
-          <mesh position={[lx, 0.28, 0.37]}>
-            <capsuleGeometry args={[0.046, 0.32, 6, 10]} />
+          <mesh position={[lx, 0.28, 0.37]} geometry={PATIENT_GEOS.shin}>
             <meshStandardMaterial color="#273449" roughness={0.75} />
           </mesh>
-          <mesh position={[lx, 0.04, 0.43]}>
-            <boxGeometry args={[0.095, 0.068, 0.2]} />
+          <mesh position={[lx, 0.04, 0.43]} geometry={PATIENT_GEOS.shoe}>
             <meshStandardMaterial color="#1E293B" roughness={0.52} />
           </mesh>
           {showAiDetection && (
@@ -342,54 +356,44 @@ function SeatedPatient({
       {/* Articulated Upper Torso + Seamless Capsule Shoulders + Arms + Head */}
       <group ref={upperRef} position={[0, 0.59, -0.02]}>
         {/* Sculpted Upper Chest */}
-        <mesh position={[0, 0.25, 0]} castShadow>
-          <cylinderGeometry args={[0.175, 0.145, 0.48, 12]} />
+        <mesh position={[0, 0.25, 0]} castShadow geometry={PATIENT_GEOS.torso}>
           <meshStandardMaterial color={shirtColor} roughness={0.62} />
         </mesh>
         {/* Seamless Shoulder Bridge */}
-        <mesh position={[0, 0.44, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <capsuleGeometry args={[0.07, 0.26, 6, 10]} />
+        <mesh position={[0, 0.44, 0]} rotation={[0, 0, Math.PI / 2]} geometry={PATIENT_GEOS.shoulders}>
           <meshStandardMaterial color={shirtColor} roughness={0.62} />
         </mesh>
         {/* Subtle Clinical Collar Detail */}
-        <mesh position={[0, 0.48, 0.03]}>
-          <cylinderGeometry args={[0.085, 0.095, 0.045, 10]} />
+        <mesh position={[0, 0.48, 0.03]} geometry={PATIENT_GEOS.collar}>
           <meshStandardMaterial color="#E2E8F0" roughness={0.6} />
         </mesh>
         {/* Subtle Biometric Chest Indicator */}
-        <mesh position={[0, 0.32, 0.17]}>
-          <boxGeometry args={[0.09, 0.025, 0.015]} />
+        <mesh position={[0, 0.32, 0.17]} geometry={PATIENT_GEOS.chestTag}>
           <meshBasicMaterial color={meta.hex} />
         </mesh>
 
         {/* Left Arm */}
         <group ref={leftArmRef} position={[-0.185, 0.43, 0.01]}>
-          <mesh>
-            <sphereGeometry args={[0.06, 10, 8]} />
+          <mesh geometry={PATIENT_GEOS.shoulderJoint}>
             <meshStandardMaterial color={shirtColor} roughness={0.62} />
           </mesh>
-          <mesh position={[0, -0.16, 0.05]} rotation={[0.3, 0, 0]}>
-            <capsuleGeometry args={[0.043, 0.24, 6, 8]} />
+          <mesh position={[0, -0.16, 0.05]} rotation={[0.3, 0, 0]} geometry={PATIENT_GEOS.arm}>
             <meshStandardMaterial color={shirtColor} roughness={0.62} />
           </mesh>
-          <mesh position={[0, -0.31, 0.11]}>
-            <sphereGeometry args={[0.042, 8, 8]} />
+          <mesh position={[0, -0.31, 0.11]} geometry={PATIENT_GEOS.hand}>
             <meshStandardMaterial color={skinColor} roughness={0.58} />
           </mesh>
         </group>
 
         {/* Right Arm */}
         <group ref={rightArmRef} position={[0.185, 0.43, 0.01]}>
-          <mesh>
-            <sphereGeometry args={[0.06, 10, 8]} />
+          <mesh geometry={PATIENT_GEOS.shoulderJoint}>
             <meshStandardMaterial color={shirtColor} roughness={0.62} />
           </mesh>
-          <mesh position={[0, -0.16, 0.05]} rotation={[0.3, 0, 0]}>
-            <capsuleGeometry args={[0.043, 0.24, 6, 8]} />
+          <mesh position={[0, -0.16, 0.05]} rotation={[0.3, 0, 0]} geometry={PATIENT_GEOS.arm}>
             <meshStandardMaterial color={shirtColor} roughness={0.62} />
           </mesh>
-          <mesh position={[0, -0.31, 0.11]}>
-            <sphereGeometry args={[0.042, 8, 8]} />
+          <mesh position={[0, -0.31, 0.11]} geometry={PATIENT_GEOS.hand}>
             <meshStandardMaterial color={skinColor} roughness={0.58} />
           </mesh>
         </group>

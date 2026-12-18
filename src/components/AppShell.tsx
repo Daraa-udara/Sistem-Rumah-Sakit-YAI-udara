@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
@@ -24,8 +25,9 @@ import { wardEngine } from "@/lib/wardEngine";
 import { lastRemoteSnapshotAt, useWardStore } from "@/store/useWardStore";
 import { setAlarmMuted, unlockAudio } from "@/lib/medicalAudio";
 import { AuthProvider, useAuth } from "./AuthProvider";
-import SettingsModal from "./SettingsModal";
 import WebsiteLaunchLoader from "./WebsiteLaunchLoader";
+
+const SettingsModal = dynamic(() => import("./SettingsModal"), { ssr: false });
 
 const DASHBOARD_LINKS = [
   { href: "/dashboard", label: "Command Center", icon: LayoutDashboard },
@@ -161,7 +163,7 @@ function ClinicianAccountChip() {
 
 function PublicLandingHeader({ isLogin }: { isLogin: boolean }) {
   return (
-    <header className="sticky top-0 z-40 h-14 border-b border-slate-200 bg-white/92 backdrop-blur-md">
+    <header className="sticky top-0 z-40 h-14 border-b border-slate-200 bg-white/98 shadow-2xs">
       <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">
         <BrandMark href="/" />
 
@@ -247,7 +249,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="neon-cyber-grid min-h-screen bg-[#F1F5F9] text-slate-900">
-      <header className="sticky top-0 z-40 h-14 border-b border-slate-200 bg-white/95 backdrop-blur-md shadow-2xs">
+      <header className="sticky top-0 z-40 h-14 border-b border-slate-200 bg-white/98 shadow-2xs">
         <div className="mx-auto flex h-full max-w-[1620px] items-center gap-2.5 px-4">
           <BrandMark href="/dashboard" compact={path === "/nurse"} />
 

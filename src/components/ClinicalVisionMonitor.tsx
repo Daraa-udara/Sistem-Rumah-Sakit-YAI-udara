@@ -234,8 +234,8 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: faceMode },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: 640 },
+            height: { ideal: 480 },
             frameRate: { ideal: 30 },
           },
           audio: false,
@@ -322,9 +322,37 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
     return () => stopMedia();
   }, [mode, loadDemoClip, stopMedia]);
 
-  // Dedicated 60 FPS requestAnimationFrame loop (NEVER calls React setState at 60 FPS!)
+  // Decoupled 60 FPS Canvas HUD + Smart 18-20 FPS MediaPipe Inference (Pose alternates every 2nd tick)
   useEffect(() => {
     let alive = true;
+    let cachedW = 640;
+    let cachedH = 360;
+    let lastInferMs = 0;
+    let inferTick = 0;
+    let lastPoseRes: ReturnType<VisionModelBundle["poseLandmarker"]["detectForVideo"]> | null = null;
+    let lastAnalysis: ClinicalAnalysisResult | null = null;
+    let lastFaceLandmarks: ReturnType<VisionModelBundle["faceLandmarker"]["detectForVideo"]>["faceLandmarks"][0] | null = null;
+    let lastPoseLandmarks: ReturnType<VisionModelBundle["poseLandmarker"]["detectForVideo"]>["landmarks"][0] | null = null;
+
+    const canvasEl = canvasRef.current;
+    const syncCanvasSize = () => {
+      const c = canvasRef.current;
+      if (!c) return;
+      const rect = c.getBoundingClientRect();
+      cachedW = Math.max(320, Math.round(rect.width));
+      cachedH = Math.max(180, Math.round(rect.height));
+      if (c.width !== cachedW || c.height !== cachedH) {
+        c.width = cachedW;
+        c.height = cachedH;
+      }
+    };
+    syncCanvasSize();
+    const ro =
+      typeof ResizeObserver !== "undefined" && canvasEl
+        ? new ResizeObserver(syncCanvasSize)
+        : null;
+    if (ro && canvasEl) ro.observe(canvasEl);
+
     const renderLoop = (nowMs: number) => {
       if (!alive) return;
 
@@ -341,13 +369,8 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
       }
 
       if (canvas) {
-        const rect = canvas.getBoundingClientRect();
-        const w = Math.max(320, Math.round(rect.width));
-        const h = Math.max(180, Math.round(rect.height));
-        if (canvas.width !== w || canvas.height !== h) {
-          canvas.width = w;
-          canvas.height = h;
-        }
+        const w = cachedW;
+        const h = cachedH;
         const ctx = canvas.getContext("2d");
 
         if (ctx) {
@@ -361,9 +384,6 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
 
           if (liveVideoReady && modelsRef.current) {
             const vTime = video.currentTime;
-            let analysis: ClinicalAnalysisResult | null = null;
-            let faceLandmarks = null;
-            let poseLandmarks = null;
             const curSettings = settingsRef.current;
             const activeThresholds = {
               earClosedThreshold: curSettings.earClosedThreshold,
@@ -373,25 +393,35 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
               sleepRealSec: curSettings.sleepRealSec,
             };
 
-            const inferStart = performance.now();
-            try {
-              // Detect when video clock advances or webcam frame is fresh
-              if (vTime !== lastVideoTimeRef.current || mode === "webcam") {
-                lastVideoTimeRef.current = vTime;
+            // Run MediaPipe inference at clean ~18-20 FPS (>= 52ms interval) to protect 60 FPS GPU headroom
+            const canInfer =
+              nowMs - lastInferMs >= 52 &&
+              (vTime !== lastVideoTimeRef.current || mode === "webcam");
+
+            if (canInfer) {
+              const inferStart = performance.now();
+              lastInferMs = nowMs;
+              lastVideoTimeRef.current = vTime;
+              inferTick += 1;
+              try {
                 const faceRes = modelsRef.current.faceLandmarker.detectForVideo(video, nowMs);
-                const poseRes = modelsRef.current.poseLandmarker.detectForVideo(video, nowMs);
+                // Run PoseLandmarker on alternating inference ticks (~10 FPS), reusing latest pose between ticks
+                if (inferTick % 2 === 1 || !lastPoseRes) {
+                  lastPoseRes = modelsRef.current.poseLandmarker.detectForVideo(video, nowMs);
+                }
                 const lum = lumSamplerRef.current.sampleVideoLuminance(video, nowMs);
-                analysis = analyzerRef.current.analyzeFrame({
+                const analysis = analyzerRef.current.analyzeFrame({
                   faceResult: faceRes,
-                  poseResult: poseRes,
+                  poseResult: lastPoseRes,
                   timeWarpMode: curSettings.timeWarpMode,
                   thresholds: activeThresholds,
                   aspectRatio: video.videoWidth / Math.max(1, video.videoHeight),
                   luminancePct: lum,
                   nowMs,
                 });
-                faceLandmarks = faceRes.faceLandmarks?.[0] ?? null;
-                poseLandmarks = poseRes.landmarks?.[0] ?? null;
+                lastAnalysis = analysis;
+                lastFaceLandmarks = faceRes.faceLandmarks?.[0] ?? null;
+                lastPoseLandmarks = lastPoseRes?.landmarks?.[0] ?? null;
 
                 const inferMs = Math.round(performance.now() - inferStart);
                 const statusChanged = analysis.status !== lastStatusRef.current;
@@ -408,7 +438,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
                       ...s.vision,
                       inferenceMs: inferMs,
                       loopFps: fpsValueRef.current,
-                      luminancePct: analysis!.luminancePct,
+                      luminancePct: analysis.luminancePct,
                       activeSeatId: seatId,
                     },
                   }));
@@ -419,20 +449,20 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
                     detected: analysis.detected,
                   });
                 }
+              } catch {
+                // Non-fatal frame drop
               }
-            } catch {
-              // Non-fatal frame drop
             }
 
-            if (analysis) {
+            if (lastAnalysis) {
               renderVisionHud(ctx, {
                 width: w,
                 height: h,
                 videoWidth: video.videoWidth,
                 videoHeight: video.videoHeight,
-                faceLandmarks,
-                poseLandmarks,
-                analysis,
+                faceLandmarks: lastFaceLandmarks,
+                poseLandmarks: lastPoseLandmarks,
+                analysis: lastAnalysis,
                 privacyMode: curSettings.privacyWireframe,
                 mirrored: mirroredRef.current,
                 fps: fpsValueRef.current,
@@ -474,6 +504,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
     rafRef.current = window.requestAnimationFrame(renderLoop);
     return () => {
       alive = false;
+      ro?.disconnect();
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
     };
   }, [mode]);
@@ -745,7 +776,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
 
         {/* Top-Left Live Feed Badge */}
         <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
-          <span className="chip border border-slate-200 bg-white/95 text-slate-800 shadow-sm backdrop-blur-md">
+          <span className="chip border border-slate-200 bg-white/95 text-slate-800 shadow-sm">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             {mode === "demo"
               ? customFileName
@@ -768,7 +799,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
 
         {/* Autoplay Tap Overlay if Browser Blocked Video Autoplay */}
         {needsPlayTap && (
-          <div className="absolute inset-0 grid place-items-center bg-slate-900/35 backdrop-blur-xs">
+          <div className="absolute inset-0 grid place-items-center bg-slate-900/45">
             <button
               onClick={() => {
                 void videoRef.current?.play().then(() => setNeedsPlayTap(false));

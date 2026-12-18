@@ -1,14 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import {
-  motion,
-  useMotionValueEvent,
-  useScroll,
-  useSpring,
-  useTransform,
-} from "framer-motion";
+import { motion } from "framer-motion";
 import {
   Activity,
   ArrowRight,
@@ -27,10 +22,26 @@ import {
   Zap,
 } from "lucide-react";
 import DioramaClientWrapper from "@/components/three/DioramaClientWrapper";
-import ClinicalScrollGuide from "@/components/three/ClinicalScrollGuide";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { useAuth } from "@/components/AuthProvider";
 import { summarizeSafetyImpact } from "@/lib/clinicalMath";
+
+const ClinicalScrollGuide = dynamic(
+  () => import("@/components/three/ClinicalScrollGuide"),
+  {
+    ssr: false,
+    loading: () => (
+      <section
+        id="how-it-works"
+        className="grid h-screen w-full place-items-center border-y border-slate-200 bg-[#F4F8FC]"
+      >
+        <div className="rounded-full border border-slate-200 bg-white px-4 py-2 font-mono text-xs font-semibold text-slate-600 shadow-xs">
+          Preparing AI Vision Guide…
+        </div>
+      </section>
+    ),
+  },
+);
 
 const EASE_OUT_EXPO: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -103,20 +114,33 @@ export default function LandingPage() {
   const [showRail, setShowRail] = useState(false);
 
   const impactRef = useRef<HTMLElement>(null);
-  const ctaRef = useRef<HTMLDivElement>(null);
+  const progressBeamRef = useRef<HTMLDivElement>(null);
 
-  // Global smooth top scroll-progress hairline (automatically yields to ClinicalScrollGuide's own rail)
-  const { scrollYProgress } = useScroll();
-  const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 180,
-    damping: 30,
-    restDelta: 0.001,
-  });
-
-  useMotionValueEvent(scrollYProgress, "change", (v) => {
-    const next = v > 0.06;
-    setShowRail((prev) => (prev === next ? prev : next));
-  });
+  // Zero-overhead passive scroll listener for top progress hairline & rail visibility
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      if (progressBeamRef.current) {
+        progressBeamRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
+      }
+      const next = ratio > 0.06;
+      setShowRail((prev) => (prev === next ? prev : next));
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
   useEffect(() => {
     const els = CHAPTERS.map((c) => document.getElementById(c.id)).filter(
@@ -137,27 +161,6 @@ export default function LandingPage() {
     return () => io.disconnect();
   }, []);
 
-  // Dual-depth parallax on Impact section right KPI stack
-  const { scrollYProgress: impactProgress } = useScroll({
-    target: impactRef,
-    offset: ["start end", "end start"],
-  });
-  const impactParallaxY = useSpring(
-    useTransform(impactProgress, [0, 1], [28, -22]),
-    { stiffness: 120, damping: 24 },
-  );
-
-  // Cinematic scroll-linked scale-up on Portal Access CTA card
-  const { scrollYProgress: ctaProgress } = useScroll({
-    target: ctaRef,
-    offset: ["start 0.94", "center 0.65"],
-  });
-  const ctaScale = useSpring(useTransform(ctaProgress, [0, 1], [0.95, 1]), {
-    stiffness: 160,
-    damping: 26,
-  });
-  const ctaOpacity = useTransform(ctaProgress, [0, 0.7], [0.7, 1]);
-
   const impact = useMemo(
     () => summarizeSafetyImpact({ seats: seatCount, dailyPatients }),
     [seatCount, dailyPatients],
@@ -173,13 +176,14 @@ export default function LandingPage() {
   return (
     <div className="relative bg-[#F1F5F9] text-slate-900">
       {/* Top GPU-Accelerated Scroll Progress Beam (hidden during ClinicalScrollGuide to avoid double progress rails) */}
-      <motion.div
+      <div
+        ref={progressBeamRef}
         aria-hidden="true"
-        style={{ scaleX: smoothProgress, opacity: inDarkScrollGuide ? 0 : 1 }}
-        className="pointer-events-none fixed left-0 right-0 top-14 z-40 h-[3px] origin-left bg-gradient-to-r from-sky-500 via-violet-500 to-emerald-500 shadow-[0_1px_8px_rgba(2,132,199,0.45)] transition-opacity duration-200"
+        style={{ transform: "scaleX(0)", opacity: inDarkScrollGuide ? 0 : 1 }}
+        className="pointer-events-none fixed left-0 right-0 top-14 z-40 h-[3px] origin-left bg-gradient-to-r from-sky-500 via-violet-500 to-emerald-500 transition-opacity duration-200 will-change-transform"
       />
 
-      {/* Floating Minimal Section Chapter Rail (2xl+ screens only, hidden during dark scroll guide) */}
+      {/* Floating Minimal Section Chapter Rail (2xl+ screens only, hidden during scroll guide) */}
       <motion.nav
         aria-label="Landing page sections"
         initial={false}
@@ -188,8 +192,8 @@ export default function LandingPage() {
           x: showRail && !inDarkScrollGuide ? 0 : 24,
           pointerEvents: showRail && !inDarkScrollGuide ? "auto" : "none",
         }}
-        transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
-        className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-1.5 rounded-2xl border border-slate-200/90 bg-white/92 p-2 shadow-lg backdrop-blur-md 2xl:flex"
+        transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+        className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white/95 p-2 shadow-lg 2xl:flex"
       >
         {CHAPTERS.map((ch) => {
           const active = activeChapter === ch.id;
@@ -230,6 +234,7 @@ export default function LandingPage() {
       {/* 3. Condensed Clinical Architecture Specs, 5-State FSM & Synchronized Workspace Modules */}
       <section
         id="capabilities"
+        style={{ contentVisibility: "auto", containIntrinsicSize: "1px 780px" }}
         className="neon-cyber-grid scroll-mt-16 border-b border-slate-200 bg-[#F1F5F9] py-20 sm:py-24"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
@@ -488,11 +493,8 @@ export default function LandingPage() {
               </div>
             </motion.div>
 
-            {/* Right KPI Cards glide with subtle scroll-linked vertical parallax */}
-            <motion.div
-              style={{ y: impactParallaxY }}
-              className="grid gap-4 will-change-transform sm:grid-cols-2"
-            >
+            {/* Right KPI Cards */}
+            <div className="grid gap-4 sm:grid-cols-2">
               <motion.div
                 initial={{ opacity: 0, y: 22, scale: 0.97 }}
                 whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -595,7 +597,7 @@ export default function LandingPage() {
                   Reclaims ~{impact.nurseMinsSavedPerDay} nurse triage minutes per shift.
                 </p>
               </motion.div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -603,6 +605,7 @@ export default function LandingPage() {
       {/* 5. Zero-Video Privacy & Governance */}
       <section
         id="privacy"
+        style={{ contentVisibility: "auto", containIntrinsicSize: "1px 540px" }}
         className="scroll-mt-16 border-b border-slate-200 bg-[#F1F5F9] py-20 sm:py-24"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
@@ -648,12 +651,19 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 6. Portal Access CTA (Scroll-Linked Scale-Up Spotlight) */}
-      <section id="access" className="scroll-mt-16 bg-white py-20 sm:py-24">
-        <div ref={ctaRef} className="mx-auto max-w-[1120px] px-4 sm:px-6">
+      {/* 6. Portal Access CTA */}
+      <section
+        id="access"
+        style={{ contentVisibility: "auto", containIntrinsicSize: "1px 420px" }}
+        className="scroll-mt-16 bg-white py-20 sm:py-24"
+      >
+        <div className="mx-auto max-w-[1120px] px-4 sm:px-6">
           <motion.div
-            style={{ scale: ctaScale, opacity: ctaOpacity }}
-            className="panel relative overflow-hidden border-sky-200 bg-sky-50/40 p-8 will-change-transform sm:p-12"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+            className="panel relative overflow-hidden border-sky-200 bg-sky-50/40 p-8 sm:p-12"
           >
             <motion.span
               aria-hidden="true"
