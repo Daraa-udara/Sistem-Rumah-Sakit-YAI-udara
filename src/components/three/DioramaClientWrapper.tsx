@@ -60,47 +60,47 @@ interface StationDef {
 const STATIONS: StationDef[] = [
   {
     id: 0,
-    stepLabel: "1. Waiting Room",
-    eyebrow: "AI WAITING ROOM SAFETY · LIVE 3D DEMO",
+    stepLabel: "1. Campus Aerial",
+    eyebrow: "WATCHGUARD HOSPITAL · LIVE 3D CAMPUS",
     headline: "AI cameras that catch fainting in waiting rooms in under 2 seconds.",
-    body: "Monitors waiting seats locally in your browser to detect silent fainting and severe pain, alerting frontdesk nurses instantly—with zero video recorded or uploaded.",
+    body: "Explore our 3-story WatchGuard Hospital campus and step inside the waiting pavilion—detecting silent syncope and acute pain locally with zero video uploaded.",
     icon: Home,
-    defaultRoofOpen: true,
+    defaultRoofOpen: false,
   },
   {
     id: 1,
-    stepLabel: "2. AI Detection",
-    eyebrow: "STEP 2 · ZERO-VIDEO EDGE VISION",
-    headline: "Wall cameras spot real distress—never phone lookdowns.",
-    body: "AI cameras scan eye closure and posture locally at 60 FPS across Seats A1–B4. Seat B1 stays marked safe while checking a phone, with zero video leaving the browser.",
+    stepLabel: "2. Front Hero",
+    eyebrow: "STAGE 2 · ARCHITECTURAL PAVILION",
+    headline: "Panoramic emergency intake built for continuous patient safety.",
+    body: "From ambulance bay arrival to waiting room seating, WatchGuard monitors every chair at 60 FPS while keeping raw camera video strictly inside the browser.",
     icon: Camera,
-    defaultRoofOpen: true,
+    defaultRoofOpen: false,
   },
   {
     id: 2,
-    stepLabel: "3. Faint Alert",
-    eyebrow: "STEP 3 · INSTANT 2-SECOND ALERT",
-    headline: "Silent fainting triggers a red alert in 1.8 seconds.",
-    body: "When closed eyes combine with a sudden sideways head slump, Seat A4 lights up with a pulsing red floor ring and immediate Pain Alert or Code Blue triage.",
-    icon: HeartPulse,
+    stepLabel: "3. Waiting Room",
+    eyebrow: "STAGE 3 · GROUND-FLOOR CUTAWAY",
+    headline: "8 monitored seats synced live with Frontdesk & ER Bay.",
+    body: "Cardiology Priority (A1–A4) and General Observation (B1–B4) link directly to wall-mounted Edge AI dome cameras and the Frontdesk Triage Console.",
+    icon: LayoutDashboard,
     defaultRoofOpen: true,
   },
   {
     id: 3,
-    stepLabel: "4. Nurse Dispatch",
-    eyebrow: "STEP 4 · RAPID NURSE DISPATCH",
-    headline: "Illuminated floor pathways guide nurses straight to the patient.",
-    body: "Frontdesk nurses confirm the alert in one tap, lighting up the floor route from Seat A4 to the Doctor/ER Bay to meet a 10-second rapid-response SLA.",
-    icon: Stethoscope,
+    stepLabel: "4. Phone Guard",
+    eyebrow: "STAGE 4 · FALSE-ALARM SUPPRESSION",
+    headline: "Wall cameras spot real distress—never normal phone use.",
+    body: "Seat B1 looks down at a smartphone while blinking normally (EAR 0.28). WatchGuard classifies downward glance as Phone Guard Safe so nurses never get false alarms.",
+    icon: Eye,
     defaultRoofOpen: true,
   },
   {
     id: 4,
-    stepLabel: "5. Live Dashboard",
-    eyebrow: "STEP 5 · 4 SYNCHRONIZED MODES",
-    headline: "Launch the full clinical workspace—all 4 live modes synced.",
-    body: "Switch seamlessly between 2D Surge Simulation, Demo Hospital CCTV, Live Webcam with Privacy Wireframe, and this 3D Waiting Room Twin.",
-    icon: LayoutDashboard,
+    stepLabel: "5. Seat A4 Alert",
+    eyebrow: "STAGE 5 · 2-SECOND SYNCOPE & DISPATCH",
+    headline: "Silent fainting triggers Code Blue and dispatches the triage nurse.",
+    body: "Closed eyes (EAR < 0.18) paired with a sudden sideways slump (≥ 28°) escalates Seat A4 in 2.0s and lights the floor route for the incoming triage nurse.",
+    icon: HeartPulse,
     defaultRoofOpen: true,
   },
 ];
@@ -126,7 +126,7 @@ function NeonIsometricFallback({ roofOpen }: { roofOpen: boolean }) {
         <line x1="450" y1="360" x2="620" y2="180" stroke="#E11D48" strokeWidth="5" strokeDasharray="8 6" />
         {!roofOpen ? (
           <text x="450" y="245" textAnchor="middle" fill="#0369A1" fontSize="22" fontWeight="800">
-            AEGISMED HOSPITAL WAITING ROOM
+            WATCHGUARD HOSPITAL WAITING ROOM
           </text>
         ) : (
           seats.map((seat, i) => {
@@ -282,7 +282,7 @@ export default function DioramaClientWrapper() {
     setRoofOverride(true);
     setSelected(null);
     wardEngine.triggerScenario("A4", "trigger_faint");
-    setStation(2); // Jump smoothly to 3. Faint Alert close-up on Seat A4
+    setStation(4); // Jump smoothly to 5. Seat A4 Emergency Focus
   }, []);
 
   const currentStation = STATIONS[station] ?? STATIONS[0];
@@ -302,25 +302,22 @@ export default function DioramaClientWrapper() {
 
   const statusPillText = useMemo(() => {
     if (station === 0) {
-      const faintAlerts = Math.max(
-        metrics.codeBlueCount,
-        heroDemoPhase && heroDemoPhase !== "calm" ? 1 : 0,
-      );
-      return `${metrics.occupied} Seats Live · ${faintAlerts} Faint Alert · 0 Video Uploaded`;
+      return `3-Story Campus · ${metrics.occupied} Seats Live · 0 Video Uploaded`;
     }
     if (station === 1) {
-      return `Seat B1 Phone Safe · 60 FPS · 0 Video Uploaded`;
+      return `WatchGuard Pavilion · 4 Ambulances Active · 60 FPS Edge AI`;
     }
-    if (station === 2 && seatA4) {
-      return `Seat A4 · Faint Detected 1.8s · Tilt ${seatA4.metrics.headTiltDeg.toFixed(0)}°`;
+    if (station === 2) {
+      return `Zone A & B Cutaway · ${metrics.slaCompliancePct}% Response SLA · Click Any Seat`;
     }
     if (station === 3) {
-      return tourDispatchApproved
-        ? `Nurse En Route · ${metrics.avgResponseSec}s SLA · Audit #${audit.length}`
-        : `Seat A4 → ER Bay · Rapid Nurse Dispatch Ready`;
+      return `Seat B1 · EAR 0.28 · Phone Lookdown Guard Filtered SAFE`;
+    }
+    if (seatA4) {
+      return `Seat A4 · ${getStatusMeta(seatA4.status).shortLabel} · EAR ${seatA4.metrics.ear.toFixed(2)} · Tilt ${seatA4.metrics.headTiltDeg.toFixed(0)}°`;
     }
     return `${metrics.slaCompliancePct}% Response SLA · 4 Modes Synced Live`;
-  }, [station, metrics, heroDemoPhase, seatA4, tourDispatchApproved, audit.length]);
+  }, [station, metrics, seatA4]);
 
   const minimalMode = !hudUnlocked && station === 0 && !selected && !orbitEnabled;
 
@@ -432,9 +429,9 @@ export default function DioramaClientWrapper() {
         )}
       </AnimatePresence>
 
-      {/* Station 4 (Nurse Dispatch): Interactive Frontdesk Dispatch Gate */}
+      {/* Stage 5 (Seat A4 Emergency): Interactive Frontdesk Dispatch Gate */}
       <AnimatePresence>
-        {station === 3 && !selected && (
+        {station === 4 && !selected && (
           <motion.div
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -560,19 +557,42 @@ export default function DioramaClientWrapper() {
                 </Link>
               </div>
             ) : station === 4 ? (
-              <div className="mt-4 grid grid-cols-3 gap-1.5">
-                <Link href="/dashboard" className="btn-primary !rounded-xl !px-2.5 !py-2 text-[11px]">
-                  <LayoutDashboard className="h-3.5 w-3.5" />
-                  <span>Dashboard</span>
-                </Link>
-                <Link href="/analytics" className="btn-ghost !rounded-xl !px-2.5 !py-2 text-[11px]">
-                  <BarChart3 className="h-3.5 w-3.5 text-violet-600" />
-                  <span>Analytics</span>
-                </Link>
-                <Link href="/nurse" className="btn-ghost !rounded-xl !px-2.5 !py-2 text-[11px]">
-                  <Smartphone className="h-3.5 w-3.5 text-rose-600" />
-                  <span>Nurse</span>
-                </Link>
+              <div className="mt-3 space-y-2.5">
+                {/* Inline Seat A4 Clinical State Switcher */}
+                <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                  {(
+                    [
+                      { label: "Safe", ev: "spawn_safe" as const, active: seatA4?.status === "SAFE", cls: "bg-emerald-600 text-white" },
+                      { label: "Sleeping", ev: "trigger_sleeping" as const, active: seatA4?.status === "SLEEPING_WARNING", cls: "bg-amber-500 text-white" },
+                      { label: "Pain", ev: "trigger_pain" as const, active: seatA4?.status === "PAIN_DISTRESS", cls: "bg-orange-600 text-white" },
+                      { label: "Code Blue", ev: "trigger_faint" as const, active: seatA4?.status === "CRITICAL_FAINT", cls: "bg-rose-600 text-white" },
+                    ]
+                  ).map((item) => (
+                    <button
+                      key={item.label}
+                      onClick={() => wardEngine.triggerScenario("A4", item.ev)}
+                      className={`rounded-lg py-1.5 text-[10.5px] font-bold transition-colors ${
+                        item.active ? item.cls : "text-slate-600 hover:bg-white hover:text-slate-900"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  <Link href="/dashboard" className="btn-primary !rounded-xl !px-2.5 !py-2 text-[11px]">
+                    <LayoutDashboard className="h-3.5 w-3.5" />
+                    <span>Dashboard</span>
+                  </Link>
+                  <Link href="/analytics" className="btn-ghost !rounded-xl !px-2.5 !py-2 text-[11px]">
+                    <BarChart3 className="h-3.5 w-3.5 text-violet-600" />
+                    <span>Analytics</span>
+                  </Link>
+                  <Link href="/nurse" className="btn-ghost !rounded-xl !px-2.5 !py-2 text-[11px]">
+                    <Smartphone className="h-3.5 w-3.5 text-rose-600" />
+                    <span>Nurse</span>
+                  </Link>
+                </div>
               </div>
             ) : (
               <div className="mt-4 flex flex-wrap items-center gap-2">

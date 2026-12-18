@@ -103,6 +103,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
   mirroredRef.current = mirrored;
 
   const [needsPlayTap, setNeedsPlayTap] = useState(false);
+  const [wallView, setWallView] = useState<"single" | "wall2x2">("single");
   const [hudSummary, setHudSummary] = useState<{
     fps: number;
     lum: number;
@@ -615,10 +616,30 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
           </>
         )}
 
+        {/* Single Focus vs 2x2 CCTV Wall Toggle */}
+        <div className="ml-auto inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
+          <button
+            onClick={() => setWallView("single")}
+            className={`rounded-md px-2 py-1 transition-colors ${
+              wallView === "single" ? "bg-white text-slate-900 shadow-2xs" : "text-slate-500 hover:text-slate-900"
+            }`}
+          >
+            Single
+          </button>
+          <button
+            onClick={() => setWallView("wall2x2")}
+            className={`rounded-md px-2 py-1 transition-colors ${
+              wallView === "wall2x2" ? "bg-white text-sky-700 shadow-2xs" : "text-slate-500 hover:text-slate-900"
+            }`}
+          >
+            2×2 Wall
+          </button>
+        </div>
+
         {/* Zero-Video Privacy Wireframe Toggle */}
         <button
           onClick={() => updateSettings({ privacyWireframe: !settings.privacyWireframe })}
-          className={`ml-auto flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-all ${
+          className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-all ${
             settings.privacyWireframe
               ? "border-emerald-400 bg-emerald-50 text-emerald-800"
               : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
@@ -749,68 +770,134 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
         </div>
       )}
 
-      {/* Bright Video + 60 FPS Canvas 2D Biometric HUD Stage */}
-      <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#EEF4FA] shadow-inner">
-        <video
-          ref={videoRef}
-          muted
-          playsInline
-          crossOrigin="anonymous"
-          onError={() => {
-            if (!isMountedRef.current) return;
-            setNeedsPlayTap(false);
-            setSyntheticFallback(true);
-            setCamErr("Video stream could not be decoded — switched safely to Biometric Wireframe Simulator.");
-          }}
-          className={`h-full w-full object-cover transition-opacity duration-200 ${
-            settings.privacyWireframe || syntheticFallback || (mode === "webcam" && camState !== "live")
-              ? "opacity-0"
-              : "opacity-100"
-          } ${mirrored ? "-scale-x-100" : ""}`}
-        />
+      {/* Bright Video + 60 FPS Canvas 2D Biometric HUD Stage (Single Focus or 2x2 CCTV Wall) */}
+      <div className={wallView === "wall2x2" ? "grid gap-2.5 sm:grid-cols-2" : ""}>
+        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#EEF4FA] shadow-inner">
+          <video
+            ref={videoRef}
+            muted
+            playsInline
+            crossOrigin="anonymous"
+            onError={() => {
+              if (!isMountedRef.current) return;
+              setNeedsPlayTap(false);
+              setSyntheticFallback(true);
+              setCamErr("Video stream could not be decoded — switched safely to Biometric Wireframe Simulator.");
+            }}
+            className={`h-full w-full object-cover transition-opacity duration-200 ${
+              settings.privacyWireframe || syntheticFallback || (mode === "webcam" && camState !== "live")
+                ? "opacity-0"
+                : "opacity-100"
+            } ${mirrored ? "-scale-x-100" : ""}`}
+          />
 
-        <canvas
-          ref={canvasRef}
-          className="pointer-events-none absolute inset-0 h-full w-full"
-        />
+          <canvas
+            ref={canvasRef}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          />
 
-        {/* Top-Left Live Feed Badge */}
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
-          <span className="chip border border-slate-200 bg-white/95 text-slate-800 shadow-sm">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            {mode === "demo"
-              ? customFileName
-                ? `UPLOADED CCTV · ${customFileName}`
-                : syntheticFallback
-                  ? "WIREFRAME SIMULATOR"
-                  : `DEMO CCTV · ${DEMO_CLIPS.find((c) => c.id === activeClipId)?.label.toUpperCase()}`
-              : camState === "live"
-                ? `LIVE CAMERA · ${boundSeat.label}`
-                : `STANDBY WIREFRAME · ${boundSeat.label}`}
-          </span>
-
-          {hudSummary.phoneGuard && (
-            <span className="chip border border-sky-300 bg-sky-50/95 text-sky-800 shadow-sm">
-              <Smartphone className="h-3 w-3" />
-              Phone-Lookdown Guard Active
+          {/* Top-Left Live Feed Badge */}
+          <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+            <span className="chip border border-slate-200 bg-white/95 text-slate-800 shadow-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {mode === "demo"
+                ? customFileName
+                  ? `UPLOADED CCTV · ${customFileName}`
+                  : syntheticFallback
+                    ? "WIREFRAME SIMULATOR"
+                    : `DEMO CCTV · ${DEMO_CLIPS.find((c) => c.id === activeClipId)?.label.toUpperCase()}`
+                : camState === "live"
+                  ? `LIVE CAMERA · ${boundSeat.label}`
+                  : `STANDBY WIREFRAME · ${boundSeat.label}`}
             </span>
+
+            {hudSummary.phoneGuard && (
+              <span className="chip border border-sky-300 bg-sky-50/95 text-sky-800 shadow-sm">
+                <Smartphone className="h-3 w-3" />
+                Phone-Lookdown Guard Active
+              </span>
+            )}
+          </div>
+
+          {/* Autoplay Tap Overlay if Browser Blocked Video Autoplay */}
+          {needsPlayTap && (
+            <div className="absolute inset-0 grid place-items-center bg-slate-900/45">
+              <button
+                onClick={() => {
+                  void videoRef.current?.play().then(() => setNeedsPlayTap(false));
+                }}
+                className="btn-primary !rounded-full !px-5 !py-2.5 text-sm shadow-lg"
+              >
+                <Play className="h-4 w-4" />
+                Play Hospital CCTV Stream
+              </button>
+            </div>
           )}
         </div>
 
-        {/* Autoplay Tap Overlay if Browser Blocked Video Autoplay */}
-        {needsPlayTap && (
-          <div className="absolute inset-0 grid place-items-center bg-slate-900/45">
-            <button
-              onClick={() => {
-                void videoRef.current?.play().then(() => setNeedsPlayTap(false));
-              }}
-              className="btn-primary !rounded-full !px-5 !py-2.5 text-sm shadow-lg"
-            >
-              <Play className="h-4 w-4" />
-              Play Hospital CCTV Stream
-            </button>
-          </div>
-        )}
+        {/* Tiles 2-4 in 2x2 CCTV Wall Mode: Synced Zero-Video Biometric Wireframe Feeds */}
+        {wallView === "wall2x2" &&
+          seats
+            .filter((s) => s.id !== selectedSeatId)
+            .slice(0, 3)
+            .map((tileSeat) => {
+              const tMeta = getStatusMeta(tileSeat.status);
+              const tiltRad = Math.min(45, tileSeat.metrics.headTiltDeg) * (tileSeat.status === "CRITICAL_FAINT" ? 1 : 0.35);
+              return (
+                <button
+                  key={`wall-${tileSeat.id}`}
+                  type="button"
+                  onClick={() => {
+                    selectSeat(tileSeat.id);
+                    analyzerRef.current.reset();
+                  }}
+                  className="group relative aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-950 p-3 text-left transition-colors hover:border-sky-400"
+                >
+                  {/* Subtle tactical blueprint grid */}
+                  <div
+                    className="pointer-events-none absolute inset-0 opacity-20"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(to right, #38bdf8 1px, transparent 1px), linear-gradient(to bottom, #38bdf8 1px, transparent 1px)",
+                      backgroundSize: "24px 24px",
+                    }}
+                  />
+                  {/* Live Wireframe Silhouette SVG */}
+                  <svg viewBox="0 0 240 135" className="absolute inset-0 h-full w-full">
+                    <g transform={`translate(120, 74) rotate(${tiltRad.toFixed(1)})`}>
+                      <circle cx="0" cy="-26" r="15" fill="none" stroke={tMeta.hex} strokeWidth="1.6" />
+                      <line x1="-6" y1="-28" x2="-2" y2="-28" stroke={tMeta.hex} strokeWidth="1.8" />
+                      <line x1="2" y1="-28" x2="6" y2="-28" stroke={tMeta.hex} strokeWidth="1.8" />
+                      <line x1="0" y1="-11" x2="0" y2="28" stroke={tMeta.hex} strokeWidth="1.6" />
+                      <line x1="-24" y1="0" x2="24" y2="0" stroke={tMeta.hex} strokeWidth="1.6" />
+                      <line x1="-24" y1="0" x2="-30" y2="26" stroke={tMeta.hex} strokeWidth="1.4" />
+                      <line x1="24" y1="0" x2="30" y2="26" stroke={tMeta.hex} strokeWidth="1.4" />
+                    </g>
+                  </svg>
+
+                  {/* Top-Left Camera Channel Pill */}
+                  <div className="relative z-10 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-slate-900/90 px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: tMeta.hex }} />
+                      {tileSeat.label} · {tileSeat.sourceNode}
+                    </span>
+                    <span
+                      className="rounded-md px-1.5 py-0.5 font-mono text-[9.5px] font-bold"
+                      style={{ color: tMeta.hex, backgroundColor: `${tMeta.hex}22` }}
+                    >
+                      {tMeta.shortLabel}
+                    </span>
+                  </div>
+
+                  {/* Bottom Biometric Readout Strip */}
+                  <div className="absolute inset-x-3 bottom-2.5 z-10 flex items-center justify-between rounded-md border border-white/10 bg-slate-900/90 px-2.5 py-1 font-mono text-[10px] tabular-nums text-slate-200">
+                    <span>EAR {tileSeat.metrics.ear.toFixed(2)}</span>
+                    <span>TILT {tileSeat.metrics.headTiltDeg.toFixed(0)}°</span>
+                    <span>PAIN {tileSeat.metrics.painScore}%</span>
+                  </div>
+                </button>
+              );
+            })}
       </div>
 
       {/* Bottom Live Clinical Evidence Strip */}

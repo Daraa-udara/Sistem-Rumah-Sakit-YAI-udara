@@ -26,6 +26,11 @@ import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { useAuth } from "@/components/AuthProvider";
 import { summarizeSafetyImpact } from "@/lib/clinicalMath";
 
+const LandingMathShowcase = dynamic(
+  () => import("@/components/MathInspector").then((m) => ({ default: m.LandingMathShowcase })),
+  { ssr: false },
+);
+
 const ClinicalScrollGuide = dynamic(
   () => import("@/components/three/ClinicalScrollGuide"),
   {
@@ -365,6 +370,9 @@ export default function LandingPage() {
               ))}
             </div>
           </motion.div>
+
+          {/* Deterministic KaTeX Clinical Vision Equations Showcase */}
+          <LandingMathShowcase />
 
           {/* 3 Synchronized Operational Modules */}
           <div className="mt-8">

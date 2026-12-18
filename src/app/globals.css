@@ -213,3 +213,28 @@ input[type="range"].neon-slider::-moz-range-thumb {
     animation: none !important;
   }
 }
+
+/* Clean black-on-white A4 clinical SBAR export */
+@media print {
+  header,
+  nav,
+  .sbar-no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .sbar-print-backdrop {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  .sbar-print-sheet {
+    max-height: none !important;
+    max-width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+}

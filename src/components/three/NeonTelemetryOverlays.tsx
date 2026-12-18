@@ -397,7 +397,7 @@ export default function NeonTelemetryOverlays({
     }
   }, [seats, heroDemoPhase, dummy, scratchColor]);
 
-  const showDispatchPathway = heroDemoPhase === "dispatch" || station === 3;
+  const showDispatchPathway = heroDemoPhase === "dispatch" || station === 4;
 
   return (
     <group>
@@ -423,7 +423,7 @@ export default function NeonTelemetryOverlays({
         const isPhoneGuard =
           seat.postureContext === "LOOKING_DOWN_PHONE" &&
           effectiveStatus === "SAFE" &&
-          (station === 1 || !minimalMode);
+          (station === 3 || !minimalMode);
         return (
           <FloatingSeatHalo
             key={`halo-${seat.id}`}
@@ -509,7 +509,7 @@ export function SpatialCalloutLayer({
         </div>
       )}
 
-      {!minimalMode && station === 2 && !selectedSeatId && seatA4 && (
+      {!minimalMode && station === 4 && !selectedSeatId && seatA4 && (
         <div
           ref={bindRef("callout-a4")}
           style={{ opacity: 0 }}
@@ -528,8 +528,8 @@ export function SpatialCalloutLayer({
         </div>
       )}
 
-      {/* 2. Station 1 (AI Detection): Phone-Safe Spotlight on Seat B1 + Normal Posture Pill on Seat A1 */}
-      {!minimalMode && station === 1 && !selectedSeatId && (
+      {/* 2. Stage 4 (Phone Filter): Phone-Safe Spotlight on Seat B1 + Normal Posture Pill on Seat A1 */}
+      {!minimalMode && station === 3 && !selectedSeatId && (
         <>
           <div
             ref={bindRef("callout-b1")}
@@ -556,8 +556,8 @@ export function SpatialCalloutLayer({
         </>
       )}
 
-      {/* 3. Station 3 (Nurse Dispatch): Corridor SLA Callout */}
-      {!minimalMode && station === 3 && !selectedSeatId && (
+      {/* 3. Stage 5 (Emergency & Nurse Dispatch): Corridor SLA Callout */}
+      {!minimalMode && station === 4 && !selectedSeatId && (
         <div
           ref={bindRef("callout-dispatch")}
           style={{ opacity: 0 }}
@@ -574,8 +574,8 @@ export function SpatialCalloutLayer({
       {/* 4. Non-Overlapping Seat Biometric Pills (Hidden in clean first-impression Hero mode) */}
       {!minimalMode &&
         seats.map((seat: SeatState) => {
-          if (station === 1 && seat.id === "B1" && !selectedSeatId) return null;
-          if (station === 2 && seat.id === "A4" && !selectedSeatId) return null;
+          if (station === 3 && seat.id === "B1" && !selectedSeatId) return null;
+          if (station === 4 && seat.id === "A4" && !selectedSeatId) return null;
 
           const meta = getStatusMeta(seat.status);
           const isCodeBlue = seat.status === "CRITICAL_FAINT";

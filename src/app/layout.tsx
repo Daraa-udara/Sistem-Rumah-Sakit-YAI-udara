@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Space_Grotesk, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
 
@@ -25,9 +26,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AegisMed Vision AI — Hospital Waiting Room Patient-Safety & Triage",
+  title: "WatchGuard Hospital AI — Waiting Room Patient-Safety & Triage System",
   description:
-    "Real-time Edge Computer Vision (MediaPipe FaceLandmarker & PoseLandmarker), 3D Waiting Room Digital Twin, and Gemini Flash HITL Nurse Triage Copilot. Zero-Video Privacy: frames never leave the browser.",
+    "Real-time Edge Computer Vision (MediaPipe FaceLandmarker & PoseLandmarker), Sunlit 3D Hospital Campus Digital Twin, and Gemini 2.5 Flash Nurse Triage Copilot. Zero-Video Privacy: raw video never leaves the browser.",
 };
 
 export const viewport: Viewport = {

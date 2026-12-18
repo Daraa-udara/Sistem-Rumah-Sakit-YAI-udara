@@ -515,7 +515,7 @@ function FrontdeskNurse({ contactShadowTex }: { contactShadowTex?: THREE.CanvasT
   );
 }
 
-/** Animated 3D Rapid-Response Nurse gliding cleanly along the illuminated floor pathway */
+/** Animated 3D Rapid-Response Triage Nurse walking smoothly with natural arm-and-leg stride */
 function DispatchedNurseRunner({
   dispatch,
   contactShadowTex,
@@ -526,6 +526,10 @@ function DispatchedNurseRunner({
   loopDurationSec?: number;
 }) {
   const runnerRef = useRef<THREE.Group>(null);
+  const leftLegRef = useRef<THREE.Mesh>(null);
+  const rightLegRef = useRef<THREE.Mesh>(null);
+  const leftArmRef = useRef<THREE.Group>(null);
+  const rightArmRef = useRef<THREE.Group>(null);
   const coords = SEAT_COORDS[dispatch.seatId] ?? SEAT_COORDS.A4;
 
   const color =
@@ -548,7 +552,7 @@ function DispatchedNurseRunner({
       : [start, aisleMid, seatRow, seatFront, seatRow, [0, 0.04, -3.15], [DOCTOR_DOOR.x, 0.04, -3.15], doctorEntry];
   }, [coords, dispatch.kind]);
 
-  useFrame(() => {
+  useFrame((state) => {
     if (!runnerRef.current) return;
     const elapsedSec = Math.max(0, (Date.now() - dispatch.startedAt) / 1000);
     const progress = (elapsedSec % loopDurationSec) / loopDurationSec;
@@ -561,8 +565,13 @@ function DispatchedNurseRunner({
 
     const x = THREE.MathUtils.lerp(a[0], b[0], localT);
     const z = THREE.MathUtils.lerp(a[2], b[2], localT);
-    runnerRef.current.position.set(x, 0, z);
+    const stride = Math.sin(state.clock.elapsedTime * 8.5);
+    runnerRef.current.position.set(x, Math.abs(stride) * 0.035, z);
     runnerRef.current.rotation.y = Math.atan2(b[0] - a[0], b[2] - a[2]);
+    if (leftLegRef.current) leftLegRef.current.rotation.x = stride * 0.42;
+    if (rightLegRef.current) rightLegRef.current.rotation.x = -stride * 0.42;
+    if (leftArmRef.current) leftArmRef.current.rotation.x = -stride * 0.48;
+    if (rightArmRef.current) rightArmRef.current.rotation.x = stride * 0.48;
   });
 
   return (
@@ -577,39 +586,52 @@ function DispatchedNurseRunner({
           <ringGeometry args={[0.28, 0.42, 24]} />
           <meshBasicMaterial color={color} transparent opacity={0.85} side={THREE.DoubleSide} />
         </mesh>
-        <mesh position={[-0.08, 0.44, 0]}>
-          <capsuleGeometry args={[0.048, 0.7, 6, 8]} />
-          <meshStandardMaterial color="#112442" roughness={0.5} />
+        {/* Articulated Striding Scrub Trousers */}
+        <mesh ref={leftLegRef} position={[-0.08, 0.44, 0]}>
+          <capsuleGeometry args={[0.048, 0.68, 6, 8]} />
+          <meshStandardMaterial color="#0F766E" roughness={0.55} />
         </mesh>
-        <mesh position={[0.08, 0.44, 0]}>
-          <capsuleGeometry args={[0.048, 0.7, 6, 8]} />
-          <meshStandardMaterial color="#112442" roughness={0.5} />
+        <mesh ref={rightLegRef} position={[0.08, 0.44, 0]}>
+          <capsuleGeometry args={[0.048, 0.68, 6, 8]} />
+          <meshStandardMaterial color="#0F766E" roughness={0.55} />
         </mesh>
+        {/* Teal Clinical Scrubs Torso + Stethoscope + ID Badge */}
         <mesh position={[0, 1.12, 0]} castShadow>
           <cylinderGeometry args={[0.17, 0.14, 0.56, 12]} />
-          <meshStandardMaterial
-            color="#FFFFFF"
-            emissive={color}
-            emissiveIntensity={0.22}
-            roughness={0.35}
-          />
+          <meshStandardMaterial color="#0D9488" roughness={0.48} />
+        </mesh>
+        <mesh position={[0, 1.33, 0.06]} rotation={[0.32, 0, 0]}>
+          <torusGeometry args={[0.095, 0.012, 6, 14, Math.PI]} />
+          <meshStandardMaterial color="#1E293B" metalness={0.5} roughness={0.35} />
+        </mesh>
+        <mesh position={[0.08, 1.2, 0.165]}>
+          <boxGeometry args={[0.06, 0.08, 0.012]} />
+          <meshBasicMaterial color="#F8FAFC" />
         </mesh>
         <mesh position={[0, 1.34, 0]} rotation={[0, 0, Math.PI / 2]}>
           <capsuleGeometry args={[0.064, 0.25, 6, 8]} />
-          <meshStandardMaterial color="#FFFFFF" roughness={0.35} />
+          <meshStandardMaterial color="#0D9488" roughness={0.48} />
         </mesh>
-        {[-0.18, 0.18].map((ax, i) => (
-          <group key={i} position={[ax, 1.32, 0]} rotation={[i === 0 ? 0.35 : -0.35, 0, 0]}>
-            <mesh position={[0, -0.16, 0]}>
-              <capsuleGeometry args={[0.04, 0.24, 6, 8]} />
-              <meshStandardMaterial color="#FFFFFF" roughness={0.35} />
-            </mesh>
-            <mesh position={[0, -0.33, 0]}>
-              <sphereGeometry args={[0.04, 8, 8]} />
-              <meshStandardMaterial color="#E8BE9E" roughness={0.55} />
-            </mesh>
-          </group>
-        ))}
+        <group ref={leftArmRef} position={[-0.18, 1.32, 0]}>
+          <mesh position={[0, -0.16, 0]}>
+            <capsuleGeometry args={[0.04, 0.24, 6, 8]} />
+            <meshStandardMaterial color="#0D9488" roughness={0.48} />
+          </mesh>
+          <mesh position={[0, -0.33, 0]}>
+            <sphereGeometry args={[0.04, 8, 8]} />
+            <meshStandardMaterial color="#E8BE9E" roughness={0.55} />
+          </mesh>
+        </group>
+        <group ref={rightArmRef} position={[0.18, 1.32, 0]}>
+          <mesh position={[0, -0.16, 0]}>
+            <capsuleGeometry args={[0.04, 0.24, 6, 8]} />
+            <meshStandardMaterial color="#0D9488" roughness={0.48} />
+          </mesh>
+          <mesh position={[0, -0.33, 0]}>
+            <sphereGeometry args={[0.04, 8, 8]} />
+            <meshStandardMaterial color="#E8BE9E" roughness={0.55} />
+          </mesh>
+        </group>
         <mesh position={[0, 1.54, 0]}>
           <sphereGeometry args={[0.11, 12, 10]} />
           <meshStandardMaterial color="#E8BE9E" roughness={0.55} />

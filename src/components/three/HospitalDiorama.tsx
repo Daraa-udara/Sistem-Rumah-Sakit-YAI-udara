@@ -21,24 +21,24 @@ export interface StationCamera {
 }
 
 /**
- * 5-Step Storyboard Camera Choreography (Inside-First Architectural Cutaway):
- * 0 -> 1. Waiting Room: Crisp isometric cutaway focused directly on all 8 seats, wall cameras, Frontdesk & ER Bay
- * 1 -> 2. AI Detection: Zoom toward wall-mounted AI cameras + volumetric cones + Phone-Safe Seat B1
- * 2 -> 3. Faint Alert: Dramatic close-up on Seat A4 slumping with pulsing red ring & 1.8s callout
- * 3 -> 4. Nurse Dispatch: Pull-back tracking shot showing glowing floor pathway A4 -> Frontdesk -> Doctor/ER Bay
- * 4 -> 5. Live Dashboard: Elevated architectural showcase of the full cutaway hospital + contextual exterior campus
+ * 5-Stage Sunlit 3-Story Hospital Campus Guided Tour Choreography:
+ * 0 -> 1. Campus Aerial: Full 3-story sunlit white hospital, curved driveway, fountain, ambulances, trees & 24-building skyline
+ * 1 -> 2. Front Entrance Hero: Architectural facade view across the circular tiered stone fountain courtyard
+ * 2 -> 3. Waiting Room Overview: Architectural cutaway straight into the bright ground-floor Waiting Room (A1-B4, Frontdesk, CCTV)
+ * 3 -> 4. Phone Filter (B1): Close-up on Phone-Lookdown Safe patient with AI detection cones & Cyan/Emerald filter halo
+ * 4 -> 5. Seat A4 Emergency: Close-up on Seat A4 slumping with pulsing Code Blue ring & incoming striding Triage Nurse
  */
 export const STATION_CAMERAS: StationCamera[] = [
-  // 0: 1. Waiting Room (Inside-First Default Cutaway)
-  { position: [10.6, 13.8, 13.8], target: [-1.45, 0.45, 0.55] },
-  // 1: 2. AI Detection (Wall Cameras + Cones + Phone-Safe B1)
-  { position: [8.2, 7.6, 10.2], target: [0.3, 1.25, -1.6] },
-  // 2: 3. Faint Alert (Close-Up on Seat A4 Slumping)
-  { position: [-6.8, 5.8, 8.2], target: [-2.2, 0.55, 1.85] },
-  // 3: 4. Nurse Dispatch (Glowing Floor Path A4 -> Frontdesk -> ER Bay — A4 clear above left card)
-  { position: [11.4, 11.8, 13.6], target: [-1.15, 0.55, -1.15] },
-  // 4: 5. Live Dashboard (Elevated Full Cutaway Hospital & Campus Showcase)
-  { position: [18.5, 15.2, 20.5], target: [-1.5, 1.2, 0.8] },
+  // 0: 1. Campus Aerial (3-Story Sunlit White Hospital + Fountain + Ambulances + Skyline)
+  { position: [22.0, 17.0, 27.0], target: [0.0, 3.6, 2.8] },
+  // 1: 2. Front Entrance Hero (Facade Across Courtyard Fountain)
+  { position: [9.2, 5.4, 22.8], target: [0.0, 4.2, 2.2] },
+  // 2: 3. Waiting Room Overview (Inside Cutaway: 8 Seats, Frontdesk, CCTV)
+  { position: [10.6, 13.4, 13.8], target: [-1.45, 0.45, 0.55] },
+  // 3: 4. Phone Filter (B1 Phone-Lookdown Guard + AI Cones)
+  { position: [8.0, 7.2, 10.0], target: [0.9, 1.15, -1.5] },
+  // 4: 5. Seat A4 Emergency Focus (Syncope Slump + Incoming Triage Nurse)
+  { position: [-6.8, 5.8, 8.2], target: [-2.1, 0.55, 1.85] },
 ];
 
 const DESIGN_ASPECT = 1.35;
@@ -105,7 +105,7 @@ function TourCameraRig({
     const base = STATION_CAMERAS[station] ?? STATION_CAMERAS[0];
     const picked = focusSeatId ? SEAT_COORDS[focusSeatId] : undefined;
     const focus = picked ?? SEAT_COORDS.A4;
-    const closeUp = Boolean(picked) || station === 2;
+    const closeUp = Boolean(picked) || station === 4;
     const sx = closeUp ? focus[0] - 5.0 : base.position[0];
     const sy = closeUp ? 5.8 : base.position[1];
     const sz = closeUp ? focus[1] + 7.2 : base.position[2];
@@ -288,9 +288,9 @@ function HospitalDiorama({
     heroDemoPhase === "slump" ||
     heroDemoPhase === "alert" ||
     heroDemoPhase === "dispatch" ||
-    (!orbitEnabled && (station === 2 || station === 3)) ||
+    (!orbitEnabled && station === 4) ||
     (orbitEnabled && seatA4CodeBlue);
-  const showAiDetection = aiMeshOverride || storePrivacy || (!orbitEnabled && station === 1);
+  const showAiDetection = aiMeshOverride || storePrivacy || (!orbitEnabled && (station === 3 || station === 4));
 
   return (
     <div className="relative h-full w-full">
@@ -350,7 +350,7 @@ function HospitalDiorama({
         <HospitalEnvironment />
         <WaitingRoomInterior
           roofOpen={roofOpen}
-          emphasizeCameras={!orbitEnabled && station === 1}
+          emphasizeCameras={!orbitEnabled && station === 3}
           alertActive={alertActive}
         />
         <WardCharacters heroDemoPhase={heroDemoPhase} showAiDetection={showAiDetection} />

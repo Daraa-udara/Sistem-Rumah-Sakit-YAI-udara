@@ -19,6 +19,7 @@ import {
   createMarbleCounterTexture,
   createOakWoodTexture,
   createRoofMembraneTexture,
+  createSandstoneTexture,
   createSeatFabricTexture,
   createSolarPanelTexture,
   createTerrazzoRoughnessTexture,
@@ -275,7 +276,7 @@ function createReceptionWallTexture(): THREE.CanvasTexture | undefined {
   ctx.fillText("FRONTDESK TRIAGE", 136, 108);
   ctx.fillStyle = "#7DD3FC";
   ctx.font = "700 18px ui-monospace, monospace";
-  ctx.fillText("AEGISMED · 24/7 NURSE STATION", 136, 142);
+  ctx.fillText("WATCHGUARD · 24/7 NURSE STATION", 136, 142);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -299,7 +300,7 @@ function createQueueBoardTexture(): THREE.CanvasTexture | undefined {
   ctx.fillRect(0, 0, w, 46);
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "700 20px system-ui, sans-serif";
-  ctx.fillText("AEGISMED · WAITING ROOM TRIAGE MONITOR", 18, 30);
+  ctx.fillText("NOW SERVING · WATCHGUARD WAITING QUEUE", 18, 30);
 
   const rows = [
     { bay: "ZONE A", label: "CARDIOLOGY PRIORITY", color: "#38BDF8", val: "A1–A4" },
@@ -341,6 +342,7 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
   canopySignTex,
   towerSignTex,
   claddingTex,
+  sandstoneTex,
   roofTex,
   oakTex,
   metalTex,
@@ -355,6 +357,7 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
   canopySignTex?: THREE.CanvasTexture;
   towerSignTex?: THREE.CanvasTexture;
   claddingTex?: THREE.CanvasTexture;
+  sandstoneTex?: THREE.CanvasTexture;
   roofTex?: THREE.CanvasTexture;
   oakTex?: THREE.CanvasTexture;
   metalTex?: THREE.CanvasTexture;
@@ -364,9 +367,29 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
   foliageTex?: THREE.CanvasTexture;
 }) {
   const groupRef = useRef<THREE.Group>(null);
+  const cedarFinsRef = useRef<THREE.InstancedMesh>(null);
   const matsRef = useRef<{ mat: THREE.Material; baseOpacity: number }[]>([]);
   const opacityRef = useRef(open ? 0 : 1);
   const settledRef = useRef(false);
+
+  // Place 24 vertical light cedar architectural fins across 2nd & 3rd floor wings in 1 single draw call
+  useEffect(() => {
+    const inst = cedarFinsRef.current;
+    if (!inst) return;
+    const dummy = new THREE.Object3D();
+    let idx = 0;
+    const wingXs = [-6.0, -5.5, -5.0, -4.5, -4.0, -3.5, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0];
+    for (const fy of [5.85, 9.45]) {
+      for (const fx of wingXs) {
+        dummy.position.set(fx, fy, 4.05);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        inst.setMatrixAt(idx++, dummy.matrix);
+      }
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  }, []);
 
   // Collect all unique materials once on mount (zero per-frame scene traversal)
   useEffect(() => {
@@ -432,14 +455,11 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
 
   return (
     <group ref={groupRef}>
-      {/* ---------- Front Corner Columns & Upper Side Curtain-Wall Glass (fade cleanly on cutaway!) ---------- */}
-      {[
-        [-6.46, 5.26],
-        [6.46, 5.26],
-      ].map(([cx, cz], i) => (
-        <mesh key={`fcol-${i}`} position={[cx, 1.9, cz]} castShadow receiveShadow>
-          <boxGeometry args={[0.36, 3.82, 0.36]} />
-          <meshStandardMaterial map={claddingTex} color="#FFFFFF" roughness={0.44} metalness={0.08} />
+      {/* ---------- Ground-Floor Tall White Colonnade Pillars (framing panoramic waiting pavilion) ---------- */}
+      {[-6.46, -4.3, -2.15, 2.15, 4.3, 6.46].map((cx, i) => (
+        <mesh key={`fcol-${i}`} position={[cx, 1.9, 5.45]} castShadow receiveShadow>
+          <boxGeometry args={[0.36, 3.82, 0.38]} />
+          <meshStandardMaterial map={claddingTex} color="#FFFFFF" roughness={0.38} metalness={0.06} />
         </mesh>
       ))}
       {[-6.46, 6.46].map((wx, sIdx) => (
@@ -586,136 +606,204 @@ const CutawayHospitalUpperShell = memo(function CutawayHospitalUpperShell({
         ))}
       </group>
 
-      {/* ---------- Stepped 2nd-Floor Clinical Hospital Wing (z = -5.5 to +1.0) ---------- */}
-      <group position={[0, 4.02, -2.25]}>
-        <mesh position={[0, 1.75, 0]} castShadow receiveShadow>
-          <boxGeometry args={[12.8, 3.5, 6.2]} />
-          <meshStandardMaterial map={claddingTex} color="#FFFFFF" roughness={0.48} metalness={0.05} />
-        </mesh>
-        {/* Panoramic Ribbon Curtain-Wall Windows (clean 0.06m offset — Zero Z-Fighting) */}
-        <mesh position={[0, 1.75, 3.16]}>
-          <planeGeometry args={[12.2, 2.25]} />
-          <meshStandardMaterial
-            map={glassTex}
-            roughness={0.2}
-            metalness={0.28}
-            polygonOffset
-            polygonOffsetFactor={-1}
-          />
-        </mesh>
-        <mesh position={[-6.46, 1.75, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <planeGeometry args={[5.6, 2.25]} />
-          <meshStandardMaterial
-            map={glassTex}
-            roughness={0.2}
-            metalness={0.28}
-            polygonOffset
-            polygonOffsetFactor={-1}
-          />
-        </mesh>
-        <mesh position={[6.46, 1.75, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[5.6, 2.25]} />
-          <meshStandardMaterial
-            map={glassTex}
-            roughness={0.2}
-            metalness={0.28}
-            polygonOffset
-            polygonOffsetFactor={-1}
-          />
-        </mesh>
-        {/* Warm Oak Architectural Sun-Shading Louvers */}
-        {[-5.6, -5.0, -4.4, -3.8, -3.2, -2.6].map((lx, i) => (
-          <mesh key={`louver-${i}`} position={[lx, 1.75, 3.3]}>
-            <boxGeometry args={[0.1, 2.6, 0.22]} />
-            <meshStandardMaterial map={oakTex} color="#F2CFA8" roughness={0.65} />
+      {/* ---------- 2nd & 3rd Story Sunlit White Architectural Hospital Building ---------- */}
+      {/* Instanced Vertical Light Cedar Architectural Sun-Shading Fins (24 fins = 1 draw call!) */}
+      <instancedMesh ref={cedarFinsRef} args={[undefined, undefined, 24]}>
+        <boxGeometry args={[0.09, 2.75, 0.24]} />
+        <meshStandardMaterial map={oakTex} color="#F2D2AC" roughness={0.62} />
+      </instancedMesh>
+
+      {/* Level 2 Main White Cantilevered Floor Slab & Architectural Soffit (y = 7.45) */}
+      <mesh position={[0, 7.45, -0.55]} castShadow receiveShadow>
+        <boxGeometry args={[14.8, 0.34, 9.6]} />
+        <meshStandardMaterial map={claddingTex} color="#FFFFFF" roughness={0.4} metalness={0.05} />
+      </mesh>
+      <mesh position={[0, 7.26, 4.26]}>
+        <boxGeometry args={[14.84, 0.08, 0.06]} />
+        <meshStandardMaterial color="#0284C7" roughness={0.3} />
+      </mesh>
+
+      {/* Level 3 Main White Cantilevered Roof Slab & Sharp Parapet Coping (y = 11.05) */}
+      <mesh position={[0, 11.05, -0.85]} castShadow receiveShadow>
+        <boxGeometry args={[14.6, 0.36, 9.0]} />
+        <meshStandardMaterial map={roofTex} color="#FFFFFF" roughness={0.44} metalness={0.05} />
+      </mesh>
+      <mesh position={[0, 11.38, 3.55]}>
+        <boxGeometry args={[14.65, 0.34, 0.22]} />
+        <meshStandardMaterial map={claddingTex} color="#F8FAFC" roughness={0.42} />
+      </mesh>
+      <mesh position={[0, 11.38, -5.25]}>
+        <boxGeometry args={[14.65, 0.34, 0.22]} />
+        <meshStandardMaterial map={claddingTex} color="#F8FAFC" roughness={0.42} />
+      </mesh>
+
+      {/* Projecting Left & Right Upper Wings (Levels 2 & 3) in Warm Champagne-Sandstone + Mullioned Glass */}
+      {[-4.7, 4.7].map((wx, wIdx) => (
+        <group key={`upper-wing-${wIdx}`} position={[wx, 0, -0.8]}>
+          {/* 2nd Floor Wing Body */}
+          <mesh position={[0, 5.7, 0]} castShadow receiveShadow>
+            <boxGeometry args={[4.4, 3.25, 8.6]} />
+            <meshStandardMaterial map={sandstoneTex} color="#FFFFFF" roughness={0.56} metalness={0.04} />
           </mesh>
-        ))}
-        {/* Upper Overhanging Roof Cornice Slab */}
-        <mesh position={[0, 3.64, 0.15]} castShadow receiveShadow>
-          <boxGeometry args={[13.4, 0.32, 6.8]} />
-          <meshStandardMaterial map={roofTex} color="#FFFFFF" roughness={0.48} metalness={0.06} />
+          {/* 3rd Floor Wing Body */}
+          <mesh position={[0, 9.28, -0.2]} castShadow receiveShadow>
+            <boxGeometry args={[4.4, 3.25, 8.2]} />
+            <meshStandardMaterial map={sandstoneTex} color="#FFFFFF" roughness={0.56} metalness={0.04} />
+          </mesh>
+          {/* Large Mullioned Sky-Blue Reflective Ribbon Windows (L2 & L3 Front + Outer Side) */}
+          {[5.75, 9.32].map((wy, fIdx) => (
+            <group key={`win-${fIdx}`}>
+              <mesh position={[0, wy, fIdx === 0 ? 4.35 : 3.95]}>
+                <planeGeometry args={[3.7, 2.15]} />
+                <meshStandardMaterial
+                  map={glassTex}
+                  roughness={0.18}
+                  metalness={0.28}
+                  polygonOffset
+                  polygonOffsetFactor={-1}
+                />
+              </mesh>
+              <mesh
+                position={[wIdx === 0 ? -2.25 : 2.25, wy, fIdx === 0 ? 0 : -0.2]}
+                rotation={[0, wIdx === 0 ? -Math.PI / 2 : Math.PI / 2, 0]}
+              >
+                <planeGeometry args={[6.8, 2.15]} />
+                <meshStandardMaterial
+                  map={glassTex}
+                  roughness={0.18}
+                  metalness={0.28}
+                  polygonOffset
+                  polygonOffsetFactor={-1}
+                />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ))}
+
+      {/* Elevated Central Glass Atrium Core (Levels 2 & 3 rising cleanly to y = 12.25) */}
+      <group position={[0, 0, -0.9]}>
+        <mesh position={[0, 7.95, 0]} castShadow receiveShadow>
+          <boxGeometry args={[5.2, 8.0, 8.2]} />
+          <meshStandardMaterial map={claddingTex} color="#FFFFFF" roughness={0.38} metalness={0.06} />
         </mesh>
-        {/* Upper Crown Signboard — Plane 0.06m proud of dark housing (Zero Z-Fighting) */}
-        <mesh position={[0, 4.3, 3.38]}>
+        {/* Full-Height Panoramic Sky-Blue Atrium Curtain Wall */}
+        <mesh position={[0, 7.85, 4.16]}>
+          <planeGeometry args={[4.6, 7.1]} />
+          <meshStandardMaterial
+            map={glassTex}
+            roughness={0.14}
+            metalness={0.32}
+            polygonOffset
+            polygonOffsetFactor={-1}
+          />
+        </mesh>
+        {/* Elevated Atrium Crown Canopy Slab */}
+        <mesh position={[0, 12.12, 0.25]} castShadow>
+          <boxGeometry args={[5.9, 0.34, 8.9]} />
+          <meshStandardMaterial map={claddingTex} color="#FFFFFF" roughness={0.38} />
+        </mesh>
+        {/* Illuminated WatchGuard Hospital Crown Signboard (0.06m proud — zero z-fighting) */}
+        <mesh position={[0, 12.78, 4.42]}>
           <boxGeometry args={[7.8, 1.12, 0.18]} />
           <meshStandardMaterial color="#0F172A" roughness={0.35} />
         </mesh>
-        <mesh position={[0, 4.3, 3.53]}>
+        <mesh position={[0, 12.78, 4.56]}>
           <planeGeometry args={[7.5, 1.0]} />
           <meshBasicMaterial map={towerSignTex} polygonOffset polygonOffsetFactor={-2} />
         </mesh>
-        {/* 3D Red Medical Cross Emblem on Upper Right Facade */}
-        <group position={[4.9, 2.15, 3.26]}>
+        {/* Dimensional Red Medical Cross Emblem Crown */}
+        <group position={[0, 11.1, 4.35]}>
           <mesh>
-            <boxGeometry args={[1.35, 1.35, 0.12]} />
-            <meshStandardMaterial color="#FFFFFF" roughness={0.3} />
+            <boxGeometry args={[1.5, 1.5, 0.14]} />
+            <meshStandardMaterial color="#FFFFFF" roughness={0.28} />
           </mesh>
-          <mesh position={[0, 0, 0.11]}>
-            <boxGeometry args={[0.92, 0.28, 0.08]} />
-            <meshStandardMaterial color="#E11D48" emissive="#E11D48" emissiveIntensity={0.35} />
+          <mesh position={[0, 0, 0.12]}>
+            <boxGeometry args={[1.05, 0.32, 0.09]} />
+            <meshStandardMaterial color="#E11D48" emissive="#E11D48" emissiveIntensity={0.42} />
           </mesh>
-          <mesh position={[0, 0, 0.11]}>
-            <boxGeometry args={[0.28, 0.92, 0.08]} />
-            <meshStandardMaterial color="#E11D48" emissive="#E11D48" emissiveIntensity={0.35} />
+          <mesh position={[0, 0, 0.12]}>
+            <boxGeometry args={[0.32, 1.05, 0.09]} />
+            <meshStandardMaterial color="#E11D48" emissive="#E11D48" emissiveIntensity={0.42} />
           </mesh>
         </group>
-        {/* Rooftop HVAC Mechanical Penthouse & Angled Solar Panels */}
-        <mesh position={[-3.2, 4.25, -0.8]}>
-          <boxGeometry args={[3.4, 0.95, 2.4]} />
-          <meshStandardMaterial map={hvacTex} color="#FFFFFF" roughness={0.55} />
+        {/* Atrium Rooftop Skylight Lantern */}
+        <mesh position={[0, 12.48, -0.8]}>
+          <boxGeometry args={[3.6, 0.42, 4.2]} />
+          <meshStandardMaterial color="#BAE6FD" roughness={0.14} metalness={0.3} />
         </mesh>
-        {[1.0, 2.6, 4.2].map((sx, i) => (
-          <mesh key={`sol-${i}`} position={[sx, 4.02, -0.6]} rotation={[0.32, 0, 0]}>
-            <boxGeometry args={[1.3, 0.06, 2.0]} />
-            <meshStandardMaterial map={solarTex} color="#FFFFFF" metalness={0.45} roughness={0.22} />
+      </group>
+
+      {/* Open Exterior Side Steel Fire/Access Staircase on Right Wing (x = +7.35) */}
+      <group position={[7.35, 0, -1.6]}>
+        {/* Vertical Structural Steel Stringer Posts */}
+        {[-1.5, 1.5].map((sz, i) => (
+          <mesh key={`sp-${i}`} position={[0.45, 5.4, sz]}>
+            <boxGeometry args={[0.1, 10.8, 0.1]} />
+            <meshStandardMaterial map={metalTex} color="#94A3B8" metalness={0.72} roughness={0.28} />
           </mesh>
+        ))}
+        {/* Landings & Angled Stair Flights for Floors 1 -> 2 -> 3 */}
+        {[3.85, 7.45].map((ly, i) => (
+          <group key={`st-${i}`}>
+            <mesh position={[0.15, ly, 0]}>
+              <boxGeometry args={[0.95, 0.12, 3.2]} />
+              <meshStandardMaterial map={metalTex} color="#CBD5E1" metalness={0.6} roughness={0.32} />
+            </mesh>
+            {/* Handrail Guard */}
+            <mesh position={[0.58, ly + 0.55, 0]}>
+              <boxGeometry args={[0.05, 0.95, 3.1]} />
+              <meshStandardMaterial color="#64748B" metalness={0.65} roughness={0.3} transparent opacity={0.5} userData={{ baseOpacity: 0.5 }} />
+            </mesh>
+            {/* Diagonal Flight Stringer */}
+            <mesh position={[0.2, ly - 1.8, 0]} rotation={[0.78, 0, 0]}>
+              <boxGeometry args={[0.75, 0.12, 4.7]} />
+              <meshStandardMaterial map={metalTex} color="#94A3B8" metalness={0.65} roughness={0.32} />
+            </mesh>
+          </group>
         ))}
       </group>
 
-      {/* ---------- Front Roof Terrace: Circular Hospital Helipad ("H") & Roof Garden ---------- */}
-      <group position={[3.0, 4.04, 3.2]}>
-        <mesh receiveShadow>
-          <cylinderGeometry args={[2.05, 2.15, 0.14, 24]} />
-          <meshStandardMaterial color="#64748B" roughness={0.6} />
+      {/* Rooftop HVAC Mechanical Penthouse & Angled Solar Array on 3rd-Floor Roof */}
+      <mesh position={[-4.5, 11.68, -2.0]}>
+        <boxGeometry args={[3.4, 0.95, 2.4]} />
+        <meshStandardMaterial map={hvacTex} color="#FFFFFF" roughness={0.55} />
+      </mesh>
+      {[3.4, 4.8, 6.2].map((sx, i) => (
+        <mesh key={`sol-${i}`} position={[sx, 11.38, -1.8]} rotation={[0.32, 0, 0]}>
+          <boxGeometry args={[1.15, 0.06, 2.2]} />
+          <meshStandardMaterial map={solarTex} color="#FFFFFF" metalness={0.45} roughness={0.22} />
         </mesh>
-        <mesh position={[0, 0.1, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[1.95, 24]} />
-          <meshStandardMaterial
-            map={helipadTex}
-            roughness={0.65}
-            polygonOffset
-            polygonOffsetFactor={-1}
-          />
-        </mesh>
-        {[
-          [1.92, 0.14, 0],
-          [-1.92, 0.14, 0],
-          [0, 0.14, 1.92],
-          [0, 0.14, -1.92],
-        ].map(([bx, by, bz], i) => (
-          <mesh key={`hlight-${i}`} position={[bx, by, bz]}>
-            <sphereGeometry args={[0.08, 6, 6]} />
-            <meshStandardMaterial color="#FACC15" emissive="#F59E0B" emissiveIntensity={0.85} />
-          </mesh>
-        ))}
-      </group>
+      ))}
 
-      {/* Front-Left Rooftop Green Garden Planter Bed */}
-      <group position={[-3.5, 4.06, 3.3]}>
+      {/* Front-Left 2nd-Floor Sun Terrace Green Planter Bed */}
+      <group position={[-4.6, 4.06, 4.2]}>
         <mesh>
-          <boxGeometry args={[4.4, 0.24, 2.2]} />
+          <boxGeometry args={[3.8, 0.24, 1.4]} />
           <meshStandardMaterial map={claddingTex} color="#E2E8F0" roughness={0.62} />
         </mesh>
         <mesh position={[0, 0.15, 0]}>
-          <boxGeometry args={[4.1, 0.08, 1.9]} />
+          <boxGeometry args={[3.5, 0.08, 1.15]} />
           <meshStandardMaterial map={roofGrassTex} color="#A6DFB0" roughness={0.88} />
         </mesh>
-        {[-1.3, 0, 1.3].map((gx, i) => (
-          <mesh key={`bush-${i}`} position={[gx, 0.38, 0]}>
-            <icosahedronGeometry args={[0.42, 0]} />
+        {[-1.1, 0, 1.1].map((gx, i) => (
+          <mesh key={`bush-${i}`} position={[gx, 0.35, 0]}>
+            <sphereGeometry args={[0.34, 8, 6]} />
             <meshStandardMaterial map={foliageTex} color="#4D9A6A" roughness={0.82} />
           </mesh>
         ))}
+      </group>
+
+      {/* Optional Front-Right Rooftop Helipad Terrace on 3rd Floor East Wing */}
+      <group position={[4.7, 11.24, 1.3]}>
+        <mesh receiveShadow>
+          <cylinderGeometry args={[1.65, 1.72, 0.12, 22]} />
+          <meshStandardMaterial color="#64748B" roughness={0.6} />
+        </mesh>
+        <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[1.55, 22]} />
+          <meshStandardMaterial map={helipadTex} roughness={0.65} polygonOffset polygonOffsetFactor={-1} />
+        </mesh>
       </group>
     </group>
   );
@@ -1428,6 +1516,66 @@ function ClinicalFloorPathways({
   );
 }
 
+/** Parked Spoked Medical Wheelchair beside Waiting Room Right Aisle */
+function ParkedWheelchair({
+  position,
+  rotationY = -0.35,
+  contactShadowTex,
+}: {
+  position: [number, number, number];
+  rotationY?: number;
+  contactShadowTex?: THREE.CanvasTexture;
+}) {
+  return (
+    <group position={position} rotation={[0, rotationY, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
+        <planeGeometry args={[0.92, 0.98]} />
+        <meshBasicMaterial map={contactShadowTex} transparent depthWrite={false} opacity={0.78} />
+      </mesh>
+      {/* Seat Sling & Backrest */}
+      <mesh position={[0, 0.5, 0]} castShadow>
+        <boxGeometry args={[0.48, 0.06, 0.46]} />
+        <meshStandardMaterial color="#1E293B" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.78, -0.22]} castShadow>
+        <boxGeometry args={[0.46, 0.48, 0.05]} />
+        <meshStandardMaterial color="#1E293B" roughness={0.7} />
+      </mesh>
+      {/* Push Handles & Chrome Frame Armrests */}
+      {[-0.25, 0.25].map((sx, i) => (
+        <group key={i} position={[sx, 0, 0]}>
+          <mesh position={[0, 0.72, -0.22]}>
+            <cylinderGeometry args={[0.015, 0.015, 0.62, 8]} />
+            <meshStandardMaterial color="#CBD5E1" metalness={0.8} roughness={0.22} />
+          </mesh>
+          <mesh position={[0, 1.02, -0.3]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.018, 0.018, 0.16, 8]} />
+            <meshStandardMaterial color="#334155" roughness={0.6} />
+          </mesh>
+          <mesh position={[0, 0.68, 0.02]}>
+            <boxGeometry args={[0.045, 0.04, 0.44]} />
+            <meshStandardMaterial color="#334155" roughness={0.55} />
+          </mesh>
+          {/* Large Rear Spoked Wheel Rim + Hub */}
+          <mesh position={[sx > 0 ? 0.04 : -0.04, 0.34, -0.06]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.31, 0.024, 8, 20]} />
+            <meshStandardMaterial color="#0F172A" roughness={0.8} />
+          </mesh>
+          <mesh position={[sx > 0 ? 0.04 : -0.04, 0.34, -0.06]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.25, 0.012, 6, 16]} />
+            <meshStandardMaterial color="#CBD5E1" metalness={0.8} roughness={0.2} />
+          </mesh>
+          {/* Small Front Caster */}
+          <mesh position={[0, 0.1, 0.28]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[0.08, 0.018, 6, 12]} />
+            <meshStandardMaterial color="#0F172A" roughness={0.85} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function WaitingRoomInterior({
   roofOpen,
   emphasizeCameras = false,
@@ -1447,6 +1595,7 @@ function WaitingRoomInterior({
       erDecal: createFloorDecalTexture("ER / DOCTOR BAY →", "#E11D48", "#FFF1F2"),
       plinthPaver: createConcretePaverTexture(6, 5),
       cladding: createFacadeCladdingTexture(5, 2),
+      sandstone: createSandstoneTexture(3, 2),
       roofDeck: createRoofMembraneTexture(6, 4),
       oakWood: createOakWoodTexture(2, 1),
       canopyOak: createOakWoodTexture(6, 2),
@@ -1464,13 +1613,13 @@ function WaitingRoomInterior({
       helipad: createHelipadTexture(),
       canopySign: createFacadeBannerTexture(
         "EMERGENCY & TRIAGE",
-        "AEGISMED AI PATIENT-SAFETY ENTRANCE",
+        "WATCHGUARD AI PATIENT-SAFETY ENTRANCE",
         "#0F172A",
         "#E11D48",
       ),
       towerSign: createFacadeBannerTexture(
-        "AEGISMED MEDICAL CENTER",
-        "SMART HOSPITAL · EDGE AI MONITORING",
+        "WATCHGUARD HOSPITAL",
+        "SMART MEDICAL CENTER · EDGE AI TRIAGE",
         "#0F172A",
         "#0284C7",
       ),
@@ -1627,6 +1776,7 @@ function WaitingRoomInterior({
       <IndoorPlanter position={[-5.7, 0, 4.3]} foliageTex={textures.foliage} contactShadowTex={textures.contactShadow} />
       <IndoorPlanter position={[5.7, 0, 4.3]} foliageTex={textures.foliage} contactShadowTex={textures.contactShadow} />
       <HandSanitizerStand position={[-5.55, 0, 1.55]} contactShadowTex={textures.contactShadow} />
+      <ParkedWheelchair position={[5.48, 0, 1.65]} contactShadowTex={textures.contactShadow} />
 
       {/* Upgraded Sculpted Smart AI Dome/PTZ Cameras + Center Pendant Ceiling AI Dome */}
       <SmartCctvCamera
@@ -1654,6 +1804,7 @@ function WaitingRoomInterior({
         canopySignTex={textures.canopySign}
         towerSignTex={textures.towerSign}
         claddingTex={textures.cladding}
+        sandstoneTex={textures.sandstone}
         roofTex={textures.roofDeck}
         oakTex={textures.canopyOak}
         metalTex={textures.brushedMetal}

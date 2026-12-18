@@ -16,6 +16,8 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
+  QrCode,
+  Radio,
   Settings2,
   Smartphone,
   Volume2,
@@ -28,6 +30,7 @@ import { AuthProvider, useAuth } from "./AuthProvider";
 import WebsiteLaunchLoader from "./WebsiteLaunchLoader";
 
 const SettingsModal = dynamic(() => import("./SettingsModal"), { ssr: false });
+const QrPairingModal = dynamic(() => import("./QrPairingModal"), { ssr: false });
 
 const DASHBOARD_LINKS = [
   { href: "/dashboard", label: "Command Center", icon: LayoutDashboard },
@@ -47,7 +50,7 @@ function BrandMark({ href, compact = false }: { href: string; compact?: boolean 
   return (
     <Link
       href={href}
-      aria-label="AegisMed Vision AI home"
+      aria-label="WatchGuard Hospital AI home"
       className="group flex shrink-0 items-center gap-2 font-display text-sm font-bold tracking-tight text-slate-900"
     >
       <span className="relative grid h-8 w-8 place-items-center rounded-xl border border-sky-200 bg-sky-50 text-sky-600 shadow-2xs transition-colors duration-150 group-hover:border-sky-300 group-hover:bg-sky-100">
@@ -55,7 +58,7 @@ function BrandMark({ href, compact = false }: { href: string; compact?: boolean 
         <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
       </span>
       <span className={compact ? "hidden sm:inline" : ""}>
-        Aegis<span className="text-sky-600">Med</span>{" "}
+        Watch<span className="text-sky-600">Guard</span>{" "}
         <span className="rounded bg-sky-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-800">
           AI
         </span>
@@ -205,12 +208,14 @@ function PublicLandingHeader({ isLogin }: { isLogin: boolean }) {
 function DashboardShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
 
   const codeBlueCount = useWardStore(
     (s) => s.seats.filter((seat) => seat.status === "CRITICAL_FAINT").length,
   );
   const openTasks = useWardStore((s) => s.nurseTasks.filter((tk) => !tk.completed).length);
   const settings = useWardStore((s) => s.settings);
+  const syncTransport = useWardStore((s) => s.syncTransport);
   const updateSettings = useWardStore((s) => s.updateSettings);
 
   useEffect(() => {
@@ -300,6 +305,22 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
             </div>
           </nav>
 
+          {/* Cloud / Local Sync Pill */}
+          <span className="hidden items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 font-mono text-[10px] font-bold text-emerald-700 2xl:inline-flex">
+            <Radio className="h-3 w-3" />
+            {syncTransport === "FIREBASE_RTDB" ? "FIREBASE LIVE" : "LOCAL SANDBOX"}
+          </span>
+
+          {/* Pair Mobile CCTV (QR) Button */}
+          <button
+            onClick={() => setQrOpen(true)}
+            title="Pair a phone as a remote Zero-Video CCTV Camera Node via QR code"
+            className="hidden items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 font-mono text-[10.5px] font-bold text-sky-700 transition-colors hover:bg-sky-100 lg:inline-flex"
+          >
+            <QrCode className="h-3.5 w-3.5" />
+            Pair CCTV
+          </button>
+
           {/* Global Judge Time-Warp Quick Pill */}
           <button
             onClick={() =>
@@ -360,6 +381,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
       <AnimatePresence>
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
+        {qrOpen && <QrPairingModal onClose={() => setQrOpen(false)} />}
       </AnimatePresence>
     </div>
   );
@@ -367,11 +389,19 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
 function ShellRouter({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const [isCameraDeepLink, setIsCameraDeepLink] = useState(false);
   const isLanding = path === "/";
   const isLogin = path === "/login";
+  const isCameraRoute = path === "/camera";
 
   useEffect(() => {
-    if (!isLanding) return;
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    setIsCameraDeepLink(params.get("mode") === "camera");
+  }, [path]);
+
+  useEffect(() => {
+    if (!isLanding || isCameraDeepLink) return;
     wardEngine.attachPassive();
     if (wardEngine.active) {
       wardEngine.startTourPreview();
@@ -383,7 +413,11 @@ function ShellRouter({ children }: { children: React.ReactNode }) {
       }
     }, 900);
     return () => clearTimeout(t);
-  }, [isLanding]);
+  }, [isLanding, isCameraDeepLink]);
+
+  if (isCameraRoute || (isLanding && isCameraDeepLink)) {
+    return <main className="relative z-10">{children}</main>;
+  }
 
   if (isLanding || isLogin) {
     return (

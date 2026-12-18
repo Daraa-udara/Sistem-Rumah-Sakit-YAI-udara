@@ -12,6 +12,7 @@ import {
   Film,
   LayoutGrid,
   Loader2,
+  Sigma,
 } from "lucide-react";
 import { wardEngine } from "@/lib/wardEngine";
 import { useWardStore } from "@/store/useWardStore";
@@ -24,6 +25,15 @@ import TriageCopilotPanel from "@/components/TriageCopilotPanel";
 import ClinicalAuditLog from "@/components/ClinicalAuditLog";
 import SimulationBoard, { SimulationAnalytics } from "@/components/SimulationBoard";
 import ViewportErrorBoundary from "@/components/ViewportErrorBoundary";
+
+const MathInspector = dynamic(() => import("@/components/MathInspector"), {
+  ssr: false,
+  loading: () => (
+    <div className="panel grid h-48 place-items-center text-xs text-slate-500">
+      Loading Clinical Math Inspector…
+    </div>
+  ),
+});
 
 const ClinicalVisionMonitor = dynamic(
   () => import("@/components/ClinicalVisionMonitor"),
@@ -65,7 +75,7 @@ const MODES: { id: SourceMode; label: string; icon: typeof Film; hint: string }[
   { id: "scene3d", label: "3D Scene", icon: Box, hint: "Interactive 3D Hospital Waiting Room" },
 ];
 
-type LowerTab = "triage" | "copilot" | "audit";
+type LowerTab = "triage" | "math" | "copilot" | "audit";
 
 export default function DashboardPage() {
   const source = useWardStore((s) => s.source);
@@ -168,6 +178,13 @@ export default function DashboardPage() {
                   badgeClass: "bg-rose-600 text-white",
                 },
                 {
+                  id: "math" as const,
+                  label: "Math Inspector",
+                  icon: Sigma,
+                  badge: "KaTeX",
+                  badgeClass: "bg-sky-100 text-sky-700",
+                },
+                {
                   id: "copilot" as const,
                   label: "AI Triage Copilot",
                   icon: Bot,
@@ -212,6 +229,8 @@ export default function DashboardPage() {
         </div>
 
         {lowerTab === "triage" && <TriageQueuePanel />}
+
+        {lowerTab === "math" && <MathInspector />}
 
         {lowerTab === "copilot" && (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px]">

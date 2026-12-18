@@ -773,3 +773,257 @@ export function createFrontdeskScreenTexture(variant: "ecg" | "grid"): THREE.Can
   });
   return makeTexture(canvas, 1, 1);
 }
+
+/* -------------------------------------------------------------------------- */
+/* 5. Architectural Sandstone, Urban Facades & Shimmering Fountain Water      */
+/* -------------------------------------------------------------------------- */
+
+/** Warm champagne-sandstone architectural cladding panels for 3-story hospital wings */
+export function createSandstoneTexture(repeatX = 3, repeatY = 2): THREE.CanvasTexture | undefined {
+  const canvas = getOrPaintCanvas("sandstone-v1", 256, 256, (ctx, w, h) => {
+    const rand = seededRand(811);
+    ctx.fillStyle = "#EAE0CF";
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle ashlar stone panel variation
+    const rows = 4;
+    const cols = 2;
+    const rh = h / rows;
+    const cw = w / cols;
+    for (let r = 0; r < rows; r++) {
+      const shift = (r % 2) * (cw * 0.5);
+      for (let c = -1; c <= cols; c++) {
+        const shade = (rand() - 0.5) * 14;
+        ctx.fillStyle = `rgb(${Math.round(234 + shade)},${Math.round(223 + shade)},${Math.round(205 + shade)})`;
+        ctx.fillRect(c * cw + shift + 1, r * rh + 1, cw - 2, rh - 2);
+      }
+    }
+
+    // Fine mineral sandstone flecks
+    for (let i = 0; i < 1100; i++) {
+      ctx.fillStyle = rand() > 0.5 ? "rgba(161, 138, 108, 0.12)" : "rgba(255, 255, 255, 0.22)";
+      ctx.fillRect(Math.floor(rand() * w), Math.floor(rand() * h), 2, 2);
+    }
+
+    // Crisp recessed architectural reveal joints
+    ctx.strokeStyle = "rgba(148, 128, 104, 0.34)";
+    ctx.lineWidth = 1.5;
+    for (let r = 0; r <= rows; r++) {
+      ctx.beginPath();
+      ctx.moveTo(0, r * rh);
+      ctx.lineTo(w, r * rh);
+      ctx.stroke();
+    }
+  });
+  return makeTexture(canvas, repeatX, repeatY);
+}
+
+/** Running-bond terracotta/beige brickwork with inset clinic windows for urban annexes */
+export function createBrickFacadeTexture(
+  baseHex = "#C98D72",
+  mortarHex = "#E7DDD2",
+): THREE.CanvasTexture | undefined {
+  const canvas = getOrPaintCanvas(`brick-${baseHex}`, 256, 256, (ctx, w, h) => {
+    const rand = seededRand(907);
+    ctx.fillStyle = mortarHex;
+    ctx.fillRect(0, 0, w, h);
+
+    const bh = 8;
+    const bw = 20;
+    for (let y = 0; y < h; y += bh) {
+      const offset = ((y / bh) % 2) * (bw / 2);
+      for (let x = -bw; x < w + bw; x += bw) {
+        const delta = Math.round((rand() - 0.5) * 20);
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(x + offset + 1, y + 1, bw - 2, bh - 2);
+        if (delta !== 0) {
+          ctx.fillStyle = delta > 0 ? "rgba(255,255,255,0.09)" : "rgba(30,20,15,0.11)";
+          ctx.fillRect(x + offset + 1, y + 1, bw - 2, bh - 2);
+        }
+      }
+    }
+
+    // Recessed architectural windows with stone lintels & sills
+    const cols = 4;
+    const rows = 4;
+    const cw = w / cols;
+    const rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const wx = c * cw + 12;
+        const wy = r * rh + 14;
+        const ww = cw - 24;
+        const wh = rh - 24;
+        // Stone lintel & sill
+        ctx.fillStyle = "#E5DDD0";
+        ctx.fillRect(wx - 3, wy - 5, ww + 6, 5);
+        ctx.fillRect(wx - 3, wy + wh, ww + 6, 4);
+        // Deep window recess + glazing
+        ctx.fillStyle = (r * 5 + c * 3) % 4 === 0 ? "#D8E9F5" : "#4A647A";
+        ctx.fillRect(wx, wy, ww, wh);
+        // Subtle sky reflection & mullion
+        ctx.fillStyle = "rgba(255,255,255,0.22)";
+        ctx.fillRect(wx + 2, wy + 2, ww * 0.35, wh * 0.45);
+        ctx.fillStyle = "#E2E8F0";
+        ctx.fillRect(wx + ww / 2 - 1, wy, 2, wh);
+      }
+    }
+  });
+  return makeTexture(canvas, 1, 1);
+}
+
+/** Ribbed precast architectural concrete panels with ribbon windows */
+export function createPrecastConcreteFacadeTexture(): THREE.CanvasTexture | undefined {
+  const canvas = getOrPaintCanvas("precast-v1", 256, 256, (ctx, w, h) => {
+    const rand = seededRand(919);
+    ctx.fillStyle = "#D9E0E8";
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle vertical precast ribbing
+    for (let x = 0; x < w; x += 8) {
+      ctx.fillStyle = x % 16 === 0 ? "rgba(255,255,255,0.18)" : "rgba(51,65,85,0.07)";
+      ctx.fillRect(x, 0, 3, h);
+    }
+    for (let i = 0; i < 650; i++) {
+      ctx.fillStyle = rand() > 0.5 ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.14)";
+      ctx.fillRect(Math.floor(rand() * w), Math.floor(rand() * h), 2, 2);
+    }
+
+    // Horizontal ribbon windows + floor slab bands
+    const rows = 5;
+    const rh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      const y = r * rh;
+      ctx.fillStyle = "#EFF3F8";
+      ctx.fillRect(0, y, w, 12);
+      ctx.fillStyle = "rgba(30,41,59,0.18)";
+      ctx.fillRect(0, y + 12, w, 3);
+      for (let c = 0; c < 6; c++) {
+        const wx = c * (w / 6) + 4;
+        const ww = w / 6 - 8;
+        ctx.fillStyle = (r * 7 + c * 5) % 4 === 0 ? "#BAE6FD" : "#56758F";
+        ctx.fillRect(wx, y + 16, ww, rh - 22);
+        ctx.fillStyle = "rgba(255,255,255,0.22)";
+        ctx.fillRect(wx + 2, y + 18, ww * 0.35, (rh - 24) * 0.4);
+      }
+    }
+  });
+  return makeTexture(canvas, 1, 1);
+}
+
+/** Warm limestone apartment facade with recessed balconies & railings */
+export function createLimestoneApartmentTexture(): THREE.CanvasTexture | undefined {
+  const canvas = getOrPaintCanvas("limestone-apt-v1", 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = "#EAE3D5";
+    ctx.fillRect(0, 0, w, h);
+
+    const rows = 4;
+    const cols = 3;
+    const rh = h / rows;
+    const cw = w / cols;
+
+    for (let r = 0; r < rows; r++) {
+      // Crisp floor reveal ledge
+      ctx.fillStyle = "#F5EFE6";
+      ctx.fillRect(0, r * rh, w, 7);
+      ctx.fillStyle = "rgba(100,85,70,0.18)";
+      ctx.fillRect(0, r * rh + 7, w, 3);
+
+      for (let c = 0; c < cols; c++) {
+        const bx = c * cw + 10;
+        const by = r * rh + 14;
+        const bw = cw - 20;
+        const bh = rh - 20;
+        // Deep balcony recess
+        ctx.fillStyle = "#5B6A79";
+        ctx.fillRect(bx, by, bw, bh);
+        // Interior glass door
+        ctx.fillStyle = (r + c) % 3 === 0 ? "#E0F2FE" : "#7B9DB5";
+        ctx.fillRect(bx + 8, by + 4, bw - 16, bh * 0.62);
+        // Translucent frosted balcony balustrade + handrail
+        ctx.fillStyle = "rgba(226,232,240,0.62)";
+        ctx.fillRect(bx, by + bh * 0.58, bw, bh * 0.42);
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(bx, by + bh * 0.56, bw, 3);
+      }
+    }
+  });
+  return makeTexture(canvas, 1, 1);
+}
+
+/** Mullioned reflective sky-blue glass office curtain-wall with varied interior depth */
+export function createOfficeGlassFacadeTexture(): THREE.CanvasTexture | undefined {
+  const canvas = getOrPaintCanvas("office-glass-v1", 256, 256, (ctx, w, h) => {
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, "#89C9EC");
+    grad.addColorStop(0.55, "#4E93BE");
+    grad.addColorStop(1, "#2A5A7E");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    const rows = 6;
+    const cols = 6;
+    const rh = h / rows;
+    const cw = w / cols;
+    for (let r = 0; r < rows; r++) {
+      // Spandrel floor slab band
+      ctx.fillStyle = "rgba(15, 23, 42, 0.34)";
+      ctx.fillRect(0, r * rh + rh - 10, w, 10);
+      for (let c = 0; c < cols; c++) {
+        if ((r * 11 + c * 7) % 5 === 0) {
+          ctx.fillStyle = "rgba(254, 249, 195, 0.28)";
+          ctx.fillRect(c * cw + 3, r * rh + 4, cw - 6, rh - 16);
+        }
+      }
+    }
+
+    // Diagonal sky reflection band
+    ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.85);
+    ctx.lineTo(w * 0.45, h * 0.85);
+    ctx.lineTo(w, 0);
+    ctx.lineTo(w * 0.55, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Brushed aluminum mullions
+    ctx.fillStyle = "#CBD5E1";
+    for (let c = 0; c <= cols; c++) ctx.fillRect(c * cw - 1, 0, 2.5, h);
+    for (let r = 0; r <= rows; r++) ctx.fillRect(0, r * rh - 1, w, 2.5);
+  });
+  return makeTexture(canvas, 1, 1);
+}
+
+/** Sunlit turquoise-cerulean animated water caustics texture for courtyard fountain */
+export function createFountainWaterTexture(): THREE.CanvasTexture | undefined {
+  const canvas = getOrPaintCanvas("fountain-water-v1", 256, 256, (ctx, w, h) => {
+    const grad = ctx.createRadialGradient(w / 2, h / 2, 12, w / 2, h / 2, w / 2);
+    grad.addColorStop(0, "#BAE6FD");
+    grad.addColorStop(0.45, "#38BDF8");
+    grad.addColorStop(1, "#0284C7");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Concentric ripple rings
+    for (let r = 24; r < w / 2; r += 22) {
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Sunlit specular sparkle arcs
+    const rand = seededRand(991);
+    for (let i = 0; i < 60; i++) {
+      const ang = rand() * Math.PI * 2;
+      const dist = 16 + rand() * 100;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
+      ctx.beginPath();
+      ctx.arc(w / 2 + Math.cos(ang) * dist, h / 2 + Math.sin(ang) * dist, 2 + rand() * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  return makeTexture(canvas, 1, 1);
+}

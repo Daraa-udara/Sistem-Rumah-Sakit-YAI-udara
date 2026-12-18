@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Copy, FileText, Loader2, Sparkles, X } from "lucide-react";
+import { Check, Copy, FileText, Loader2, Printer, Sparkles, X } from "lucide-react";
 import type { SbarReport, SeatState } from "@/lib/types";
 
 export default function SbarReportModal({
@@ -54,7 +54,7 @@ export default function SbarReportModal({
 
   const copySbar = async () => {
     if (!report) return;
-    const text = `[AEGISMED SBAR CLINICAL HANDOFF]\nPriority: ${report.priorityCode}\nSeat: ${seat.label} (${seat.patientCode})\n\nS - SITUATION:\n${report.situation}\n\nB - BACKGROUND:\n${report.background}\n\nA - ASSESSMENT:\n${report.assessment}\n\nR - RECOMMENDATION:\n${report.recommendation}`;
+    const text = `[WATCHGUARD SBAR CLINICAL HANDOFF]\nPriority: ${report.priorityCode}\nSeat: ${seat.label} (${seat.patientCode})\n\nS - SITUATION:\n${report.situation}\n\nB - BACKGROUND:\n${report.background}\n\nA - ASSESSMENT:\n${report.assessment}\n\nR - RECOMMENDATION:\n${report.recommendation}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -69,7 +69,7 @@ export default function SbarReportModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 grid place-items-center bg-slate-900/45 p-4 backdrop-blur-sm"
+      className="sbar-print-backdrop fixed inset-0 z-50 grid place-items-center bg-slate-900/45 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -79,7 +79,7 @@ export default function SbarReportModal({
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 8 }}
-        className="panel max-h-[88dvh] w-full max-w-xl overflow-y-auto p-6 shadow-2xl"
+        className="sbar-print-sheet panel max-h-[88dvh] w-full max-w-xl overflow-y-auto p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
@@ -135,10 +135,14 @@ export default function SbarReportModal({
               </div>
             ))}
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="sbar-no-print flex flex-wrap justify-end gap-2 pt-2">
               <button onClick={() => void copySbar()} className="btn-ghost">
                 {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                 {copied ? "Copied SBAR" : "Copy Handoff Text"}
+              </button>
+              <button onClick={() => window.print()} className="btn-ghost">
+                <Printer className="h-3.5 w-3.5 text-sky-600" />
+                Print / Export PDF
               </button>
               <button onClick={onClose} className="btn-primary">
                 Done

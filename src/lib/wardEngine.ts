@@ -308,7 +308,11 @@ class WardEngine {
    * Ingests live MediaPipe FaceLandmarker + PoseLandmarker clinical output for the bound seat.
    * Called throttled (~4 Hz or instant on status change) from ClinicalVisionMonitor so React never thrashes at 60 FPS!
    */
-  ingestVisionAnalysis(seatId: string, analysis: ClinicalAnalysisResult, sourceNode: "DEMO_CCTV" | "LIVE_CAM") {
+  ingestVisionAnalysis(
+    seatId: string,
+    analysis: ClinicalAnalysisResult,
+    sourceNode: "DEMO_CCTV" | "LIVE_CAM" | "MOBILE_NODE",
+  ) {
     const s = useWardStore.getState();
     const target = s.seats.find((x) => x.id === seatId);
     if (!target) return;
