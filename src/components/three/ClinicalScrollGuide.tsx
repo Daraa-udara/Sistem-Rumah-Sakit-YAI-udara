@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import * as THREE from "three";
 import { ArrowDown, ArrowRight, Eye, ShieldCheck } from "lucide-react";
+import { reportWebGLVisibility, subscribeWebGLOwner } from "./webglVisibilityArbiter";
 
 interface ChapterDef {
   id: number;
@@ -136,10 +137,10 @@ function activeChapterForProgress(p: number): number {
   return 5;
 }
 
-/** Crisp solid-core dot sprite texture for high-contrast particles on bright clinical white */
+/** Crisp solid-core dot sprite texture for high-contrast particles (32x32 compact sprite) */
 function createGlowDotTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
-  const s = 64;
+  const s = 32;
   const canvas = document.createElement("canvas");
   canvas.width = s;
   canvas.height = s;
@@ -174,15 +175,15 @@ function buildCoalesceParticleBuffers(count: number) {
   const startPositions = new Float32Array(count * 3);
   const targetPositions = new Float32Array(count * 3);
 
-  // Starting state: crisp 3D architectural dot-matrix grid floating behind aperture
-  const cols = 16;
-  const rows = 10;
+  // Starting state: crisp 8x8 architectural dot-matrix grid floating behind aperture
+  const cols = 8;
+  const rows = 8;
   for (let i = 0; i < count; i++) {
     const gx = (i % cols) - (cols - 1) / 2;
     const gy = (Math.floor(i / cols) % rows) - (rows - 1) / 2;
     const gz = Math.floor(i / (cols * rows));
-    startPositions[i * 3] = gx * 0.56 + (rand() - 0.5) * 0.14;
-    startPositions[i * 3 + 1] = 1.45 + gy * 0.36 + (rand() - 0.5) * 0.1;
+    startPositions[i * 3] = gx * 0.92 + (rand() - 0.5) * 0.14;
+    startPositions[i * 3 + 1] = 1.45 + gy * 0.42 + (rand() - 0.5) * 0.1;
     startPositions[i * 3 + 2] = 2.6 - gz * 1.4 + (rand() - 0.5) * 0.25;
   }
 
@@ -468,24 +469,26 @@ export default function ClinicalScrollGuide() {
     const track = trackRef.current;
     if (!host || !track) return;
 
-    // 1. Renderer, Scene & Camera
+    // 1. Renderer, Scene & Camera (Opaque WebGL surface + locked 1.0 DPR for silky 60 FPS!)
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
-        alpha: true,
+        alpha: false,
+        stencil: false,
         powerPreference: "high-performance",
       });
     } catch {
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(1);
     renderer.setSize(host.clientWidth || window.innerWidth, host.clientHeight || window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#F4F8FC");
     // Ultra-light horizon fog only so midground/corridor 3D elements stay 100% crisp on white
     scene.fog = new THREE.FogExp2("#F4F8FC", 0.008);
 
@@ -512,8 +515,8 @@ export default function ClinicalScrollGuide() {
     const glowTex = createGlowDotTexture();
     if (glowTex) disposablesTex.push(glowTex);
 
-    // 2. Soft Clinical Blueprint Floor Grid (recedes gently so 3D subjects pop cleanly)
-    const gridHelper = new THREE.GridHelper(44, 44, 0xbfdbfe, 0xe2e8f0);
+    // 2. Lightweight Clinical Blueprint Floor Grid (24x24 lines)
+    const gridHelper = new THREE.GridHelper(36, 24, 0xbfdbfe, 0xe2e8f0);
     gridHelper.position.set(5.4, 0, 0);
     const gridMat = gridHelper.material as THREE.Material;
     gridMat.transparent = true;
@@ -559,7 +562,7 @@ export default function ClinicalScrollGuide() {
     );
     apertureGroup.add(new THREE.LineSegments(apInnerGeo, apInnerMat));
 
-    const apLensGeo = trackGeo(new THREE.RingGeometry(0.6, 0.68, 48));
+    const apLensGeo = trackGeo(new THREE.RingGeometry(0.6, 0.68, 28));
     const apLensMat = trackMat(
       new THREE.MeshBasicMaterial({
         color: 0x0369a1,
@@ -583,8 +586,8 @@ export default function ClinicalScrollGuide() {
     apertureGroup.add(new THREE.Mesh(apGlassGeo, apGlassMat));
     scene.add(apertureGroup);
 
-    // 4. Coalescing 3D Dot-Matrix -> Seated Silhouette Particle Cloud (NormalBlending for sharp contrast on white)
-    const PARTICLE_COUNT = 320;
+    // 4. Ultra-Light Coalescing 3D Dot-Matrix -> Seated Silhouette (ONLY 64 particles!)
+    const PARTICLE_COUNT = 64;
     const { startPositions, targetPositions } = buildCoalesceParticleBuffers(PARTICLE_COUNT);
     const livePositions = new Float32Array(startPositions);
     const cloudGeo = trackGeo(new THREE.BufferGeometry());
@@ -593,7 +596,7 @@ export default function ClinicalScrollGuide() {
     const cloudMat = trackMat(
       new THREE.PointsMaterial({
         color: 0x0369a1,
-        size: 0.105,
+        size: 0.095,
         map: glowTex ?? undefined,
         transparent: true,
         opacity: 0.9,
@@ -766,7 +769,7 @@ export default function ClinicalScrollGuide() {
     scene.add(patientRoot);
 
     // 6. Chapter 01 Privacy Scan Plane (Sweeps cleanly top -> bottom)
-    const scanRingGeo = trackGeo(new THREE.RingGeometry(0.46, 0.52, 48));
+    const scanRingGeo = trackGeo(new THREE.RingGeometry(0.46, 0.52, 24));
     const scanRingMat = trackMat(
       new THREE.MeshBasicMaterial({
         color: 0x0284c7,
@@ -782,7 +785,7 @@ export default function ClinicalScrollGuide() {
 
     // 7. Chapter 03 Concentric 3D Floor Shockwave Rings (100% deterministic from progress)
     const shockRings: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; phase: number }[] = [];
-    const shockGeo = trackGeo(new THREE.RingGeometry(0.4, 0.5, 56));
+    const shockGeo = trackGeo(new THREE.RingGeometry(0.4, 0.5, 28));
     for (let i = 0; i < 4; i++) {
       const mat = trackMat(
         new THREE.MeshBasicMaterial({
@@ -812,7 +815,7 @@ export default function ClinicalScrollGuide() {
 
     const octGeo = trackGeo(new THREE.OctahedronGeometry(0.32, 0));
     const octWireGeo = trackGeo(new THREE.EdgesGeometry(new THREE.OctahedronGeometry(0.48, 0)));
-    const nodeRingGeo = trackGeo(new THREE.RingGeometry(0.58, 0.64, 36));
+    const nodeRingGeo = trackGeo(new THREE.RingGeometry(0.58, 0.64, 24));
 
     CORRIDOR_NODES.forEach((n, idx) => {
       const grp = new THREE.Group();
@@ -872,8 +875,8 @@ export default function ClinicalScrollGuide() {
     );
     corridorGroup.add(new THREE.Line(conduitGeo, conduitMat));
 
-    // Energy Stream Particles gliding deterministically along the corridor spline (NormalBlending for white bg)
-    const STREAM_COUNT = 90;
+    // Energy Stream Particles gliding deterministically along the corridor spline (ONLY 14 pulses!)
+    const STREAM_COUNT = 14;
     const streamPositions = new Float32Array(STREAM_COUNT * 3);
     const streamGeo = trackGeo(new THREE.BufferGeometry());
     const streamAttr = new THREE.BufferAttribute(streamPositions, 3);
@@ -995,6 +998,9 @@ export default function ClinicalScrollGuide() {
     let currentProgress = 0;
     let lastCoalesce = -1;
     let lastChapterIdx = 0;
+    let lastFaintText = "";
+    const chapterHidden = CHAPTERS.map((_, i) => i !== 0);
+    const tagHidden: Record<string, boolean> = {};
     let inView = false;
     let needsRender = true;
     let rafId: number | null = null;
@@ -1014,16 +1020,28 @@ export default function ClinicalScrollGuide() {
       const el = microTagRefs.current[key];
       if (!el) return;
       if (opacity <= 0.01) {
-        if (el.style.opacity !== "0") el.style.opacity = "0";
+        if (!tagHidden[key]) {
+          tagHidden[key] = true;
+          el.style.opacity = "0";
+          el.style.visibility = "hidden";
+        }
         return;
       }
       tempVec.copy(worldPos).project(camera);
       if (tempVec.z < -1 || tempVec.z > 1) {
-        if (el.style.opacity !== "0") el.style.opacity = "0";
+        if (!tagHidden[key]) {
+          tagHidden[key] = true;
+          el.style.opacity = "0";
+          el.style.visibility = "hidden";
+        }
         return;
       }
       const sx = (tempVec.x * 0.5 + 0.5) * w;
       const sy = (-tempVec.y * 0.5 + 0.5) * h;
+      if (tagHidden[key] !== false) {
+        tagHidden[key] = false;
+        el.style.visibility = "visible";
+      }
       el.style.opacity = opacity.toFixed(3);
       el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
     };
@@ -1036,10 +1054,10 @@ export default function ClinicalScrollGuide() {
 
       readTargetProgressFast();
 
-      // Frame-rate-independent lerp matching 0.08 feel at 60 FPS across 60Hz/120Hz/144Hz
+      // Snappy frame-rate-independent lerp (0.14 feel at 60 FPS — immediate, non-sluggish response!)
       const dt = Math.min(clock.getDelta(), 0.05);
       const diff = targetProgress - currentProgress;
-      const settling = Math.abs(diff) > 0.00025;
+      const settling = Math.abs(diff) > 0.0005;
 
       if (!settling && !needsRender) {
         // Sleep rAF completely when scrolled position has settled (0% idle GPU/CPU!)
@@ -1048,7 +1066,7 @@ export default function ClinicalScrollGuide() {
       }
 
       if (settling) {
-        const alpha = 1 - Math.pow(1 - 0.08, dt * 60);
+        const alpha = 1 - Math.pow(1 - 0.14, dt * 60);
         currentProgress += diff * alpha;
       } else {
         currentProgress = targetProgress;
@@ -1073,13 +1091,13 @@ export default function ClinicalScrollGuide() {
       apGlassMat.opacity = 0.11 * apFade;
       apertureGroup.visible = apFade > 0.01;
 
-      // --- Chapter 00 -> 01: Dot-Matrix Coalesce into Wireframe Patient ---
+      // --- Chapter 00 -> 01: Dot-Matrix Coalesce into Wireframe Patient (skip uploads when off) ---
       const coalesce = smoothstep(0.06, 0.2, p);
       const cloudOpacity =
         smoothstep(0.01, 0.07, p) * (1 - smoothstep(0.24, 0.34, p) * 0.65);
       cloudMat.opacity = 0.92 * cloudOpacity;
       dotCloud.visible = cloudOpacity > 0.01;
-      if (Math.abs(coalesce - lastCoalesce) > 0.0005) {
+      if (dotCloud.visible && Math.abs(coalesce - lastCoalesce) > 0.001) {
         lastCoalesce = coalesce;
         for (let i = 0; i < PARTICLE_COUNT; i++) {
           const ix = i * 3;
@@ -1161,12 +1179,16 @@ export default function ClinicalScrollGuide() {
         ring.mesh.visible = shockWindow > 0.01;
       });
 
-      // Live Scrubbed Telemetry Readout for Chapter 03
-      if (faintMetricsRef.current) {
+      // Live Scrubbed Telemetry Readout for Chapter 03 ONLY (zero textContent layout reflow outside Ch 03!)
+      if (faintMetricsRef.current && p >= 0.49 && p <= 0.66) {
         const tiltVal = THREE.MathUtils.lerp(4.2, 36.4, slumpIn).toFixed(1);
         const earVal = THREE.MathUtils.lerp(0.31, 0.09, slumpIn).toFixed(2);
         const trigVal = THREE.MathUtils.lerp(0.2, 2.0, smoothstep(0.5, 0.57, p)).toFixed(1);
-        faintMetricsRef.current.textContent = `TILT ${tiltVal}° · EAR ${earVal} · TRIGGER ${trigVal}s`;
+        const nextText = `TILT ${tiltVal}° · EAR ${earVal} · TRIGGER ${trigVal}s`;
+        if (nextText !== lastFaintText) {
+          lastFaintText = nextText;
+          faintMetricsRef.current.textContent = nextText;
+        }
       }
 
       // --- Chapter 04: 4-Node 3D Telemetry Corridor & Energy Stream ---
@@ -1217,12 +1239,25 @@ export default function ClinicalScrollGuide() {
         scrollCueRef.current.style.opacity = cueOp.toFixed(3);
       }
 
-      // Deterministic Chapter Copy Opacity + TranslateY
+      // Deterministic Chapter Copy Opacity + Visibility + TranslateY (skip DOM writes on hidden chapters!)
       for (let i = 0; i < CHAPTERS.length; i++) {
         const el = chapterDomRefs.current[i];
         if (!el) continue;
         const [st, fi, fo, en] = CHAPTERS[i].window;
         const op = chapterOpacity(p, st, fi, fo, en);
+        if (op <= 0.01) {
+          if (!chapterHidden[i]) {
+            chapterHidden[i] = true;
+            el.style.opacity = "0";
+            el.style.visibility = "hidden";
+            el.style.pointerEvents = "none";
+          }
+          continue;
+        }
+        if (chapterHidden[i]) {
+          chapterHidden[i] = false;
+          el.style.visibility = "visible";
+        }
         const ty = chapterTranslateY(p, st, fi, fo, en);
         el.style.opacity = op.toFixed(3);
         el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0)`;
@@ -1254,7 +1289,7 @@ export default function ClinicalScrollGuide() {
       }
 
       // Continue rAF only while lerping toward targetProgress
-      if (Math.abs(targetProgress - currentProgress) > 0.00025) {
+      if (Math.abs(targetProgress - currentProgress) > 0.0005) {
         rafId = window.requestAnimationFrame(renderFrame);
       } else {
         rafId = null;
@@ -1283,28 +1318,41 @@ export default function ClinicalScrollGuide() {
       wakeLoop();
     };
 
-    // Strict viewport IntersectionObserver (rootMargin: 0px) so top 3D Tour & Guided Scroll NEVER render simultaneously!
+    // Strict Mutual-Exclusion WebGL Gate (rootMargin: 0px) — NEVER renders simultaneously with 3D Hospital!
+    const unsubOwner = subscribeWebGLOwner((owner) => {
+      const active = owner === "guide";
+      inView = active;
+      if (active) {
+        measureLayout();
+        readTargetProgressFast();
+        currentProgress = targetProgress;
+        wakeLoop();
+      } else {
+        stopLoop();
+      }
+    });
+
     const io = new IntersectionObserver(
       ([entry]) => {
-        inView = entry.isIntersecting;
-        if (inView) {
-          measureLayout();
-          readTargetProgressFast();
-          currentProgress = targetProgress;
-          wakeLoop();
-        } else {
-          stopLoop();
-        }
+        reportWebGLVisibility("guide", entry.isIntersecting ? entry.intersectionRatio : 0);
       },
-      { rootMargin: "0px", threshold: 0 },
+      { rootMargin: "0px", threshold: [0, 0.05, 0.25, 0.5, 0.75, 1] },
     );
     io.observe(track);
+
+    // Initialize chapter DOM visibility once so non-active chapters never ghost before first frame
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      const el = chapterDomRefs.current[i];
+      if (!el) continue;
+      el.style.opacity = i === 0 ? "1" : "0";
+      el.style.visibility = i === 0 ? "visible" : "hidden";
+    }
 
     const onResize = () => {
       measureLayout();
       camera.aspect = cachedVw / Math.max(1, cachedVh);
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setPixelRatio(1);
       renderer.setSize(cachedVw, cachedVh);
       wakeLoop();
     };
@@ -1320,7 +1368,9 @@ export default function ClinicalScrollGuide() {
 
     return () => {
       stopLoop();
+      unsubOwner();
       io.disconnect();
+      reportWebGLVisibility("guide", 0);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
@@ -1349,25 +1399,8 @@ export default function ClinicalScrollGuide() {
       aria-label="Inside AegisMed Vision 6-Chapter Guided Scroll"
       className="relative h-[600vh] w-full border-y border-slate-200 bg-[#F4F8FC] text-slate-900"
     >
-      {/* Sticky 100vh Bright Clinical Blueprint Stage */}
-      <div
-        className="sticky top-0 h-screen w-full overflow-hidden"
-        style={{
-          background:
-            "radial-gradient(ellipse 78% 68% at 50% 48%, #FFFFFF 0%, #F4F8FC 68%, #EAF1F8 100%)",
-        }}
-      >
-        {/* Subtle Clinical Blueprint Grid Overlay */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-80"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, rgba(2,132,199,0.055) 1px, transparent 1px), linear-gradient(to bottom, rgba(2,132,199,0.055) 1px, transparent 1px)",
-            backgroundSize: "56px 56px",
-          }}
-        />
-
+      {/* Sticky 100vh Opaque Bright Clinical Blueprint Stage (Zero alpha-blending over CSS gradients!) */}
+      <div className="sticky top-0 h-screen w-full overflow-hidden bg-[#F4F8FC]">
         {/* Three.js Canvas Host */}
         <div ref={canvasHostRef} className="absolute inset-0 h-full w-full" />
 
@@ -1377,8 +1410,7 @@ export default function ClinicalScrollGuide() {
             ref={(el) => {
               microTagRefs.current["tag-privacy"] = el;
             }}
-            style={{ opacity: 0 }}
-            className="absolute left-0 top-0 whitespace-nowrap rounded-full border border-sky-300 bg-white/95 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-sky-800 shadow-md will-change-transform"
+            className="invisible absolute left-0 top-0 whitespace-nowrap rounded-full border border-sky-300 bg-white/95 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-sky-800 opacity-0 shadow-md will-change-transform"
           >
             0 BYTES VIDEO · LANDMARKS ONLY
           </div>
@@ -1387,8 +1419,7 @@ export default function ClinicalScrollGuide() {
             ref={(el) => {
               microTagRefs.current["tag-phone"] = el;
             }}
-            style={{ opacity: 0 }}
-            className="absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-300 bg-emerald-50/96 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.1em] text-emerald-800 shadow-md will-change-transform"
+            className="invisible absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-300 bg-emerald-50/96 px-3 py-1 font-mono text-[10px] font-bold tracking-[0.1em] text-emerald-800 opacity-0 shadow-md will-change-transform"
           >
             <ShieldCheck className="h-3 w-3 text-emerald-600" />
             <span>PHONE LOOKDOWN · FILTERED SAFE</span>
@@ -1398,8 +1429,7 @@ export default function ClinicalScrollGuide() {
             ref={(el) => {
               microTagRefs.current["tag-faint"] = el;
             }}
-            style={{ opacity: 0 }}
-            className="absolute left-0 top-0 flex items-center gap-2 whitespace-nowrap rounded-full border border-rose-300 bg-rose-50/96 px-3.5 py-1 font-mono text-[10.5px] font-bold tabular-nums tracking-[0.08em] text-rose-800 shadow-md will-change-transform"
+            className="invisible absolute left-0 top-0 flex items-center gap-2 whitespace-nowrap rounded-full border border-rose-300 bg-rose-50/96 px-3.5 py-1 font-mono text-[10.5px] font-bold tabular-nums tracking-[0.08em] text-rose-800 opacity-0 shadow-md will-change-transform"
           >
             <span className="h-2 w-2 animate-pulse rounded-full bg-rose-600" />
             <span ref={faintMetricsRef}>TILT 36.4° · EAR 0.09 · TRIGGER 2.0s</span>
@@ -1411,8 +1441,7 @@ export default function ClinicalScrollGuide() {
               ref={(el) => {
                 microTagRefs.current[n.id] = el;
               }}
-              style={{ opacity: 0 }}
-              className={`absolute left-0 top-0 whitespace-nowrap rounded-xl border bg-white/95 px-2.5 py-1 text-center shadow-md will-change-transform ${
+              className={`invisible absolute left-0 top-0 whitespace-nowrap rounded-xl border bg-white/95 px-2.5 py-1 text-center opacity-0 shadow-md will-change-transform ${
                 i === 3 ? "border-emerald-300" : "border-sky-200"
               }`}
             >
@@ -1431,8 +1460,7 @@ export default function ClinicalScrollGuide() {
             ref={(el) => {
               microTagRefs.current["tag-assisted"] = el;
             }}
-            style={{ opacity: 0 }}
-            className="absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-300 bg-emerald-50/95 px-3.5 py-1 font-mono text-[10.5px] font-bold tracking-[0.12em] text-emerald-800 shadow-md will-change-transform"
+            className="invisible absolute left-0 top-0 flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-300 bg-emerald-50/95 px-3.5 py-1 font-mono text-[10.5px] font-bold tracking-[0.12em] text-emerald-800 opacity-0 shadow-md will-change-transform"
           >
             <Eye className="h-3.5 w-3.5 text-sky-600" />
             <span>PATIENT ASSISTED · SLA MET</span>
@@ -1510,8 +1538,7 @@ export default function ClinicalScrollGuide() {
                 ref={(el) => {
                   chapterDomRefs.current[idx] = el;
                 }}
-                style={{ opacity: idx === 0 ? 1 : 0 }}
-                className="absolute left-0 top-0 max-w-md will-change-transform sm:max-w-lg"
+                className="invisible absolute left-0 top-0 max-w-md opacity-0 will-change-transform sm:max-w-lg"
               >
                 <div
                   className={`inline-flex items-center gap-2 font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] ${

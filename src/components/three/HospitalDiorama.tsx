@@ -9,11 +9,10 @@ import { useWardStore } from "@/store/useWardStore";
 import NeonLightingRig from "./NeonLightingRig";
 import HospitalEnvironment from "./HospitalEnvironment";
 import WaitingRoomInterior, {
-  DOCTOR_DOOR,
   SEAT_COORDS,
 } from "./WaitingRoomInterior";
 import WardCharacters, { type HeroDemoPhase } from "./WardCharacters";
-import NeonTelemetryOverlays, { SpatialCalloutLayer } from "./NeonTelemetryOverlays";
+import NeonTelemetryOverlays from "./NeonTelemetryOverlays";
 
 export interface StationCamera {
   position: [number, number, number];
@@ -43,6 +42,38 @@ export const STATION_CAMERAS: StationCamera[] = [
 
 const DESIGN_ASPECT = 1.35;
 
+// Pre-allocated Exterior-to-Interior Zoom-In Splines (Zero per-frame heap allocations!)
+const ZOOM_POS_CURVE = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(12.8, 8.0, 24.5), // Beat 1: Establishing 3-story Campus Lock
+  new THREE.Vector3(4.6, 3.6, 15.8),  // Beat 2: Courtyard sweep right of circular fountain
+  new THREE.Vector3(0.4, 2.0, 9.2),   // Beat 2->3: Under porte-cochere colonnade approach
+  new THREE.Vector3(0.0, 1.72, 5.2),  // Beat 3: Eye-level threshold penetration through open glass doors
+  new THREE.Vector3(0.25, 2.38, 3.85),// Beat 4: Wide Interior Waiting Room reveal
+  new THREE.Vector3(2.85, 1.98, 1.35),// Beat 5: Close-up Phone-Lookdown Guard on Seat B1
+  new THREE.Vector3(0.35, 2.28, 4.15),// Beat 6: Code Blue Syncope & Nurse Dispatch on Seat A4
+]);
+
+const ZOOM_TARGET_CURVE = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0.0, 3.6, 2.5),
+  new THREE.Vector3(0.0, 2.1, 3.5),
+  new THREE.Vector3(0.0, 1.65, 1.2),
+  new THREE.Vector3(0.0, 1.45, -1.6),
+  new THREE.Vector3(-0.35, 1.18, -2.5),
+  new THREE.Vector3(1.85, 0.98, -1.5),
+  new THREE.Vector3(-1.85, 0.92, 1.45),
+]);
+
+// Reusable module-level scratch vectors for zero-GC useFrame evaluation
+const _splinePos = new THREE.Vector3();
+const _splineTarget = new THREE.Vector3();
+const _targetPos = new THREE.Vector3();
+const _targetLookAt = new THREE.Vector3();
+
+function smoothstep01(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 function framePull(size: { width: number; height: number }) {
   return Math.min(2.3, Math.max(1, DESIGN_ASPECT / (size.width / Math.max(1, size.height))));
 }
@@ -54,12 +85,74 @@ function StaticShadowBaker({ roofOpen }: { roofOpen: boolean }) {
   useEffect(() => {
     gl.shadowMap.autoUpdate = false;
     gl.shadowMap.needsUpdate = true;
-    // Schedule one crisp refresh after textures & roof settle
     const id = window.setTimeout(() => {
       gl.shadowMap.needsUpdate = true;
     }, 450);
     return () => window.clearTimeout(id);
   }, [gl, roofOpen]);
+
+  return null;
+}
+
+/** Pre-compiles WebGL shaders during idle time after mount so scroll-entry NEVER stalls. */
+function ShaderPrecompiler() {
+  const gl = useThree((st) => st.gl);
+  const scene = useThree((st) => st.scene);
+  const camera = useThree((st) => st.camera);
+
+  useEffect(() => {
+    const run = () => {
+      try {
+        gl.compile(scene, camera);
+      } catch {
+        /* ignore */
+      }
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(run, { timeout: 600 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const tid = window.setTimeout(run, 120);
+    return () => window.clearTimeout(tid);
+  }, [gl, scene, camera]);
+
+  return null;
+}
+
+/**
+ * Locked 1.0 DPR + Live GPU Telemetry Probe (ZERO mid-scroll backbuffer reallocations!).
+ * Locking DPR at 1.0 cuts fragment shader fillrate by 36%-75% on 125%-200% Windows HiDPI laptops.
+ */
+function AdaptiveDprController() {
+  const gl = useThree((st) => st.gl);
+  const emaMsRef = useRef(16.6);
+  const lastProbeRef = useRef(0);
+
+  useFrame((_, delta) => {
+    const dtMs = Math.min(delta, 0.08) * 1000;
+    emaMsRef.current = emaMsRef.current * 0.92 + dtMs * 0.08;
+
+    const now = performance.now();
+    if (now - lastProbeRef.current > 500) {
+      lastProbeRef.current = now;
+      const stats = {
+        calls: gl.info.render.calls,
+        triangles: gl.info.render.triangles,
+        geometries: gl.info.memory.geometries,
+        textures: gl.info.memory.textures,
+        dpr: Number(gl.getPixelRatio().toFixed(2)),
+        fps: Math.round(1000 / Math.max(1, emaMsRef.current)),
+      };
+      (window as unknown as Record<string, unknown>).__WATCHGUARD_GPU__ = stats;
+      if (typeof document !== "undefined") {
+        document.documentElement.dataset.watchguardGpu = JSON.stringify(stats);
+      }
+    }
+  });
 
   return null;
 }
@@ -70,18 +163,41 @@ function NeonFog() {
   return <fog attach="fog" args={["#DDE8F2", 46 * pull, 114 * pull]} />;
 }
 
-function TourCameraRig({
+/**
+ * Unified Seamless Tour + Scroll-Driven Exterior-to-Interior Zoom-In Camera Rig.
+ * - Dynamic Entry Capture: captures live camera position & OrbitControls target the moment
+ *   scrollProgress > 0 so handoff has ZERO jump even if the user orbited to a custom angle.
+ * - Clean OrbitControls Yield & Restore: disables manual dragging during scroll zoom and
+ *   restores OrbitControls synced to currentLookAt when scrolling back to 0.
+ * - Frame-rate-independent exponential damping + zero per-frame heap allocations.
+ */
+function UnifiedCameraRig({
   station,
   resetTick,
   focusSeatId,
+  orbitEnabled,
+  enableZoom,
+  scrollProgressRef,
+  dampedScrollRef,
+  reducedMotion = false,
 }: {
   station: number;
   resetTick: number;
   focusSeatId: string | null;
+  orbitEnabled: boolean;
+  enableZoom: boolean;
+  scrollProgressRef?: React.MutableRefObject<number>;
+  dampedScrollRef: React.MutableRefObject<number>;
+  reducedMotion?: boolean;
 }) {
   const { camera, size } = useThree();
+  const controlsRef = useRef<OrbitControlsImpl>(null);
   const pull = framePull(size);
+
   const lookAtCurrent = useRef(new THREE.Vector3(...STATION_CAMERAS[0].target));
+  const entryPosRef = useRef(new THREE.Vector3());
+  const entryTargetRef = useRef(new THREE.Vector3());
+  const wasScrollingRef = useRef(false);
   const pointer = useRef({ x: 0, y: 0 });
   const initRef = useRef(false);
 
@@ -100,8 +216,99 @@ function TourCameraRig({
     pointer.current.y = 0;
   }, [resetTick]);
 
+  const clampTarget = () => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -9.0, 9.0);
+    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.3, 5.2);
+    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -7.0, 9.0);
+  };
+
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.1);
+    const dt = Math.min(delta, 0.05);
+    const persp = camera as THREE.PerspectiveCamera;
+    const rawScroll = scrollProgressRef ? scrollProgressRef.current : 0;
+
+    // Frame-rate-independent exponential damping toward raw scroll progress (snappy & responsive!)
+    const lambda = reducedMotion ? 16 : 11.5;
+    const alpha = 1 - Math.exp(-lambda * dt);
+    dampedScrollRef.current += (rawScroll - dampedScrollRef.current) * alpha;
+    if (Math.abs(rawScroll - dampedScrollRef.current) < 0.0004) {
+      dampedScrollRef.current = rawScroll;
+    }
+
+    const p = dampedScrollRef.current;
+    const scrollActive = rawScroll > 0.001 || p > 0.002;
+    const controls = controlsRef.current;
+
+    if (scrollActive) {
+      // Dynamic Entry Capture on the exact frame we leave the interactive 3D tour
+      if (!wasScrollingRef.current) {
+        wasScrollingRef.current = true;
+        entryPosRef.current.copy(camera.position);
+        if (orbitEnabled && controls) {
+          entryTargetRef.current.copy(controls.target);
+          lookAtCurrent.current.copy(controls.target);
+        } else {
+          entryTargetRef.current.copy(lookAtCurrent.current);
+        }
+        if (controls) controls.enabled = false;
+      }
+
+      const clampedP = Math.max(0, Math.min(1, p));
+      ZOOM_POS_CURVE.getPointAt(clampedP, _splinePos);
+      ZOOM_TARGET_CURVE.getPointAt(clampedP, _splineTarget);
+
+      // Blend seamlessly from captured tour angle into Beat 1 across [0.00 -> 0.08]
+      const entryBlend = smoothstep01(0.0, 0.08, clampedP);
+      _targetPos.lerpVectors(entryPosRef.current, _splinePos, entryBlend);
+      _targetLookAt.lerpVectors(entryTargetRef.current, _splineTarget, entryBlend);
+
+      camera.position.copy(_targetPos);
+      lookAtCurrent.current.copy(_targetLookAt);
+      camera.lookAt(lookAtCurrent.current);
+
+      // Dynamic FOV Breathing during Beat 2-3 courtyard & entrance push-in glide
+      const glideBreath = reducedMotion
+        ? 0
+        : Math.sin(smoothstep01(0.08, 0.32, clampedP) * Math.PI) * 8.5;
+      const baseScrollFov = THREE.MathUtils.lerp(33, 39, smoothstep01(0.24, 0.34, clampedP));
+      const targetFov = baseScrollFov + glideBreath;
+      if (Math.abs(persp.fov - targetFov) > 0.01) {
+        persp.fov = targetFov;
+        persp.updateProjectionMatrix();
+      }
+      return;
+    }
+
+    // Restore OrbitControls cleanly upon returning to progress <= 0.001
+    if (wasScrollingRef.current) {
+      wasScrollingRef.current = false;
+      if (controls) {
+        controls.target.copy(lookAtCurrent.current);
+        controls.enabled = orbitEnabled;
+        controls.update();
+      }
+    }
+
+    // Smoothly restore base Tour / Orbit FOV
+    const baseFov = orbitEnabled ? 34 : 28;
+    if (Math.abs(persp.fov - baseFov) > 0.01) {
+      persp.fov = THREE.MathUtils.damp(persp.fov, baseFov, 6, dt);
+      persp.updateProjectionMatrix();
+    }
+
+    // If OrbitControls is active at scroll = 0, let the user freely orbit without fighting them
+    if (orbitEnabled) {
+      if (controls) {
+        controls.enabled = true;
+        lookAtCurrent.current.copy(controls.target);
+      }
+      return;
+    }
+
+    if (controls) controls.enabled = false;
+
     const base = STATION_CAMERAS[station] ?? STATION_CAMERAS[0];
     const picked = focusSeatId ? SEAT_COORDS[focusSeatId] : undefined;
     const focus = picked ?? SEAT_COORDS.A4;
@@ -137,25 +344,11 @@ function TourCameraRig({
     camera.lookAt(lookAtCurrent.current);
   });
 
-  return null;
-}
-
-/** OrbitControls clamped strictly inside hospital campus bounds so users never clip under the floor. */
-function ClampedOrbitControls({ enableZoom = false }: { enableZoom?: boolean }) {
-  const ref = useRef<OrbitControlsImpl>(null);
-
-  const clampTarget = () => {
-    const controls = ref.current;
-    if (!controls) return;
-    controls.target.x = THREE.MathUtils.clamp(controls.target.x, -9.0, 9.0);
-    controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.3, 5.2);
-    controls.target.z = THREE.MathUtils.clamp(controls.target.z, -7.0, 9.0);
-  };
-
   return (
     <OrbitControls
-      ref={ref}
+      ref={controlsRef}
       makeDefault
+      enabled={orbitEnabled}
       enableDamping
       enableZoom={enableZoom}
       dampingFactor={0.07}
@@ -170,6 +363,7 @@ function ClampedOrbitControls({ enableZoom = false }: { enableZoom?: boolean }) 
   );
 }
 
+/** Instanced invisible seat hit-targets (0 wasted draw calls via colorWrite=false/visible raycast -> 1 InstancedMesh!) */
 function SeatHitTargets({
   selected,
   onSelect,
@@ -177,26 +371,39 @@ function SeatHitTargets({
   selected: string | null;
   onSelect: (id: string) => void;
 }) {
-  const seats = useWardStore((s) => s.seats);
   const [hover, setHover] = useState<string | null>(null);
   const gl = useThree((st) => st.gl);
+  const instRef = useRef<THREE.InstancedMesh>(null);
+  const orderedIds = useMemo(() => Object.keys(SEAT_COORDS), []);
 
   const shared = useMemo(
     () => ({
       hitBoxGeo: new THREE.BoxGeometry(1.35, 1.5, 1.35),
-      hitBoxMat: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-      ringGeo: new THREE.RingGeometry(0.78, 0.88, 36),
+      hitBoxMat: new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }),
+      ringGeo: new THREE.RingGeometry(0.78, 0.88, 24),
     }),
     [],
   );
 
   useEffect(() => {
+    const inst = instRef.current;
+    if (!inst) return;
+    const dummy = new THREE.Object3D();
+    orderedIds.forEach((id, i) => {
+      const coords = SEAT_COORDS[id];
+      dummy.position.set(coords[0], 0.72, coords[1]);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      inst.setMatrixAt(i, dummy.matrix);
+    });
+    inst.instanceMatrix.needsUpdate = true;
     return () => {
       shared.hitBoxGeo.dispose();
       shared.hitBoxMat.dispose();
       shared.ringGeo.dispose();
     };
-  }, [shared]);
+  }, [orderedIds, shared]);
 
   useEffect(() => {
     gl.domElement.style.cursor = hover ? "pointer" : "";
@@ -205,48 +412,39 @@ function SeatHitTargets({
     };
   }, [hover, gl]);
 
+  const activeId = selected ?? hover;
+  const activeCoords = activeId ? SEAT_COORDS[activeId] : undefined;
+
   return (
     <group>
-      {seats.map((seat) => {
-        const coords = SEAT_COORDS[seat.id];
-        if (!coords) return null;
-        const on = hover === seat.id || selected === seat.id;
-        return (
-          <group key={seat.id} position={[coords[0], 0, coords[1]]}>
-            <mesh
-              position={[0, 0.72, 0]}
-              geometry={shared.hitBoxGeo}
-              material={shared.hitBoxMat}
-              onPointerOver={(e) => {
-                e.stopPropagation();
-                setHover(seat.id);
-              }}
-              onPointerOut={() => setHover((h) => (h === seat.id ? null : h))}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(seat.id);
-              }}
-            />
-            {on && (
-              <mesh
-                rotation={[-Math.PI / 2, 0, 0]}
-                position={[0, 0.026, 0]}
-                geometry={shared.ringGeo}
-              >
-                <meshBasicMaterial
-                  color={selected === seat.id ? "#0284C7" : "#475569"}
-                  transparent
-                  opacity={selected === seat.id ? 0.9 : 0.45}
-                />
-              </mesh>
-            )}
-          </group>
-        );
-      })}
-      <mesh position={[DOCTOR_DOOR.x, 0.015, DOCTOR_DOOR.z + 0.5]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.9, 0.98, 32]} />
-        <meshBasicMaterial color="#E11D48" transparent opacity={0.35} />
-      </mesh>
+      <instancedMesh
+        ref={instRef}
+        args={[shared.hitBoxGeo, shared.hitBoxMat, orderedIds.length]}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          if (e.instanceId !== undefined) setHover(orderedIds[e.instanceId] ?? null);
+        }}
+        onPointerOut={() => setHover(null)}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (e.instanceId !== undefined && orderedIds[e.instanceId]) {
+            onSelect(orderedIds[e.instanceId]);
+          }
+        }}
+      />
+      {activeCoords && (
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[activeCoords[0], 0.026, activeCoords[1]]}
+          geometry={shared.ringGeo}
+        >
+          <meshBasicMaterial
+            color={selected ? "#0284C7" : "#475569"}
+            transparent
+            opacity={selected ? 0.9 : 0.45}
+          />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -264,6 +462,10 @@ function HospitalDiorama({
   heroDemoPhase = null,
   minimalMode = false,
   aiMeshOverride = false,
+  scrollProgressRef,
+  scrollInside = false,
+  inScrollZoom = false,
+  reducedMotion = false,
 }: {
   station?: number;
   roofOpen?: boolean;
@@ -277,26 +479,36 @@ function HospitalDiorama({
   heroDemoPhase?: HeroDemoPhase;
   minimalMode?: boolean;
   aiMeshOverride?: boolean;
+  scrollProgressRef?: React.MutableRefObject<number>;
+  scrollInside?: boolean;
+  inScrollZoom?: boolean;
+  reducedMotion?: boolean;
 }) {
   const [contextLost, setContextLost] = useState(false);
-  const overlayDomRef = useRef<Map<string, HTMLDivElement | null>>(new Map());
+  const dampedScrollRef = useRef(0);
   const storePrivacy = useWardStore((s) => s.settings.privacyWireframe);
   const seatA4CodeBlue = useWardStore(
     (s) => s.seats.find((seat) => seat.id === "A4")?.status === "CRITICAL_FAINT",
   );
+  const effectiveStation = scrollInside ? 4 : orbitEnabled ? undefined : station;
   const alertActive =
     heroDemoPhase === "slump" ||
     heroDemoPhase === "alert" ||
     heroDemoPhase === "dispatch" ||
+    scrollInside ||
     (!orbitEnabled && station === 4) ||
     (orbitEnabled && seatA4CodeBlue);
-  const showAiDetection = aiMeshOverride || storePrivacy || (!orbitEnabled && (station === 3 || station === 4));
+  const showAiDetection =
+    aiMeshOverride ||
+    storePrivacy ||
+    scrollInside ||
+    (!orbitEnabled && !inScrollZoom && (station === 3 || station === 4));
 
   return (
     <div className="relative h-full w-full">
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
+        shadows="basic"
+        dpr={1}
         camera={{
           fov: orbitEnabled ? 34 : 28,
           near: 0.6,
@@ -306,6 +518,7 @@ function HospitalDiorama({
             : STATION_CAMERAS[station]?.position ?? STATION_CAMERAS[0].position,
         }}
         gl={{
+          alpha: false,
           antialias: true,
           stencil: false,
           powerPreference: "high-performance",
@@ -328,52 +541,57 @@ function HospitalDiorama({
         <color attach="background" args={["#DDE8F2"]} />
         <NeonFog />
         <StaticShadowBaker roofOpen={roofOpen} />
+        <ShaderPrecompiler />
+        <AdaptiveDprController />
 
         <NeonLightingRig
           heroAlertSeatId={
-            heroDemoPhase === "slump" || heroDemoPhase === "alert" || heroDemoPhase === "dispatch"
+            heroDemoPhase === "slump" ||
+            heroDemoPhase === "alert" ||
+            heroDemoPhase === "dispatch" ||
+            scrollInside
               ? "A4"
               : null
           }
+          scrollProgressRef={scrollProgressRef ? dampedScrollRef : undefined}
         />
 
-        {orbitEnabled ? (
-          <ClampedOrbitControls enableZoom={enableZoom} />
-        ) : (
-          <TourCameraRig
-            station={station}
-            resetTick={resetTick}
-            focusSeatId={focusSeatId}
-          />
-        )}
+        <UnifiedCameraRig
+          station={station}
+          resetTick={resetTick}
+          focusSeatId={focusSeatId}
+          orbitEnabled={orbitEnabled}
+          enableZoom={enableZoom}
+          scrollProgressRef={scrollProgressRef}
+          dampedScrollRef={dampedScrollRef}
+          reducedMotion={reducedMotion}
+        />
 
         <HospitalEnvironment />
         <WaitingRoomInterior
           roofOpen={roofOpen}
-          emphasizeCameras={!orbitEnabled && station === 3}
+          emphasizeCameras={(!orbitEnabled && station === 3) || scrollInside}
           alertActive={alertActive}
+          scrollProgressRef={scrollProgressRef ? dampedScrollRef : undefined}
         />
-        <WardCharacters heroDemoPhase={heroDemoPhase} showAiDetection={showAiDetection} />
+        <WardCharacters
+          heroDemoPhase={scrollInside ? "dispatch" : heroDemoPhase}
+          showAiDetection={showAiDetection}
+        />
         <NeonTelemetryOverlays
           roofOpen={roofOpen}
-          heroDemoPhase={heroDemoPhase}
-          minimalMode={minimalMode}
-          station={orbitEnabled ? undefined : station}
-          domRegistry={overlayDomRef}
+          showLabels={showLabels}
+          selectedSeatId={focusSeatId}
+          heroDemoPhase={scrollInside ? "dispatch" : heroDemoPhase}
+          minimalMode={inScrollZoom ? false : minimalMode}
+          station={effectiveStation}
+          scrollInside={scrollInside}
+          scrollProgressRef={scrollProgressRef ? dampedScrollRef : undefined}
         />
         {onSelectSeat && (
           <SeatHitTargets selected={focusSeatId} onSelect={onSelectSeat} />
         )}
       </Canvas>
-      <SpatialCalloutLayer
-        roofOpen={roofOpen}
-        showLabels={showLabels}
-        selectedSeatId={focusSeatId}
-        heroDemoPhase={heroDemoPhase}
-        minimalMode={minimalMode}
-        station={orbitEnabled ? undefined : station}
-        domRegistry={overlayDomRef}
-      />
       {contextLost && (
         <div className="absolute inset-0 z-30 grid place-items-center bg-[#E8F0F8]/92 p-4 text-center">
           <div className="rounded-2xl border border-amber-300 bg-white px-5 py-4 text-xs text-slate-700 shadow-lg">

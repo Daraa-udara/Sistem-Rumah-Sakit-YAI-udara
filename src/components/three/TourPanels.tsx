@@ -60,7 +60,10 @@ export function SurgeTourControl({ compact = false }: { compact?: boolean }) {
   return (
     <div className="pointer-events-auto flex items-center gap-1.5">
       <button
-        onClick={() => wardEngine.setSimRunning(!running)}
+        onClick={() => {
+          if (!running) wardEngine.start();
+          wardEngine.setSimRunning(!running);
+        }}
         className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-bold shadow-md transition-all active:scale-[0.97] ${
           running
             ? "border-rose-300 bg-rose-600 text-white hover:bg-rose-700"

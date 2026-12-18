@@ -55,7 +55,7 @@ function makeTexture(
   tex.wrapS = repeatX === 1 && clampY ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   tex.wrapT = clampY ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
-  tex.anisotropy = 4;
+  tex.anisotropy = 2;
   tex.colorSpace = isLinear ? THREE.NoColorSpace : THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;

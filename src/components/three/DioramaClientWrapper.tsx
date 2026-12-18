@@ -34,6 +34,7 @@ import { wardEngine } from "@/lib/wardEngine";
 import { getStatusMeta } from "@/lib/status";
 import type { HeroDemoPhase } from "./WardCharacters";
 import { SeatInspector, StatusLegend, SurgeTourControl, TourEventFeed } from "./TourPanels";
+import { reportWebGLVisibility, subscribeWebGLOwner } from "./webglVisibilityArbiter";
 
 const HospitalDiorama = dynamic(() => import("./HospitalDiorama"), {
   ssr: false,
@@ -106,6 +107,44 @@ const STATIONS: StationDef[] = [
 ];
 
 const AUTO_TOUR_MS = 7000;
+
+interface ScrollBeatCopy {
+  tag: string;
+  title: string;
+  body: string;
+  metric: string;
+}
+
+const SCROLL_BEAT_CARDS: Record<number, ScrollBeatCopy> = {
+  3: {
+    tag: "01 · INTERIOR PAVILION ARRIVAL",
+    title: "Inside the WatchGuard Waiting Room.",
+    body: "Eight monitored seats link directly to wall-mounted Edge AI dome cameras, the Frontdesk Triage Console, and the Emergency Doctor Bay.",
+    metric: "8 SEATS LIVE · 60 FPS EDGE VISION",
+  },
+  4: {
+    tag: "02 · PHONE-LOOKDOWN GUARD · SEAT B1",
+    title: "Filters normal smartphone use automatically.",
+    body: "Seat B1 looks down while maintaining natural blink cadence (EAR 0.28). WatchGuard suppresses false alarms while keeping active tracking locked.",
+    metric: "SEAT B1 · EAR 0.28 · FILTERED SAFE",
+  },
+  5: {
+    tag: "03 · CODE BLUE SYNCOPE & DISPATCH · SEAT A4",
+    title: "Silent fainting caught in under 2 seconds.",
+    body: "Closed eyes combined with a sudden 36° sideways slump triggers Code Blue instantly and dispatches the Frontdesk nurse along the illuminated route.",
+    metric: "SEAT A4 · TILT 36.4° · NURSE EN ROUTE",
+  },
+};
+
+function beatForProgress(p: number): number {
+  if (p <= 0.004) return -1;
+  if (p < 0.08) return 0;
+  if (p < 0.2) return 1;
+  if (p < 0.3) return 2;
+  if (p < 0.54) return 3;
+  if (p < 0.76) return 4;
+  return 5;
+}
 
 function detectWebGL(): boolean {
   if (typeof window === "undefined") return true;
@@ -183,7 +222,12 @@ export default function DioramaClientWrapper() {
   const [hudUnlocked, setHudUnlocked] = useState(false);
   const [canvasHovered, setCanvasHovered] = useState(false);
   const [heroDemoPhase, setHeroDemoPhase] = useState<HeroDemoPhase>("slump");
+  const [scrollBeat, setScrollBeat] = useState(-1);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const trackRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const scrollProgressRef = useRef(0);
+  const zoomBarRef = useRef<HTMLDivElement>(null);
 
   const seats = useWardStore((s) => s.seats);
   const dispatches = useWardStore((s) => s.dispatches);
@@ -195,12 +239,63 @@ export default function DioramaClientWrapper() {
   useEffect(() => {
     setWebglOk(detectWebGL());
     wardEngine.attachPassive();
+    if (typeof window !== "undefined") {
+      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      setReducedMotion(mq.matches);
+      const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    }
   }, []);
 
-  // Auto-Play 6-Second Hero Loop on initial load (before any user interaction)
-  // Sequence: 0.0-1.0s calm -> 1.0-2.6s Seat A4 slumps + 1.8s callout -> 2.6-3.8s red alert -> 3.8-6.0s glowing floor path + nurse responds
+  // Zero-reflow passive scroll listener driving scrollProgressRef (ZERO React setState per scroll tick!)
   useEffect(() => {
-    if (hudUnlocked || station !== 0 || !visible) {
+    const track = trackRef.current;
+    if (!track) return;
+
+    let trackTop = 0;
+    let scrollable = 1;
+    let lastBeat = -1;
+
+    const measure = () => {
+      const rect = track.getBoundingClientRect();
+      trackTop = rect.top + window.scrollY;
+      scrollable = Math.max(1, rect.height - window.innerHeight);
+    };
+
+    const sync = () => {
+      const raw = (window.scrollY - trackTop) / scrollable;
+      const clamped = Math.min(1, Math.max(0, raw));
+      scrollProgressRef.current = clamped;
+      if (zoomBarRef.current) {
+        zoomBarRef.current.style.transform = `scaleX(${clamped.toFixed(4)})`;
+      }
+      const nextBeat = beatForProgress(clamped);
+      if (nextBeat !== lastBeat) {
+        lastBeat = nextBeat;
+        setScrollBeat(nextBeat);
+      }
+    };
+
+    const onResize = () => {
+      measure();
+      sync();
+    };
+    measure();
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  const inScrollZoom = scrollBeat >= 0;
+
+  // Auto-Play 6-Second Hero Loop on initial load (pauses immediately during scroll zoom!)
+  useEffect(() => {
+    if (hudUnlocked || station !== 0 || !visible || inScrollZoom) {
       setHeroDemoPhase(null);
       return;
     }
@@ -222,7 +317,7 @@ export default function DioramaClientWrapper() {
       cancelled = true;
       timers.forEach((id) => window.clearTimeout(id));
     };
-  }, [hudUnlocked, station, visible]);
+  }, [hudUnlocked, station, visible, inScrollZoom]);
 
   useEffect(() => {
     if (!autoTour || !visible) return;
@@ -233,22 +328,30 @@ export default function DioramaClientWrapper() {
     return () => clearTimeout(id);
   }, [autoTour, station, visible]);
 
+  // Strict mutual-exclusion WebGL gate (rootMargin: 0px) — NEVER renders simultaneously with AI Vision Guide!
   useEffect(() => {
-    const el = rootRef.current;
+    const el = trackRef.current ?? rootRef.current;
     if (!el) return;
-    let onScreen = true;
-    const update = () => setVisible(onScreen && !document.hidden);
+    let ownsWebGL = true;
+    const update = () => setVisible(ownsWebGL && !document.hidden);
+
+    const unsub = subscribeWebGLOwner((owner) => {
+      ownsWebGL = owner === "hospital";
+      update();
+    });
+
     const io = new IntersectionObserver(
       ([e]) => {
-        onScreen = e.isIntersecting;
-        update();
+        reportWebGLVisibility("hospital", e.isIntersecting ? e.intersectionRatio : 0);
       },
-      { rootMargin: "0px", threshold: 0 },
+      { rootMargin: "0px", threshold: [0, 0.05, 0.25, 0.5, 0.75, 1] },
     );
     io.observe(el);
     document.addEventListener("visibilitychange", update);
     return () => {
+      unsub();
       io.disconnect();
+      reportWebGLVisibility("hospital", 0);
       document.removeEventListener("visibilitychange", update);
     };
   }, []);
@@ -319,43 +422,115 @@ export default function DioramaClientWrapper() {
     return `${metrics.slaCompliancePct}% Response SLA · 4 Modes Synced Live`;
   }, [station, metrics, seatA4]);
 
-  const minimalMode = !hudUnlocked && station === 0 && !selected && !orbitEnabled;
+  const minimalMode = !hudUnlocked && station === 0 && !selected && !orbitEnabled && scrollBeat < 0;
+  const activeScrollCard = SCROLL_BEAT_CARDS[scrollBeat];
 
   return (
-    <div
+    <section
       id="tour"
-      ref={rootRef}
-      onMouseEnter={() => setCanvasHovered(true)}
-      onMouseLeave={() => setCanvasHovered(false)}
-      className="relative h-[calc(100dvh-3.5rem)] min-h-[640px] max-h-[960px] w-full overflow-hidden border-b border-slate-200 bg-[#DDE8F2] text-slate-900"
+      ref={trackRef}
+      className="relative h-[420vh] w-full bg-[#DDE8F2] text-slate-900"
     >
-      {/* Full-Stage Bright Architectural 3D Waiting Room Cutaway */}
-      <div className="absolute inset-0">
-        {webglOk ? (
-          <WebGLErrorBoundary fallback={<NeonIsometricFallback roofOpen={roofOpen} />}>
-            <HospitalDiorama
-              station={station}
-              roofOpen={roofOpen}
-              resetTick={resetTick}
-              showLabels={showLabels}
-              focusSeatId={selected}
-              onSelectSeat={selectSeat}
-              orbitEnabled={orbitEnabled}
-              enableZoom={orbitEnabled}
-              active={visible}
-              heroDemoPhase={minimalMode ? heroDemoPhase : null}
-              minimalMode={minimalMode}
-              aiMeshOverride={aiMesh}
-            />
-          </WebGLErrorBoundary>
-        ) : (
-          <NeonIsometricFallback roofOpen={roofOpen} />
-        )}
-      </div>
+      <div
+        ref={rootRef}
+        onMouseEnter={() => setCanvasHovered(true)}
+        onMouseLeave={() => setCanvasHovered(false)}
+        style={{ contain: "layout paint" }}
+        className="sticky top-14 h-[calc(100dvh-3.5rem)] min-h-[600px] w-full overflow-hidden border-b border-slate-200 bg-[#DDE8F2]"
+      >
+        {/* Subtle Scroll-Zoom Progress Hairline (visible only while gliding through the zoom track) */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute left-0 right-0 top-0 z-40 h-[2px] bg-slate-900/10 transition-opacity duration-200 ${
+            inScrollZoom ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          <div
+            ref={zoomBarRef}
+            style={{ transform: "scaleX(0)" }}
+            className="h-full w-full origin-left bg-sky-600 will-change-transform"
+          />
+        </div>
 
-      {/* Subtle Canvas Hover / Interactive Hint (Zero developer jargon) */}
-      <AnimatePresence>
-        {(canvasHovered || orbitEnabled) && !hudUnlocked && (
+        {/* Full-Stage Bright Architectural 3D Hospital Campus & Waiting Room */}
+        <div className="absolute inset-0">
+          {webglOk ? (
+            <WebGLErrorBoundary fallback={<NeonIsometricFallback roofOpen={roofOpen} />}>
+              <HospitalDiorama
+                station={station}
+                roofOpen={roofOpen}
+                resetTick={resetTick}
+                showLabels={showLabels}
+                focusSeatId={selected}
+                onSelectSeat={selectSeat}
+                orbitEnabled={orbitEnabled}
+                enableZoom={orbitEnabled}
+                active={visible}
+                heroDemoPhase={minimalMode ? heroDemoPhase : null}
+                minimalMode={minimalMode}
+                aiMeshOverride={aiMesh}
+                scrollProgressRef={scrollProgressRef}
+                inScrollZoom={inScrollZoom}
+                scrollInside={scrollBeat >= 3}
+                reducedMotion={reducedMotion}
+              />
+            </WebGLErrorBoundary>
+          ) : (
+            <NeonIsometricFallback roofOpen={roofOpen} />
+          )}
+        </div>
+
+        {/* Cinematic Scroll-Zoom Top-Right Telemetry Indicator (Pure CSS opacity — zero Framer spring over WebGL!) */}
+        <div
+          className={`pointer-events-none absolute right-5 top-4 z-30 flex items-center gap-2 rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 font-mono text-[10.5px] font-bold text-slate-800 shadow-sm transition-opacity duration-200 ${
+            inScrollZoom ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          <span className="h-1.5 w-1.5 rounded-full bg-sky-600" />
+          <span>
+            {scrollBeat <= 0
+              ? "CAMPUS ESTABLISHING SHOT"
+              : scrollBeat === 1
+                ? "COURTYARD APPROACH"
+                : scrollBeat === 2
+                  ? "ENTERING WAITING PAVILION"
+                  : scrollBeat === 3
+                    ? "INTERIOR WAITING ROOM"
+                    : scrollBeat === 4
+                      ? "PHONE-LOOKDOWN FILTER · B1"
+                      : "CODE BLUE & NURSE DISPATCH · A4"}
+          </span>
+        </div>
+
+        {/* Interior Chapter Card (Pure CSS transition — zero JS spring overhead over live WebGL!) */}
+        {activeScrollCard && (
+          <div className="pointer-events-auto absolute bottom-6 left-4 z-30 w-[calc(100vw-2rem)] max-w-[420px] rounded-xl border border-slate-200 bg-white/95 p-4 shadow-lg transition-opacity duration-200 sm:left-6 lg:left-8">
+            <div className="font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-sky-700">
+              {activeScrollCard.tag}
+            </div>
+            <h2 className="mt-1.5 font-display text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+              {activeScrollCard.title}
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">
+              {activeScrollCard.body}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+              <span className="font-mono text-[10px] font-bold tabular-nums text-slate-700">
+                {activeScrollCard.metric}
+              </span>
+              {scrollBeat === 5 && (
+                <Link href="/dashboard" className="btn-primary !rounded-lg !px-3 !py-1.5 text-[11px]">
+                  <span>Command Center</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Subtle Canvas Hover / Interactive Hint (Zero developer jargon) */}
+        <AnimatePresence>
+          {(canvasHovered || orbitEnabled) && !hudUnlocked && !inScrollZoom && (
           <motion.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
@@ -369,9 +544,9 @@ export default function DioramaClientWrapper() {
         )}
       </AnimatePresence>
 
-      {/* Progressive Disclosure: Top-Left Status Legend (Hidden on initial load until interaction) */}
+      {/* Progressive Disclosure: Top-Left Status Legend (Hidden on initial load & during scroll zoom) */}
       <AnimatePresence>
-        {hudUnlocked && (
+        {hudUnlocked && !inScrollZoom && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -387,9 +562,9 @@ export default function DioramaClientWrapper() {
         )}
       </AnimatePresence>
 
-      {/* Progressive Disclosure: Top-Right Live Telemetry + Surge Controls (Hidden until interaction) */}
+      {/* Progressive Disclosure: Top-Right Live Telemetry + Surge Controls (Hidden until interaction & during scroll zoom) */}
       <AnimatePresence>
-        {hudUnlocked && (
+        {hudUnlocked && !inScrollZoom && (
           <motion.div
             initial={{ opacity: 0, x: 14 }}
             animate={{ opacity: 1, x: 0 }}
@@ -431,7 +606,7 @@ export default function DioramaClientWrapper() {
 
       {/* Stage 5 (Seat A4 Emergency): Interactive Frontdesk Dispatch Gate */}
       <AnimatePresence>
-        {station === 4 && !selected && (
+        {station === 4 && !selected && !inScrollZoom && (
           <motion.div
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -487,11 +662,11 @@ export default function DioramaClientWrapper() {
         )}
       </AnimatePresence>
 
-      {/* Bottom-Left Hero Story Card + Streamlined 5-Step Storyboard Tour Bar */}
+      {/* Bottom-Left Hero Story Card + Streamlined 5-Step Storyboard Tour Bar (Fades out cleanly before entrance zoom) */}
       <div
-        className={`absolute bottom-5 left-4 z-30 w-[calc(100vw-2rem)] max-w-[400px] flex-col gap-2.5 sm:left-6 lg:left-8 lg:max-w-[468px] ${
+        className={`absolute bottom-5 left-4 z-30 w-[calc(100vw-2rem)] max-w-[400px] flex-col gap-2.5 transition-opacity duration-200 sm:left-6 lg:left-8 lg:max-w-[468px] ${
           selected ? "hidden sm:flex" : "flex"
-        }`}
+        } ${inScrollZoom ? "pointer-events-none opacity-0" : "opacity-100"}`}
       >
         <AnimatePresence mode="wait">
           <motion.div
@@ -646,17 +821,21 @@ export default function DioramaClientWrapper() {
         </div>
       </div>
 
-      {/* Bottom-Center Scroll Prompt -> Step straight into the 6-Chapter Guided Scroll */}
+      {/* Bottom-Center Scroll Prompt -> Glide smoothly inside the Hospital or jump to AI Vision Guide */}
       <a
         href="#how-it-works"
         className="absolute bottom-5 left-1/2 z-20 hidden -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-2 text-[11px] font-semibold text-slate-700 shadow-md hover:border-sky-400 hover:text-sky-700 xl:inline-flex"
       >
-        <span>Step Inside AI Vision</span>
+        <span>{inScrollZoom ? "Skip to AI Vision Guide" : "Scroll to Enter Hospital"}</span>
         <ArrowDown className="h-3.5 w-3.5 text-sky-600" />
       </a>
 
-      {/* Progressive Disclosure: Bottom-Right Camera Controls (Reveals on interaction or via Interactive Controls button) */}
-      <div className="absolute bottom-5 right-5 z-30 hidden items-center gap-2 sm:flex">
+      {/* Progressive Disclosure: Bottom-Right Camera Controls (Hidden during scroll zoom so controls never conflict) */}
+      <div
+        className={`absolute bottom-5 right-5 z-30 hidden items-center gap-2 transition-opacity duration-200 sm:flex ${
+          inScrollZoom ? "pointer-events-none opacity-0" : "opacity-100"
+        }`}
+      >
         {!hudUnlocked ? (
           <button
             onClick={() => {
@@ -749,7 +928,8 @@ export default function DioramaClientWrapper() {
           </motion.div>
         )}
       </div>
-    </div>
+      </div>
+    </section>
   );
 }
 

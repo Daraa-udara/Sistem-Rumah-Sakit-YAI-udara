@@ -400,19 +400,10 @@ function ShellRouter({ children }: { children: React.ReactNode }) {
     setIsCameraDeepLink(params.get("mode") === "camera");
   }, [path]);
 
+  // Keep Landing Page in pure passive sync (ZERO 100ms background interval or 1Hz Zustand churn while scrolling!)
   useEffect(() => {
     if (!isLanding || isCameraDeepLink) return;
     wardEngine.attachPassive();
-    if (wardEngine.active) {
-      wardEngine.startTourPreview();
-      return;
-    }
-    const t = setTimeout(() => {
-      if (!wardEngine.active && Date.now() - lastRemoteSnapshotAt() > 900) {
-        wardEngine.startTourPreview();
-      }
-    }, 900);
-    return () => clearTimeout(t);
   }, [isLanding, isCameraDeepLink]);
 
   if (isCameraRoute || (isLanding && isCameraDeepLink)) {

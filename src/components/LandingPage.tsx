@@ -121,12 +121,15 @@ export default function LandingPage() {
   const impactRef = useRef<HTMLElement>(null);
   const progressBeamRef = useRef<HTMLDivElement>(null);
 
-  // Zero-overhead passive scroll listener for top progress hairline & rail visibility
+  // Zero-reflow passive scroll listener for top progress hairline & rail visibility (caches maxScroll!)
   useEffect(() => {
     let raf = 0;
+    let maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const measure = () => {
+      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    };
     const update = () => {
       raf = 0;
-      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
       if (progressBeamRef.current) {
         progressBeamRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
@@ -137,13 +140,20 @@ export default function LandingPage() {
     const onScroll = () => {
       if (!raf) raf = window.requestAnimationFrame(update);
     };
+    const onResize = () => {
+      measure();
+      onScroll();
+    };
     update();
+    const ro = new ResizeObserver(measure);
+    ro.observe(document.documentElement);
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
+      ro.disconnect();
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
   }, []);
 
@@ -239,7 +249,7 @@ export default function LandingPage() {
       {/* 3. Condensed Clinical Architecture Specs, 5-State FSM & Synchronized Workspace Modules */}
       <section
         id="capabilities"
-        style={{ contentVisibility: "auto", containIntrinsicSize: "1px 780px" }}
+        style={{ contentVisibility: "auto", containIntrinsicSize: "1px 780px", contain: "layout paint" }}
         className="neon-cyber-grid scroll-mt-16 border-b border-slate-200 bg-[#F1F5F9] py-20 sm:py-24"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
