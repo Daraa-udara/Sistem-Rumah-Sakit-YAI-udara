@@ -1,519 +1,429 @@
 "use client";
-
-import { memo, useEffect, useMemo, useRef } from "react";
-import * as THREE from "three";
+import { memo, useEffect, useMemo } from "react";
+import * as T from "three";
 import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import { useWardStore } from "@/store/useWardStore";
-import { DOCTOR_DOOR, FRONTDESK_STATION, SEAT_COORDS } from "./WaitingRoomInterior";
-import { createContactShadowTexture } from "./proceduralTextures";
-import { bakeColoredPart, bakeTexturedPart, mergeBaked } from "./geoBatch";
-import type { DispatchAnimation, SeatState } from "@/lib/types";
+import type { SeatState, DispatchAnimation } from "@/lib/types";
+import { SEAT_COORDS, nurseRoute } from "./WaitingRoomInterior";
+import { Parts, type V, pi, dark, white, teal, release } from "./architecture";
 
 export type HeroDemoPhase = "calm" | "slump" | "alert" | "dispatch" | null;
-
-const EVERYDAY_ATTIRE = [
-  "#475569",
-  "#54718B",
-  "#5D7366",
-  "#7C6054",
-  "#4B617A",
-  "#6B5E78",
-  "#4A6F73",
-  "#5B6472",
+const colors = [
+  "#647e91",
+  "#d0986f",
+  "#ebd2af",
+  "#7e4e49",
+  "#686957",
+  "#7f9ea9",
+  "#36526b",
+  "#e4d6c4",
+  teal,
+  "#a3582d",
+  "#87aaca",
 ];
-const SKIN_TONES = ["#E8BE9E", "#D9A47D", "#C48A64", "#F0CAAE"];
-
-/** Pre-merged geometries for ALL 8 patients + Nurses (collapses ~85 draw calls -> ~19 draw calls!) */
-const CHAR_GEOS = (() => {
-  const lowerBody = mergeBaked([
-    bakeColoredPart(new THREE.BoxGeometry(0.34, 0.12, 0.26), [0, 0.54, 0.02], "#1E293B"),
-    ...[-0.1, 0.1].flatMap((lx) => [
-      bakeColoredPart(new THREE.CapsuleGeometry(0.058, 0.26, 4, 6), [lx, 0.535, 0.22], "#273449", [Math.PI / 2, 0, 0]),
-      bakeColoredPart(new THREE.CapsuleGeometry(0.046, 0.32, 4, 6), [lx, 0.28, 0.37], "#273449"),
-      bakeColoredPart(new THREE.BoxGeometry(0.095, 0.068, 0.2), [lx, 0.04, 0.43], "#1E293B"),
-    ]),
-  ]);
-
-  // Calm torso with resting arms baked in (only 1 draw call for upper body on calm/sleeping seats!)
-  const torsoWithRestingArms = mergeBaked([
-    bakeTexturedPart(new THREE.CylinderGeometry(0.175, 0.145, 0.48, 8), [0, 0.25, 0]),
-    bakeTexturedPart(new THREE.CapsuleGeometry(0.07, 0.26, 4, 6), [0, 0.44, 0], [0, 0, Math.PI / 2]),
-    bakeTexturedPart(new THREE.CapsuleGeometry(0.043, 0.26, 4, 6), [-0.19, 0.27, 0.08], [-0.35, 0, 0.06]),
-    bakeTexturedPart(new THREE.CapsuleGeometry(0.043, 0.26, 4, 6), [0.19, 0.27, 0.08], [-0.35, 0, -0.06]),
-  ]);
-
-  // Torso with raised arms for active gesture seats (Phone / Pain / Slump)
-  const torsoClutching = mergeBaked([
-    bakeTexturedPart(new THREE.CylinderGeometry(0.175, 0.145, 0.48, 8), [0, 0.25, 0]),
-    bakeTexturedPart(new THREE.CapsuleGeometry(0.07, 0.26, 4, 6), [0, 0.44, 0], [0, 0, Math.PI / 2]),
-    bakeTexturedPart(new THREE.CapsuleGeometry(0.043, 0.26, 4, 6), [-0.14, 0.3, 0.17], [-0.85, 0, 0.55]),
-    bakeTexturedPart(new THREE.CapsuleGeometry(0.043, 0.26, 4, 6), [0.14, 0.3, 0.17], [-0.85, 0, -0.55]),
-  ]);
-
-  const torsoPhone = mergeBaked([
-    bakeTexturedPart(new THREE.CylinderGeometry(0.175, 0.145, 0.48, 8), [0, 0.25, 0]),
-    bakeTexturedPart(new THREE.CapsuleGeometry(0.07, 0.26, 4, 6), [0, 0.44, 0], [0, 0, Math.PI / 2]),
-    bakeTexturedPart(new THREE.CapsuleGeometry(0.043, 0.26, 4, 6), [-0.14, 0.28, 0.18], [-0.72, 0, 0.34]),
-    bakeTexturedPart(new THREE.CapsuleGeometry(0.043, 0.26, 4, 6), [0.14, 0.28, 0.18], [-0.72, 0, -0.34]),
-  ]);
-
-  // Merged Neck + Head + Hair (3 meshes -> 1 vertex-colored draw call!)
-  const makeHead = (skinHex: string) =>
-    mergeBaked([
-      bakeColoredPart(new THREE.CylinderGeometry(0.048, 0.056, 0.09, 6), [0, 0.04, 0], skinHex),
-      bakeColoredPart(new THREE.SphereGeometry(0.11, 10, 8), [0, 0.165, 0.01], skinHex),
-      bakeColoredPart(new THREE.SphereGeometry(0.115, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.58), [0, 0.205, -0.02], "#18181B"),
-    ]);
-
-  const headsBySkin = SKIN_TONES.map(makeHead);
-
-  // Standing Frontdesk Nurse merged into 1 single vertex-colored mesh (15 meshes -> 1 draw call!)
-  const frontdeskNurse = mergeBaked([
-    bakeColoredPart(new THREE.CapsuleGeometry(0.048, 0.68, 4, 6), [-0.08, 0.44, 0], "#0F766E"),
-    bakeColoredPart(new THREE.CapsuleGeometry(0.048, 0.68, 4, 6), [0.08, 0.44, 0], "#0F766E"),
-    bakeColoredPart(new THREE.CylinderGeometry(0.17, 0.14, 0.56, 10), [0, 1.12, 0], "#0D9488"),
-    bakeColoredPart(new THREE.CapsuleGeometry(0.064, 0.25, 4, 6), [0, 1.34, 0], "#0D9488", [0, 0, Math.PI / 2]),
-    bakeColoredPart(new THREE.CapsuleGeometry(0.04, 0.26, 4, 6), [-0.18, 1.15, 0.06], "#0D9488", [-0.3, 0, 0]),
-    bakeColoredPart(new THREE.CapsuleGeometry(0.04, 0.26, 4, 6), [0.18, 1.15, 0.06], "#0D9488", [-0.3, 0, 0]),
-    bakeColoredPart(new THREE.TorusGeometry(0.095, 0.012, 5, 12, Math.PI), [0, 1.33, 0.06], "#1E293B", [0.32, 0, 0]),
-    bakeColoredPart(new THREE.BoxGeometry(0.06, 0.08, 0.012), [0.08, 1.2, 0.165], "#F8FAFC"),
-    bakeColoredPart(new THREE.SphereGeometry(0.11, 10, 8), [0, 1.54, 0], "#E8BE9E"),
-    bakeColoredPart(new THREE.SphereGeometry(0.114, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), [0, 1.58, -0.02], "#18181B"),
-  ]);
-
-  // Striding Dispatched Nurse Runner parts (14 meshes -> 4 draw calls!)
-  const runnerUpper = mergeBaked([
-    bakeColoredPart(new THREE.CylinderGeometry(0.17, 0.14, 0.56, 10), [0, 1.12, 0], "#0D9488"),
-    bakeColoredPart(new THREE.CapsuleGeometry(0.064, 0.25, 4, 6), [0, 1.34, 0], "#0D9488", [0, 0, Math.PI / 2]),
-    bakeColoredPart(new THREE.TorusGeometry(0.095, 0.012, 5, 12, Math.PI), [0, 1.33, 0.06], "#1E293B", [0.32, 0, 0]),
-    bakeColoredPart(new THREE.BoxGeometry(0.06, 0.08, 0.012), [0.08, 1.2, 0.165], "#F8FAFC"),
-    bakeColoredPart(new THREE.SphereGeometry(0.11, 10, 8), [0, 1.54, 0], "#E8BE9E"),
-    bakeColoredPart(new THREE.SphereGeometry(0.114, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), [0, 1.58, -0.02], "#18181B"),
-  ]);
-  const runnerLeg = new THREE.CapsuleGeometry(0.048, 0.68, 4, 6);
-  const runnerArm = mergeBaked([
-    bakeColoredPart(new THREE.CapsuleGeometry(0.04, 0.24, 4, 6), [0, -0.16, 0], "#0D9488"),
-    bakeColoredPart(new THREE.SphereGeometry(0.04, 6, 6), [0, -0.33, 0], "#E8BE9E"),
-  ]);
-
-  // Merged Holographic Anatomical Ribcage + Spine + Cranium Overlay (16 meshes -> 1 SINGLE InstancedMesh!)
-  const holoFull = mergeBaked([
-    bakeTexturedPart(new THREE.CylinderGeometry(0.013, 0.013, 0.46, 6), [0, 0.25, 0.01]),
-    bakeTexturedPart(new THREE.CylinderGeometry(0.011, 0.011, 0.37, 6), [0, 0.43, 0.03], [0, 0, Math.PI / 2]),
-    ...[0.2, 0.27, 0.34, 0.4].map((ry) =>
-      bakeTexturedPart(new THREE.TorusGeometry(0.14, 0.0085, 5, 14), [0, ry, 0.04], [Math.PI / 2, 0, 0], [1.05, 0.72, 1]),
-    ),
-    bakeTexturedPart(new THREE.IcosahedronGeometry(0.125, 1), [0, 0.685, 0.025]),
-  ]);
-
+const skins = [
+  "#c2825c",
+  "#efb381",
+  "#bc835e",
+  "#d49668",
+  "#df9e71",
+  "#ae7050",
+  "#ce875e",
+  "#eda97b",
+  "#db9267",
+];
+const pants = [
+  "#2e3848",
+  "#635441",
+  "#4b4039",
+  "#273448",
+  "#363238",
+  "#6a594a",
+  "#293841",
+  "#bba78f",
+  "#116770",
+];
+const black = "#282321";
+function clothes(index: number) {
   return {
-    lowerBody,
-    torsoWithRestingArms,
-    torsoClutching,
-    torsoPhone,
-    headsBySkin,
-    frontdeskNurse,
-    runnerUpper,
-    runnerLeg,
-    runnerArm,
-    holoFull,
+    shirt: colors[index],
+    skin: skins[index % 9],
+    trouser: pants[index % 9],
+    hair: index === 2 ? "#877f76" : black,
   };
-})();
-
-/** Instanced Lower Bodies + Contact Shadows for ALL 8 Seated Patients (16 meshes -> ONLY 2 draw calls!) */
-function InstancedPatientBases({
-  seats,
-  contactShadowTex,
-}: {
-  seats: SeatState[];
-  contactShadowTex?: THREE.CanvasTexture;
-}) {
-  const lowerRef = useRef<THREE.InstancedMesh>(null);
-  const shadowRef = useRef<THREE.InstancedMesh>(null);
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-
-  useEffect(() => {
-    const ids = Object.keys(SEAT_COORDS);
-    ids.forEach((id, i) => {
-      const coords = SEAT_COORDS[id];
-      const seat = seats.find((s) => s.id === id);
-      const visible = seat && seat.status !== "EMPTY";
-      if (visible) {
-        dummy.position.set(coords[0], 0, coords[1]);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        lowerRef.current?.setMatrixAt(i, dummy.matrix);
-
-        dummy.position.set(coords[0], 0.01, coords[1] + 0.39);
-        dummy.rotation.set(-Math.PI / 2, 0, 0);
-        dummy.scale.set(0.56, 0.44, 1);
-        dummy.updateMatrix();
-        shadowRef.current?.setMatrixAt(i, dummy.matrix);
-      } else {
-        dummy.scale.set(0, 0, 0);
-        dummy.updateMatrix();
-        lowerRef.current?.setMatrixAt(i, dummy.matrix);
-        shadowRef.current?.setMatrixAt(i, dummy.matrix);
-      }
-    });
-    if (lowerRef.current) lowerRef.current.instanceMatrix.needsUpdate = true;
-    if (shadowRef.current) shadowRef.current.instanceMatrix.needsUpdate = true;
-  }, [seats, dummy]);
-
-  return (
-    <group>
-      <instancedMesh ref={shadowRef} args={[undefined, undefined, 8]}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial map={contactShadowTex} transparent depthWrite={false} opacity={0.75} />
-      </instancedMesh>
-      <instancedMesh ref={lowerRef} args={[CHAR_GEOS.lowerBody, undefined, 8]}>
-        <meshLambertMaterial vertexColors />
-      </instancedMesh>
-    </group>
-  );
 }
-
-/** Articulated Seated Patient Upper Body & Head (ONLY 2 draw calls per patient!) */
-const SeatedPatientUpper = memo(function SeatedPatientUpper({
+// Horizontal elliptical cross sections. Widths and depths are half dimensions in metres.
+function form(b: Parts, rows: [number, number, number, number?][], color: string, n = 14) {
+  const p: number[] = [],
+    indices: number[] = [];
+  rows.forEach(([y, w, d, off = 0], j) => {
+    for (let i = 0; i < n; i++) {
+      const a = (i * 2 * pi) / n;
+      p.push(Math.cos(a) * w, y, off + Math.sin(a) * d);
+      if (j) {
+        const k = j * n + i,
+          l = j * n + ((i + 1) % n);
+        indices.push(k - n, k, l, l, l - n, k - n);
+      }
+    }
+  });
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  b.add(g, [0, 0, 0], color);
+}
+function head(index: number, eyesClosed = false) {
+  const b = new Parts(),
+    { skin, hair } = clothes(index);
+  const scarf = index === 7,
+    woman = [0, 1, 5, 7, 8].includes(index);
+  const cap = scarf ? "#88937e" : hair;
+  form(
+    b,
+    [
+      [-0.127, 0.03, 0.043, 0.046],
+      [-0.102, 0.075, 0.074, 0.024],
+      [-0.05, 0.097, 0.108, 0.01],
+      [0.012, 0.106, 0.119],
+      [0.087, 0.099, 0.111],
+      [0.127, 0.083, 0.088],
+      [0.15, 0.001, 0.001],
+    ],
+    skin,
+    18,
+  );
+  b.oval([0, -0.031, 0.117], [0.019, 0.036, 0.023], skin);
+  b.oval([0, -0.068, 0.111], [0.029, 0.004, 0.005], woman ? "#9e4943" : "#854c37");
+  for (const s of [-1, 1]) {
+    b.oval([s * 0.103, -0.011, -0.012], [0.019, 0.035, 0.021], skin);
+    b.oval([s * 0.044, 0.027, 0.108], [0.028, 0.004, 0.007], hair, [0, 0, s * 0.11]);
+    b.oval(
+      [s * 0.043, 0.001, 0.11],
+      [0.021, eyesClosed ? 0.003 : 0.009, 0.006],
+      eyesClosed ? black : "#fae5cd",
+    );
+    if (!eyesClosed) b.oval([s * 0.043, 0.001, 0.116], [0.009, 0.01, 0.005], "#291c19");
+    if (index === 2) {
+      b.add(new T.TorusGeometry(0.038, 0.0034, 4, 16), [s * 0.046, 0, 0.125], dark, [1, 0.76, 1]);
+      b.rod([s * 0.083, 0, 0.123], [s * 0.112, 0.013, -0.022], 0.004, dark);
+    }
+  }
+  if (index === 2) b.rod([-0.014, 0.007, 0.125], [0.016, 0.007, 0.125], 0.004, dark);
+  b.oval([0, 0.046, -0.057], [0.122, 0.133, 0.115], cap);
+  b.oval([0, 0.105, -0.018], [0.116, 0.069, 0.147], cap, [0.21, 0, index % 2 ? 0.14 : -0.19]);
+  if (!scarf)
+    for (let i = 0; i < 6; i++)
+      b.oval(
+        [(i - 2.5) * 0.029, 0.11 + Math.cos(i) * 0.014, 0.062],
+        [0.04, 0.048, 0.061],
+        hair,
+        [0.27, 0, -0.48],
+        "solid",
+        true,
+      );
+  if (woman || scarf) {
+    for (const s of [-1, 1])
+      b.oval([s * 0.112, -0.032, -0.029], [0.038, 0.168, 0.102], cap, [-0.13, 0, s * 0.11]);
+    if (index === 8) b.oval([0, 0.067, -0.19], [0.093, 0.087, 0.08], cap);
+    if (scarf) {
+      b.oval([0, -0.153, -0.026], [0.162, 0.081, 0.171], cap, [0.3, 0, 0.06]);
+      b.oval([0, -0.205, 0.016], [0.192, 0.067, 0.168], "#a6ab93", [0.45, 0, -0.12]);
+    }
+  }
+  const h = b.finish(false, false);
+  h.position.set(0, 0.689, 0.012);
+  return h;
+}
+function torso(index: number) {
+  const b = new Parts(),
+    { shirt, skin } = clothes(index);
+  form(
+    b,
+    [
+      [-0.034, 0.183, 0.104],
+      [0.064, 0.204, 0.142],
+      [0.18, 0.18, 0.119],
+      [0.37, 0.216, 0.133],
+      [0.465, 0.227, 0.113],
+      [0.496, 0.204, 0.095],
+      [0.535, 0.085, 0.077],
+      [0.54, 0.026, 0.021],
+    ],
+    shirt,
+  );
+  b.cyl([0, 0.557, 0], 0.07, 0.157, skin);
+  for (const s of [-1, 1])
+    b.oval([s * 0.065, 0.495, 0.086], [0.061, 0.067, 0.018], shirt, [0.22, 0, s * 0.51]);
+  if (index !== 8)
+    for (let i = 0; i < 4; i++)
+      b.oval([0, 0.432 - i * 0.074, 0.13], [0.006, 0.006, 0.006], white, [0, 0, 0], "solid", true);
+  if (index === 8) {
+    b.box([-0.129, 0.385, 0.114], [0.08, 0.082, 0.023], white);
+    b.box([-0.129, 0.407, 0.127], [0.072, 0.023, 0.005], "#1363a0");
+  }
+  return b;
+}
+function boot(b: Parts, x: number, y: number, z: number, color: string) {
+  b.oval([x, y + 0.073, z + 0.077], [0.084, 0.065, 0.166], color);
+  b.oval([x, y + 0.038, z + 0.074], [0.085, 0.029, 0.171], "#29282c");
+  b.oval([x, y + 0.112, z], [0.078, 0.05, 0.079], color);
+}
+function seated(index: number, phone: boolean, pain: boolean, closed: boolean) {
+  const base = new Parts(),
+    body = torso(index),
+    { shirt, skin, trouser } = clothes(index);
+  for (const s of [-1, 1]) {
+    const hip: V = [s * 0.107, 0.625, 0],
+      knee: V = [s * 0.131, 0.596, 0.437],
+      ankle: V = [s * 0.116, 0.126, 0.526];
+    base.rod(hip, knee, 0.117, trouser, "solid", 11, 0.091);
+    base.oval(knee, [0.092, 0.093, 0.097], trouser);
+    base.rod(knee, ankle, 0.091, trouser, "solid", 10, 0.072);
+    boot(base, ankle[0], 0, ankle[2], index % 2 ? "#423528" : "#303037");
+    const shoulder: V = [s * 0.202, 0.434, 0],
+      elbow: V = [s * 0.244, 0.138, 0.108];
+    const wrist: V = phone
+      ? [s * 0.073, 0.207, 0.363]
+      : pain && s === -1
+        ? [0.077, 0.34, 0.169]
+        : [s * 0.054, closed ? 0.19 : 0.112, 0.326];
+    body.rod(shoulder, elbow, 0.078, shirt, "solid", 12, 0.059);
+    body.oval(shoulder, [0.08, 0.072, 0.077], shirt);
+    body.oval(elbow, [0.06, 0.058, 0.061], shirt);
+    body.rod(elbow, wrist, 0.059, index === 7 ? shirt : skin, "solid", 10, 0.036);
+    body.oval(wrist, [0.049, 0.033, 0.067], skin, [phone ? -0.64 : 0, 0.16 * s, 0]);
+    if (phone) body.oval([s * 0.039, 0.227, 0.355], [0.014, 0.032, 0.017], skin, [0.11, 0, s * 0.3]);
+  }
+  if (phone) {
+    body.soft([0, 0.24, 0.373], [0.109, 0.194, 0.017], "#19212c", 0.008, "solid", [-0.42, 0, 0]);
+    body.box([0, 0.24, 0.362], [0.098, 0.163, 0.006], "#71cdee", "lit", [-0.42, 0, 0]);
+    body.oval([-0.025, 0.306, 0.354], [0.013, 0.013, 0.011], dark);
+  }
+  if (index === 7) body.soft([0, 0.041, 0.255], [0.44, 0.133, 0.225], "#b29270", 0.06);
+  const upper = body.finish(false, false),
+    face = head(index, closed);
+  upper.position.set(0, 0.629, -0.066);
+  upper.add(face);
+  const group = base.finish(false, false);
+  group.add(upper);
+  const [x, z] = Object.values(SEAT_COORDS)[index];
+  group.position.set(x, 0, z);
+  // Landmark links sit in the same articulated coordinate space as the torso.
+  const overlay = new Parts();
+  const marker = phone ? "#4efbc4" : closed ? "#ff5d70" : "#5ed6f4";
+  for (const s of [-1, 1]) {
+    const path: V[] = [
+      [0, 0.047, 0.152],
+      [s * 0.196, 0.432, 0.116],
+      [s * 0.244, 0.142, 0.19],
+      phone
+        ? [s * 0.074, 0.208, 0.42]
+        : pain && s === -1
+          ? [0.077, 0.34, 0.212]
+          : [s * 0.046, closed ? 0.197 : 0.118, 0.397],
+    ];
+    path.forEach((p, i) => {
+      if (i) overlay.rod(path[i - 1], p, 0.0045, marker, "lit", 4);
+      overlay.oval(p, [0.016, 0.016, 0.016], marker, [0, 0, 0], "lit", true);
+    });
+  }
+  const lines = overlay.finish(false, false);
+  upper.add(lines);
+  return { group, upper, face, lines };
+}
+const Patient = memo(function Patient({
   seat,
   idx,
-  heroDemoPhase,
+  hero,
+  mesh,
+  still,
 }: {
   seat: SeatState;
   idx: number;
-  heroDemoPhase?: HeroDemoPhase;
+  hero: HeroDemoPhase;
+  mesh: boolean;
+  still: boolean;
 }) {
-  const upperRef = useRef<THREE.Group>(null);
-  const headRef = useRef<THREE.Group>(null);
-
-  const coords = SEAT_COORDS[seat.id];
-  const shirtColor = EVERYDAY_ATTIRE[idx % EVERYDAY_ATTIRE.length];
-  const headGeo = CHAR_GEOS.headsBySkin[idx % CHAR_GEOS.headsBySkin.length];
-
-  const effectiveStatus =
-    seat.id === "A4" && heroDemoPhase
-      ? heroDemoPhase === "calm"
-        ? "SAFE"
-        : "CRITICAL_FAINT"
-      : seat.status;
-  const holdingPhone = seat.postureContext === "LOOKING_DOWN_PHONE" && effectiveStatus === "SAFE";
-
-  useFrame((state, delta) => {
-    if (!upperRef.current || !headRef.current) return;
-    const t = state.clock.elapsedTime;
-    const dt = Math.min(delta, 0.05);
-
-    let targetTorsoRoll = 0;
-    let targetTorsoPitch = 0;
-    let targetHeadRoll = 0;
-    let targetHeadPitch = 0;
-
-    if (effectiveStatus === "CRITICAL_FAINT") {
-      targetTorsoRoll = -0.34;
-      targetTorsoPitch = 0.26;
-      targetHeadRoll = -0.58;
-      targetHeadPitch = 0.38;
-    } else if (effectiveStatus === "PAIN_DISTRESS") {
-      targetTorsoPitch = 0.18 + Math.sin(t * 4.5) * 0.025;
-      targetHeadPitch = 0.22;
-      targetHeadRoll = Math.sin(t * 3.2) * 0.12;
-    } else if (effectiveStatus === "SLEEPING_WARNING") {
-      targetTorsoPitch = 0.04 + Math.sin(t * 1.3) * 0.015;
-      targetHeadPitch = 0.34 + Math.sin(t * 1.3) * 0.035;
-    } else if (holdingPhone) {
-      targetHeadPitch = 0.28;
-      targetTorsoPitch = 0.06;
-    } else {
-      targetHeadPitch = Math.sin(t * 0.9 + idx) * 0.032;
-      targetTorsoPitch = Math.sin(t * 1.5 + idx) * 0.014;
-    }
-
-    upperRef.current.rotation.z = THREE.MathUtils.damp(upperRef.current.rotation.z, targetTorsoRoll, 5, dt);
-    upperRef.current.rotation.x = THREE.MathUtils.damp(upperRef.current.rotation.x, targetTorsoPitch, 5, dt);
-    headRef.current.rotation.z = THREE.MathUtils.damp(headRef.current.rotation.z, targetHeadRoll, 5, dt);
-    headRef.current.rotation.x = THREE.MathUtils.damp(headRef.current.rotation.x, targetHeadPitch, 5, dt);
-  });
-
-  if (!coords || seat.status === "EMPTY") return null;
-
-  const torsoGeo =
-    effectiveStatus === "PAIN_DISTRESS"
-      ? CHAR_GEOS.torsoClutching
-      : holdingPhone
-        ? CHAR_GEOS.torsoPhone
-        : CHAR_GEOS.torsoWithRestingArms;
-
-  return (
-    <group position={[coords[0], 0, coords[1]]}>
-      <group ref={upperRef} position={[0, 0.59, -0.02]}>
-        <mesh geometry={torsoGeo}>
-          <meshLambertMaterial color={shirtColor} />
-        </mesh>
-
-        {holdingPhone && (
-          <mesh position={[0, 0.23, 0.34]} rotation={[-0.78, 0, 0]}>
-            <boxGeometry args={[0.085, 0.145, 0.014]} />
-            <meshBasicMaterial color="#7DD3FC" />
-          </mesh>
-        )}
-
-        <group ref={headRef} position={[0, 0.52, 0.01]}>
-          <mesh geometry={headGeo}>
-            <meshLambertMaterial vertexColors />
-          </mesh>
-        </group>
-      </group>
-    </group>
+  const status = seat.id === "A4" && hero ? (hero === "calm" ? "SAFE" : "CRITICAL_FAINT") : seat.status;
+  const assisting = useWardStore((s) =>
+    s.activeDispatches.some((d) => d.seatId === seat.id && d.kind === "code_blue"),
   );
+  const phone = seat.postureContext === "LOOKING_DOWN_PHONE" && status === "SAFE",
+    pain = status === "PAIN_DISTRESS",
+    faint = status === "CRITICAL_FAINT" || (status === "DISPATCHED" && assisting);
+  const closed = faint || status === "SLEEPING_WARNING";
+  const model = useMemo(() => seated(idx, phone, pain, closed), [idx, phone, pain, closed]);
+  useEffect(() => () => release(model.group), [model]);
+  useFrame(({ clock, camera }, dt) => {
+    const t = still ? 0 : clock.elapsedTime;
+    const { upper, face, lines, group } = model;
+    lines.visible = mesh;
+    group.visible = camera.position.distanceToSquared(group.position) < 4000;
+    if (!group.visible) return;
+    const k = still ? 1 : 1 - Math.exp(-6 * dt);
+    upper.rotation.z += ((faint ? -0.37 : 0) - upper.rotation.z) * k;
+    upper.rotation.x +=
+      ((faint ? 0.38 : pain ? 0.19 : phone ? 0.16 : 0.034) +
+        Math.sin(t * 1.62 + idx) * 0.012 -
+        upper.rotation.x) *
+      k;
+    face.rotation.x += ((phone ? 0.61 : closed ? 0.43 : 0.03) - face.rotation.x) * k;
+    face.rotation.z += ((faint ? -0.54 : closed ? 0.16 : 0) - face.rotation.z) * k;
+    face.rotation.y = closed || phone ? 0 : Math.sin(idx * 2.6) * 0.26 + Math.sin(t * 0.65 + idx) * 0.043;
+  });
+  return <primitive object={model.group} />;
 });
-
-/** Single InstancedMesh for ALL 8 Holographic AI Posture/Face Overlays (16 draw calls -> 1!) */
-function InstancedHoloOverlays({
-  seats,
-  heroDemoPhase,
-}: {
-  seats: SeatState[];
-  heroDemoPhase?: HeroDemoPhase;
-}) {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
-  const dummy = useMemo(() => new THREE.Object3D(), []);
-  const col = useMemo(() => new THREE.Color(), []);
-  const rollRef = useRef<number[]>(new Array(8).fill(0));
-  const pitchRef = useRef<number[]>(new Array(8).fill(0));
-
-  useEffect(() => {
-    const inst = meshRef.current;
-    if (!inst) return;
-    const ids = Object.keys(SEAT_COORDS);
-    ids.forEach((id, i) => {
-      const seat = seats.find((s) => s.id === id);
-      const effectiveStatus =
-        id === "A4" && heroDemoPhase
-          ? heroDemoPhase === "calm"
-            ? "SAFE"
-            : "CRITICAL_FAINT"
-          : seat?.status ?? "SAFE";
-      const holdingPhone = seat?.postureContext === "LOOKING_DOWN_PHONE" && effectiveStatus === "SAFE";
-      const hex =
-        effectiveStatus === "CRITICAL_FAINT" ? "#FF3B5C" : holdingPhone ? "#10B981" : "#00E5FF";
-      inst.setColorAt(i, col.set(hex));
-    });
-    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-  }, [seats, heroDemoPhase, col]);
-
-  useFrame((state, delta) => {
-    const inst = meshRef.current;
-    if (!inst) return;
-    const t = state.clock.elapsedTime;
-    const dt = Math.min(delta, 0.05);
-    const ids = Object.keys(SEAT_COORDS);
-
-    for (let i = 0; i < ids.length; i++) {
-      const id = ids[i];
-      const coords = SEAT_COORDS[id];
-      const seat = seats.find((s) => s.id === id);
-      if (!seat || seat.status === "EMPTY") {
-        dummy.scale.set(0, 0, 0);
-        dummy.updateMatrix();
-        inst.setMatrixAt(i, dummy.matrix);
-        continue;
-      }
-      const effectiveStatus =
-        id === "A4" && heroDemoPhase
-          ? heroDemoPhase === "calm"
-            ? "SAFE"
-            : "CRITICAL_FAINT"
-          : seat.status;
-      const holdingPhone = seat.postureContext === "LOOKING_DOWN_PHONE" && effectiveStatus === "SAFE";
-
-      let targetRoll = 0;
-      let targetPitch = 0;
-      if (effectiveStatus === "CRITICAL_FAINT") {
-        targetRoll = -0.36;
-        targetPitch = 0.28;
-      } else if (effectiveStatus === "PAIN_DISTRESS") {
-        targetPitch = 0.18 + Math.sin(t * 4.5) * 0.025;
-      } else if (effectiveStatus === "SLEEPING_WARNING") {
-        targetPitch = 0.06 + Math.sin(t * 1.3) * 0.015;
-      } else if (holdingPhone) {
-        targetPitch = 0.08;
-      } else {
-        targetPitch = Math.sin(t * 1.5 + i) * 0.014;
-      }
-
-      rollRef.current[i] = THREE.MathUtils.damp(rollRef.current[i], targetRoll, 5, dt);
-      pitchRef.current[i] = THREE.MathUtils.damp(pitchRef.current[i], targetPitch, 5, dt);
-
-      dummy.position.set(coords[0], 0.59, coords[1] - 0.02);
-      dummy.rotation.set(pitchRef.current[i], 0, rollRef.current[i]);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      inst.setMatrixAt(i, dummy.matrix);
-    }
-    inst.instanceMatrix.needsUpdate = true;
-  });
-
-  return (
-    <instancedMesh ref={meshRef} args={[CHAR_GEOS.holoFull, undefined, 8]}>
-      <meshBasicMaterial color="#FFFFFF" wireframe transparent opacity={0.76} depthWrite={false} />
-    </instancedMesh>
-  );
+function figure(idx: number) {
+  const { skin, shirt, trouser } = clothes(idx),
+    body = torso(idx);
+  const group = new T.Group(),
+    legs: T.Group[] = [],
+    arms: T.Group[] = [];
+  const upper = body.finish(false, false);
+  upper.position.y = 0.876;
+  upper.add(head(idx));
+  group.add(upper);
+  for (const s of [-1, 1]) {
+    const b = new Parts(),
+      a = new Parts();
+    b.rod([0, 0, 0], [0, -0.391, 0.038], 0.101, trouser, "solid", 10, 0.079);
+    b.oval([0, -0.398, 0.037], [0.078, 0.082, 0.079], trouser);
+    b.rod([0, -0.399, 0.038], [0, -0.754, 0], 0.08, trouser, "solid", 10, 0.06);
+    boot(b, 0, -0.875, 0, dark);
+    a.oval([0, 0, 0], [0.075, 0.078, 0.078], shirt);
+    a.rod([0, 0, 0], [s * 0.023, -0.299, -0.041], 0.074, shirt, "solid", 10, 0.053);
+    a.rod([s * 0.023, -0.299, -0.041], [s * 0.022, -0.54, 0.097], 0.05, skin, "solid", 10, 0.033);
+    a.oval([s * 0.022, -0.568, 0.118], [0.041, 0.064, 0.037], skin);
+    const leg = b.finish(false, false),
+      arm = a.finish(false, false);
+    leg.position.set(s * 0.1, 0.875, 0);
+    arm.position.set(s * 0.21, 1.319, 0);
+    group.add(leg, arm);
+    legs.push(leg);
+    arms.push(arm);
+  }
+  const shadow = new Parts();
+  shadow.shadow(0, 0, 1.28, 1);
+  group.add(shadow.finish(false, false));
+  return { group, legs, arms, upper };
 }
-
-/** Articulated Standing Frontdesk Triage Nurse (1 single draw call!) */
-function FrontdeskNurse() {
-  const ref = useRef<THREE.Group>(null);
-  useFrame((state) => {
-    if (ref.current) {
-      ref.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.7) * 0.12;
-    }
-  });
-  return (
-    <group ref={ref} position={[FRONTDESK_STATION.nurseX, 0, FRONTDESK_STATION.nurseZ]}>
-      <mesh geometry={CHAR_GEOS.frontdeskNurse}>
-        <meshLambertMaterial vertexColors />
-      </mesh>
-    </group>
-  );
-}
-
-/** Striding Rapid-Response Nurse Runner (5 draw calls total, smooth arm/leg stride!) */
-function DispatchedNurseRunner({
+function Walker({
+  id,
+  x,
+  z,
+  end,
+  still,
   dispatch,
-  loopDurationSec = 9.0,
 }: {
-  dispatch: DispatchAnimation;
-  loopDurationSec?: number;
+  id: number;
+  x: number;
+  z: number;
+  end?: number;
+  still: boolean;
+  dispatch?: DispatchAnimation;
 }) {
-  const runnerRef = useRef<THREE.Group>(null);
-  const leftLegRef = useRef<THREE.Mesh>(null);
-  const rightLegRef = useRef<THREE.Mesh>(null);
-  const leftArmRef = useRef<THREE.Mesh>(null);
-  const rightArmRef = useRef<THREE.Mesh>(null);
-  const coords = SEAT_COORDS[dispatch.seatId] ?? SEAT_COORDS.A4;
-
-  const color =
-    dispatch.kind === "code_blue"
-      ? "#E11D48"
-      : dispatch.kind === "pain"
-        ? "#EA580C"
-        : dispatch.kind === "sleep_check"
-          ? "#D97706"
-          : "#7C3AED";
-
-  const waypoints = useMemo<[number, number, number][]>(() => {
-    const start: [number, number, number] = [FRONTDESK_STATION.x + 1.4, 0.04, -3.15];
-    const aisleMid: [number, number, number] = [0, 0.04, -3.15];
-    const seatRow: [number, number, number] = [0, 0.04, coords[1] + 0.85];
-    const seatFront: [number, number, number] = [coords[0], 0.04, coords[1] + 0.85];
-    const doctorEntry: [number, number, number] = [DOCTOR_DOOR.x, 0.04, DOCTOR_DOOR.z + 0.85];
-    return dispatch.kind === "sleep_check"
-      ? [start, aisleMid, seatRow, seatFront]
-      : [start, aisleMid, seatRow, seatFront, seatRow, [0, 0.04, -3.15], [DOCTOR_DOOR.x, 0.04, -3.15], doctorEntry];
-  }, [coords, dispatch.kind]);
-
-  useFrame((state) => {
-    if (!runnerRef.current) return;
-    const elapsedSec = Math.max(0, (Date.now() - dispatch.startedAt) / 1000);
-    const progress = (elapsedSec % loopDurationSec) / loopDurationSec;
-    const segCount = waypoints.length - 1;
-    const scaled = progress * segCount;
-    const idx = Math.min(segCount - 1, Math.floor(scaled));
-    const localT = scaled - idx;
-    const a = waypoints[idx];
-    const b = waypoints[idx + 1];
-
-    const x = THREE.MathUtils.lerp(a[0], b[0], localT);
-    const z = THREE.MathUtils.lerp(a[2], b[2], localT);
-    const stride = Math.sin(state.clock.elapsedTime * 8.5);
-    runnerRef.current.position.set(x, Math.abs(stride) * 0.035, z);
-    runnerRef.current.rotation.y = Math.atan2(b[0] - a[0], b[2] - a[2]);
-    if (leftLegRef.current) leftLegRef.current.rotation.x = stride * 0.42;
-    if (rightLegRef.current) rightLegRef.current.rotation.x = -stride * 0.42;
-    if (leftArmRef.current) leftArmRef.current.rotation.x = -stride * 0.48;
-    if (rightArmRef.current) rightArmRef.current.rotation.x = stride * 0.48;
+  const model = useMemo(() => figure(id), [id]);
+  useEffect(() => () => release(model.group), [model]);
+  const path = useMemo(() => {
+    if (!dispatch) return null;
+    const { points, facing } = nurseRoute(dispatch.seatId, dispatch.kind !== "sleep_check");
+    const lengths = points.map(([a, _, c], i) =>
+      i ? Math.hypot(a - points[i - 1][0], c - points[i - 1][2]) : 0,
+    );
+    return { points, facing, lengths, total: lengths.reduce((a, b) => a + b, 0) };
+  }, [dispatch]);
+  useFrame(({ clock, camera }) => {
+    const t = still ? 0 : clock.elapsedTime;
+    const { group, arms, legs, upper } = model;
+    const outside = z > 6;
+    group.visible = outside ? camera.position.z > 6.2 : camera.position.y < 28 || camera.position.z < 54;
+    if (!group.visible) return;
+    let step = 0;
+    if (path && dispatch) {
+      const elapsed = (Date.now() - dispatch.startedAt) * 0.001;
+      const { points, lengths, total } = path;
+      const demo = dispatch.id === "hero";
+      const arrival = lengths[1] + lengths[2] + lengths[3];
+      const distanceAtTime = (demo ? elapsed % 12 : elapsed) * 1.89;
+      const travel = Math.min(
+        total,
+        distanceAtTime <= arrival ? distanceAtTime : Math.max(arrival, distanceAtTime - 2.84),
+      );
+      let distance = still ? arrival : travel;
+      let j = 1;
+      while (j < points.length - 1 && distance > lengths[j]) {
+        distance -= lengths[j];
+        j++;
+      }
+      const a = points[j - 1],
+        b = points[j],
+        k = Math.min(1, distance / lengths[j]);
+      group.position.set(a[0] + (b[0] - a[0]) * k, 0.016, a[2] + (b[2] - a[2]) * k);
+      const assisting = still || travel === arrival;
+      group.rotation.y = assisting ? path.facing : Math.atan2(b[0] - a[0], b[2] - a[2]);
+      step = assisting || travel >= total ? 0 : Math.sin(travel * 4.5);
+    } else {
+      const f = end !== undefined ? (t * 0.11) % 2 : 0;
+      group.position.set(x, 0, z + (end === undefined ? 0 : (end - z) * (f > 1 ? 2 - f : f)));
+      group.rotation.y = end !== undefined ? (f > 1 ? 0 : pi) : outside ? -0.4 : Math.sin(t * 0.47) * 0.18;
+      step = end !== undefined ? Math.sin(t * 5 + x) * 0.71 : 0;
+    }
+    upper.position.y = 0.876 + Math.abs(step) * 0.03;
+    for (let i = 0; i < 2; i++) {
+      const s = i === 0 ? 1 : -1;
+      legs[i].rotation.x = step * 0.41 * s;
+      arms[i].rotation.x = -step * 0.43 * s;
+    }
   });
-
   return (
-    <group>
-      <Line points={waypoints} color={color} lineWidth={3.5} transparent opacity={0.92} />
-      <group ref={runnerRef}>
-        <mesh geometry={CHAR_GEOS.runnerUpper}>
-          <meshLambertMaterial vertexColors />
-        </mesh>
-        <mesh ref={leftLegRef} position={[-0.08, 0.44, 0]} geometry={CHAR_GEOS.runnerLeg}>
-          <meshLambertMaterial color="#0F766E" />
-        </mesh>
-        <mesh ref={rightLegRef} position={[0.08, 0.44, 0]} geometry={CHAR_GEOS.runnerLeg}>
-          <meshLambertMaterial color="#0F766E" />
-        </mesh>
-        <mesh ref={leftArmRef} position={[-0.18, 1.32, 0]} geometry={CHAR_GEOS.runnerArm}>
-          <meshLambertMaterial vertexColors />
-        </mesh>
-        <mesh ref={rightArmRef} position={[0.18, 1.32, 0]} geometry={CHAR_GEOS.runnerArm}>
-          <meshLambertMaterial vertexColors />
-        </mesh>
-      </group>
-    </group>
+    <>
+      <primitive object={model.group} />
+      {path && dispatch?.seatId !== "A4" && <Line points={path.points} lineWidth={2} color="#13878d" />}
+    </>
   );
 }
-
 export default function WardCharacters({
   heroDemoPhase = null,
   showAiDetection = false,
+  reducedMotion = false,
 }: {
   heroDemoPhase?: HeroDemoPhase;
   showAiDetection?: boolean;
+  reducedMotion?: boolean;
 }) {
-  const seats = useWardStore((s) => s.seats);
-  const activeDispatches = useWardStore((s) => s.activeDispatches);
-  const contactShadowTex = useMemo(() => createContactShadowTexture(), []);
-  const heroDispatchStartRef = useRef<number>(Date.now());
-
-  useEffect(() => {
-    if (heroDemoPhase === "dispatch") {
-      heroDispatchStartRef.current = Date.now();
-    }
-  }, [heroDemoPhase]);
-
-  useEffect(() => {
-    return () => {
-      contactShadowTex?.dispose();
-    };
-  }, [contactShadowTex]);
-
-  const heroDemoDispatch: DispatchAnimation | null =
-    heroDemoPhase === "dispatch" && activeDispatches.length === 0
-      ? {
-          id: "HERO-LOOP-NURSE",
-          seatId: "A4",
-          label: "Nurse En Route",
-          kind: "code_blue",
-          startedAt: heroDispatchStartRef.current,
-        }
-      : null;
-
+  const seats = useWardStore((s) => s.seats),
+    dispatches = useWardStore((s) => s.activeDispatches);
+  const preview = heroDemoPhase === "dispatch" && !dispatches.length;
+  const demo = useMemo<DispatchAnimation | null>(
+    () =>
+      preview ? { seatId: "A4", kind: "code_blue", startedAt: Date.now(), label: "Nurse", id: "hero" } : null,
+    [preview],
+  );
   return (
     <group>
-      <FrontdeskNurse />
-      <InstancedPatientBases seats={seats} contactShadowTex={contactShadowTex} />
-      {seats.map((seat, idx) => (
-        <SeatedPatientUpper
-          key={seat.id}
-          seat={seat}
-          idx={idx}
-          heroDemoPhase={heroDemoPhase}
-        />
-      ))}
-      {showAiDetection && <InstancedHoloOverlays seats={seats} heroDemoPhase={heroDemoPhase} />}
-      {activeDispatches.map((d) => (
-        <DispatchedNurseRunner key={d.id} dispatch={d} />
-      ))}
-      {heroDemoDispatch && (
-        <DispatchedNurseRunner dispatch={heroDemoDispatch} loopDurationSec={4.2} />
+      <Walker id={8} x={-3.13} z={-4.837} still={reducedMotion} />
+      <Walker id={9} x={-8.97} z={12.03} end={8.99} still={reducedMotion} />
+      <Walker id={8} x={2.3} z={7.15} still={reducedMotion} />
+      <Walker id={9} x={-1.48} z={11.14} end={7.62} still={reducedMotion} />
+      <Walker id={10} x={-2.19} z={10.45} end={7.49} still={reducedMotion} />
+      {seats.map((s, i) =>
+        s.status === "EMPTY" ? null : (
+          <Patient
+            key={s.id}
+            seat={s}
+            idx={i}
+            hero={heroDemoPhase}
+            mesh={showAiDetection}
+            still={reducedMotion}
+          />
+        ),
       )}
+      {dispatches.map((d) => (
+        <Walker key={d.id} id={8} x={0} z={0} dispatch={d} still={reducedMotion} />
+      ))}
+      {demo && <Walker id={8} x={0} z={0} dispatch={demo} still={reducedMotion} />}
     </group>
   );
 }

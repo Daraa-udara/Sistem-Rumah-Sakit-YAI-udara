@@ -6,7 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import { useWardStore } from "@/store/useWardStore";
 import { getStatusMeta, isAlertStatus } from "@/lib/status";
-import { DOCTOR_DOOR, FRONTDESK_STATION, SEAT_COORDS } from "./WaitingRoomInterior";
+import { DOCTOR_DOOR, FRONTDESK_STATION, SEAT_COORDS, nurseRoute } from "./WaitingRoomInterior";
 import type { HeroDemoPhase } from "./WardCharacters";
 import type { SeatState } from "@/lib/types";
 
@@ -37,11 +37,12 @@ function getOrCreateLabelTexture(
   const w = 256;
   const h = 64;
   const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = w * 2;
+  canvas.height = h * 2;
   const ctx = canvas.getContext("2d");
   if (!ctx) return undefined;
 
+  ctx.scale(2, 2);
   ctx.clearRect(0, 0, w, h);
 
   // Crisp rounded hardware pill backing
@@ -128,13 +129,7 @@ const BillboardLabelSprite = memo(function BillboardLabelSprite({
 
   return (
     <sprite position={position} scale={scale}>
-      <spriteMaterial
-        map={texture}
-        transparent
-        depthTest={false}
-        depthWrite={false}
-        toneMapped={false}
-      />
+      <spriteMaterial map={texture} transparent depthTest={false} depthWrite={false} toneMapped={false} />
     </sprite>
   );
 });
@@ -199,16 +194,7 @@ function FrontdeskDispatchPulseRing() {
 /** Animated glowing floor pathway from Seat A4 -> Frontdesk -> Doctor/ER Bay */
 function IlluminatedDispatchPathway({ active }: { active: boolean }) {
   const pathPoints = useMemo<[number, number, number][]>(() => {
-    const a4 = SEAT_COORDS.A4;
-    return [
-      [a4[0], 0.045, a4[1] + 0.78],
-      [0, 0.045, a4[1] + 0.78],
-      [0, 0.045, -3.15],
-      [FRONTDESK_STATION.x + 1.2, 0.045, -3.15],
-      [0, 0.045, -3.15],
-      [DOCTOR_DOOR.x, 0.045, -3.15],
-      [DOCTOR_DOOR.x, 0.045, DOCTOR_DOOR.z + 0.75],
-    ];
+    return nurseRoute("A4").points;
   }, []);
 
   if (!active) return null;
@@ -218,7 +204,13 @@ function IlluminatedDispatchPathway({ active }: { active: boolean }) {
       <Line points={pathPoints} color="#E11D48" lineWidth={3.5} transparent opacity={0.92} />
       <mesh position={[DOCTOR_DOOR.x, 0.03, DOCTOR_DOOR.z + 0.65]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.45, 0.78, 20]} />
-        <meshBasicMaterial color="#E11D48" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} />
+        <meshBasicMaterial
+          color="#E11D48"
+          transparent
+          opacity={0.45}
+          side={THREE.DoubleSide}
+          depthWrite={false}
+        />
       </mesh>
     </group>
   );
@@ -269,7 +261,7 @@ export default function NeonTelemetryOverlays({
     const sp = scrollProgressRef ? scrollProgressRef.current : 0;
     const reveal = sp > 0.001 ? smoothstep01(0.25, 0.32, sp) : 1;
     if (aiOverlayGroupRef.current) {
-      aiOverlayGroupRef.current.visible = reveal > 0.01;
+      aiOverlayGroupRef.current.visible = reveal > 0.01 && !minimalMode;
       aiOverlayGroupRef.current.scale.setScalar(0.88 + reveal * 0.12);
     }
     if (bracketMatRef.current) {
@@ -353,11 +345,14 @@ export default function NeonTelemetryOverlays({
     }
   }, [seats, heroDemoPhase, dummy, scratchColor]);
 
-  const showDispatchPathway = heroDemoPhase === "dispatch" || station === 4;
+  const showDispatchPathway =
+    heroDemoPhase === "dispatch" || seats.some((s) => s.id === "A4" && s.status === "DISPATCHED");
   const labelsActive = showLabels && (roofOpen || scrollInside);
   const seatA4 = seats.find((s) => s.id === "A4");
-  const a4IsCodeBlue =
-    (heroDemoPhase && heroDemoPhase !== "calm") || seatA4?.status === "CRITICAL_FAINT";
+  const seatB1 = seats.find((s) => s.id === "B1");
+  const phoneSafe = seatB1?.status === "SAFE" && seatB1.postureContext === "LOOKING_DOWN_PHONE";
+  const dispatched = seatA4?.status === "DISPATCHED" && !heroDemoPhase;
+  const a4IsCodeBlue = (heroDemoPhase && heroDemoPhase !== "calm") || seatA4?.status === "CRITICAL_FAINT";
 
   return (
     <group>
@@ -367,7 +362,13 @@ export default function NeonTelemetryOverlays({
 
         {/* 1 InstancedMesh for ALL 8 seat floor rings (8 -> 1 draw call!) */}
         <instancedMesh ref={floorHaloRef} args={[HALO_GEOS.floorRing, undefined, 8]}>
-          <meshBasicMaterial color="#FFFFFF" transparent opacity={0.72} side={THREE.DoubleSide} depthWrite={false} />
+          <meshBasicMaterial
+            color="#FFFFFF"
+            transparent
+            opacity={0.72}
+            side={THREE.DoubleSide}
+            depthWrite={false}
+          />
         </instancedMesh>
 
         {/* 1 InstancedMesh for ALL 64 floor brackets */}
@@ -412,22 +413,26 @@ export default function NeonTelemetryOverlays({
             const isAlert = isAlertStatus(effectiveStatus);
             const isSel = selectedSeatId === seat.id;
 
-            const skipGeneric =
-              (station === 3 && seat.id === "B1" && !selectedSeatId) ||
-              (station === 4 && seat.id === "A4" && !selectedSeatId);
+            const skipGeneric = (station === 3 || station === 4 || !!selectedSeatId) && !isSel;
             if (skipGeneric || (!isAlert && !isSel)) return null;
 
             const labelText = `${seat.id} · ${meta.shortLabel} · ${Math.round(seat.metrics.headTiltDeg)}°`;
             return (
               <BillboardLabelSprite
                 key={`sp-${seat.id}`}
-                position={[coords[0], 1.88, coords[1]]}
+                position={[coords[0], 1.86, coords[1]]}
                 text={labelText}
                 accentHex={meta.hex}
-                bgHex={isCodeBlue ? "rgba(255, 241, 242, 0.96)" : isSel ? "rgba(240, 249, 255, 0.96)" : "rgba(255, 255, 255, 0.94)"}
+                bgHex={
+                  isCodeBlue
+                    ? "rgba(255, 241, 242, 0.96)"
+                    : isSel
+                      ? "rgba(240, 249, 255, 0.96)"
+                      : "rgba(255, 255, 255, 0.94)"
+                }
                 textHex={isCodeBlue ? "#9F1239" : "#0F172A"}
                 borderHex={isCodeBlue ? "#FB7185" : isSel ? "#0284C7" : "#CBD5E1"}
-                scale={[1.75, 0.44, 1]}
+                scale={isSel && station !== undefined ? [1.16, 0.27, 1] : [1.75, 0.44, 1]}
               />
             );
           })}
@@ -437,21 +442,16 @@ export default function NeonTelemetryOverlays({
           <>
             <BillboardLabelSprite
               position={[SEAT_COORDS.B1[0], 2.02, SEAT_COORDS.B1[1]]}
-              text="B1 · PHONE GUARD · SAFE"
-              accentHex="#34D399"
-              bgHex="rgba(6, 78, 59, 0.94)"
+              text={
+                phoneSafe
+                  ? "B1 · PHONE GUARD · SAFE"
+                  : "B1 · " + (seatB1 ? getStatusMeta(seatB1.status).shortLabel : "—")
+              }
+              accentHex={phoneSafe ? "#34D399" : "#f8fafc"}
+              bgHex={phoneSafe ? "rgba(6, 78, 59, 0.94)" : "#334155"}
               textHex="#FFFFFF"
-              borderHex="#34D399"
-              scale={[2.05, 0.5, 1]}
-            />
-            <BillboardLabelSprite
-              position={[SEAT_COORDS.A1[0], 1.92, SEAT_COORDS.A1[1]]}
-              text="A1 · NORMAL POSTURE"
-              accentHex="#38BDF8"
-              bgHex="rgba(15, 23, 42, 0.92)"
-              textHex="#E0F2FE"
-              borderHex="#38BDF8"
-              scale={[1.75, 0.42, 1]}
+              borderHex={phoneSafe ? "#34D399" : "#94a3b8"}
+              scale={[1.28, 0.303, 1]}
             />
           </>
         )}
@@ -460,26 +460,25 @@ export default function NeonTelemetryOverlays({
           <>
             <BillboardLabelSprite
               position={[SEAT_COORDS.A4[0], 2.06, SEAT_COORDS.A4[1]]}
-              text={`A4 · FAINT DETECTED · ${Math.round(seatA4.metrics.headTiltDeg)}°`}
-              accentHex="#E11D48"
-              bgHex="rgba(255, 241, 242, 0.97)"
-              textHex="#9F1239"
-              borderHex="#FB7185"
-              scale={[2.15, 0.52, 1]}
-            />
-            <BillboardLabelSprite
-              position={[0.4, 1.9, -2.85]}
-              text="NURSE EN ROUTE · 10s SLA"
-              accentHex="#7C3AED"
-              bgHex="rgba(255, 255, 255, 0.96)"
-              textHex="#0F172A"
-              borderHex="#A78BFA"
-              scale={[2.0, 0.48, 1]}
+              text={
+                dispatched
+                  ? "A4 · NURSE DISPATCHED"
+                  : a4IsCodeBlue
+                    ? `A4 · FAINT DETECTED · ${Math.round(heroDemoPhase ? 36 : seatA4.metrics.headTiltDeg)}°`
+                    : `A4 · ${seatA4.status.replaceAll("_", " ")}`
+              }
+              accentHex={
+                dispatched ? "#7c3aed" : getStatusMeta(a4IsCodeBlue ? "CRITICAL_FAINT" : seatA4.status).hex
+              }
+              bgHex={a4IsCodeBlue ? "rgba(255, 241, 242, 0.97)" : "#f8fafc"}
+              textHex={a4IsCodeBlue ? "#9F1239" : "#334155"}
+              borderHex={a4IsCodeBlue ? "#FB7185" : "#c4b5fd"}
+              scale={[1.32, 0.31, 1]}
             />
           </>
         )}
 
-        {labelsActive && !minimalMode && (
+        {labelsActive && !minimalMode && station === undefined && (
           <BillboardLabelSprite
             position={[FRONTDESK_STATION.x, 2.38, FRONTDESK_STATION.z]}
             text="FRONTDESK TRIAGE"

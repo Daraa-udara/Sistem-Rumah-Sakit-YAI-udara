@@ -426,6 +426,7 @@ export default function ClinicalScrollGuide() {
   const faintMetricsRef = useRef<HTMLSpanElement>(null);
 
   const [activeChapter, setActiveChapter] = useState(0);
+  const [noWebGL, setNoWebGL] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
 
   useEffect(() => {
@@ -464,7 +465,7 @@ export default function ClinicalScrollGuide() {
 
   // Main Three.js Guided Scroll Engine (paused via IntersectionObserver with 200px margin)
   useEffect(() => {
-    if (reducedMotion) return;
+    if (reducedMotion || noWebGL || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const host = canvasHostRef.current;
     const track = trackRef.current;
     if (!host || !track) return;
@@ -472,13 +473,22 @@ export default function ClinicalScrollGuide() {
     // 1. Renderer, Scene & Camera (Opaque WebGL surface + locked 1.0 DPR for silky 60 FPS!)
     let renderer: THREE.WebGLRenderer;
     try {
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("webgl2", { antialias: true, alpha: false, stencil: false, powerPreference: "high-performance" });
+      if (!context) {
+        setNoWebGL(true);
+        return;
+      }
       renderer = new THREE.WebGLRenderer({
+        canvas,
+        context,
         antialias: true,
         alpha: false,
         stencil: false,
         powerPreference: "high-performance",
       });
     } catch {
+      setNoWebGL(true);
       return;
     }
     renderer.setPixelRatio(1);
@@ -1384,9 +1394,9 @@ export default function ClinicalScrollGuide() {
         host.removeChild(renderer.domElement);
       }
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, noWebGL]);
 
-  if (reducedMotion) {
+  if (reducedMotion || noWebGL) {
     return <ReducedMotionScrollGuide onSkip={skipGuide} />;
   }
 
