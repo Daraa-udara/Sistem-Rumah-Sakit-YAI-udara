@@ -716,7 +716,7 @@ export function createFrontdeskScreenTexture(variant: "ecg" | "grid"): THREE.Can
     ctx.fillRect(0, 0, w, 20);
     ctx.fillStyle = "#FFFFFF";
     ctx.font = "700 11px ui-monospace, monospace";
-    ctx.fillText(variant === "ecg" ? "AEGISMED TELEMETRY · LIVE" : "WARD SEATS · 8 ACTIVE", 10, 14);
+    ctx.fillText(variant === "ecg" ? "WATCHGUARD TELEMETRY · LIVE" : "WARD SEATS · 8 ACTIVE", 10, 14);
 
     if (variant === "ecg") {
       // Subtle monitor grid

@@ -17,6 +17,18 @@
       "service": "watchguard"
     }
   ],
+  "vars": {
+    "NEXT_PUBLIC_WATCHGUARD_SUITE": "true",
+    "NEXT_PUBLIC_WATCHGUARD_REWIND": "true",
+    "NEXT_PUBLIC_WATCHGUARD_GUARDIAN_VISION": "true",
+    "NEXT_PUBLIC_WATCHGUARD_ORACLE": "true",
+    "NEXT_PUBLIC_WATCHGUARD_EMERGENCY_COMMAND": "true",
+    "NEXT_PUBLIC_WATCHGUARD_HOSPITAL_SANDBOX": "true",
+    "NEXT_PUBLIC_WATCHGUARD_SILENT_SOS": "true",
+    "NEXT_PUBLIC_WATCHGUARD_ACADEMY": "true",
+    "WATCHGUARD_SILENT_SOS_SERVER_ENABLE": "true",
+    "WATCHGUARD_SILENT_SOS_DEMO_STAFF_ENABLE": "true"
+  },
   "observability": {
     "enabled": true,
     "traces": {

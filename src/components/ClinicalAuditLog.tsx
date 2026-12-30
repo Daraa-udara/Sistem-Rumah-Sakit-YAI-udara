@@ -2,9 +2,11 @@
 
 import { memo, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Link2, ShieldCheck, ShieldX } from "lucide-react";
+import { History, Link2, ShieldCheck, ShieldX } from "lucide-react";
 import { useWardStore, verifyAuditChain } from "@/store/useWardStore";
 import { formatClock } from "@/lib/clinicalMath";
+import { isRewindEnabled } from "@/lib/rewind/config";
+import { useRewindStore } from "@/lib/rewind/useRewindStore";
 
 const ACTOR_TONE: Record<string, string> = {
   agent: "border border-violet-200 bg-violet-50 text-violet-700",
@@ -18,6 +20,9 @@ function ClinicalAuditLog() {
   const auditLog = useWardStore((s) => s.audit);
   const dispatches = useWardStore((s) => s.dispatches);
   const events = useWardStore((s) => s.events);
+  const rewindEnabled = isRewindEnabled();
+  const rewindIncidents = useRewindStore((s) => (rewindEnabled ? s.incidents : null));
+  const openRewindIncident = useRewindStore((s) => s.openIncident);
   const valid = useMemo(() => verifyAuditChain(auditLog), [auditLog]);
 
   const { avgResp, totalSaved } = useMemo(
@@ -184,6 +189,22 @@ function ClinicalAuditLog() {
                   {e.responseSec !== undefined && (
                     <span className="ml-auto font-semibold text-emerald-700">{e.responseSec}s</span>
                   )}
+                  {rewindEnabled &&
+                    rewindIncidents &&
+                    (() => {
+                      const matched = rewindIncidents.find((inc) => inc.correlatedEventId === e.id);
+                      if (!matched) return null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => openRewindIncident(matched.id, window.scrollY)}
+                          className="ml-auto inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-1.5 py-0.5 font-sans text-[10px] font-bold text-sky-800 hover:bg-sky-100"
+                        >
+                          <History className="h-3 w-3 text-sky-600" />
+                          Replay incident
+                        </button>
+                      );
+                    })()}
                 </li>
               ))}
             </motion.ul>

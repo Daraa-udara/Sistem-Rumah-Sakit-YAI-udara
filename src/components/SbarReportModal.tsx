@@ -5,6 +5,39 @@ import { motion } from "framer-motion";
 import { Check, Copy, FileText, Loader2, Printer, Sparkles, X } from "lucide-react";
 import type { SbarReport, SeatState } from "@/lib/types";
 
+function buildLocalFallbackSbar(seat: SeatState): SbarReport {
+  const isCodeBlue = seat.status === "CRITICAL_FAINT";
+  const isPain = seat.status === "PAIN_DISTRESS";
+  const isSleep = seat.status === "SLEEPING_WARNING";
+  return {
+    priorityCode: isCodeBlue
+      ? "CODE BLUE · IMMEDIATE"
+      : isPain
+        ? "PRIORITY 1 · ACUTE PAIN"
+        : isSleep
+          ? "PRIORITY 2 · WELLNESS CHECK"
+          : "ROUTINE · STABLE",
+    situation: isCodeBlue
+      ? `Suspected syncope / sudden unresponsiveness detected at ${seat.label} (${seat.patientCode}) in ${seat.zoneLabel}.`
+      : isPain
+        ? `Sustained facial pain distress and/or protective clutching detected at ${seat.label} (${seat.patientCode}).`
+        : isSleep
+          ? `Extended eye closure exceeding clinical threshold detected at ${seat.label} (${seat.patientCode}) with upright posture.`
+          : `Routine status review for ${seat.label} (${seat.patientCode}) in ${seat.zoneLabel}.`,
+    background: `Monitored via WatchGuard 60 FPS Zero-Video Edge CV (${seat.chiefComplaint}). Zero raw video uploaded.`,
+    assessment: `EAR ${seat.metrics.ear.toFixed(2)}, cervical tilt ${seat.metrics.headTiltDeg.toFixed(1)}°, pain grimace index ${seat.metrics.painScore}%, eyes closed ${seat.metrics.eyesClosedSec.toFixed(1)}s.`,
+    recommendation: isCodeBlue
+      ? "Dispatch triage nurse immediately, assess ABC/responsiveness, and escort patient to Emergency Doctor Bay."
+      : isPain
+        ? "Perform immediate bedside clinical assessment, verify vitals/ECG, and escalate to attending physician."
+        : isSleep
+          ? "Conduct verbal/tactile wellness check at seat to verify patient is simply resting and responsive."
+          : "Continue automated edge monitoring.",
+    generatedAt: new Date().toISOString(),
+    poweredBy: "WatchGuard Local Clinical Rule Engine",
+  };
+}
+
 export default function SbarReportModal({
   seat,
   onClose,
@@ -33,11 +66,16 @@ export default function SbarReportModal({
         },
       }),
     })
-      .then((r) => r.json() as Promise<{ report?: SbarReport }>)
-      .then((data) => {
-        if (alive && data.report) setReport(data.report);
+      .then((r) => {
+        if (!r.ok) throw new Error("HTTP error");
+        return r.json() as Promise<{ report?: SbarReport }>;
       })
-      .catch(() => {})
+      .then((data) => {
+        if (alive) setReport(data.report ?? buildLocalFallbackSbar(seat));
+      })
+      .catch(() => {
+        if (alive) setReport(buildLocalFallbackSbar(seat));
+      })
       .finally(() => {
         if (alive) setLoading(false);
       });

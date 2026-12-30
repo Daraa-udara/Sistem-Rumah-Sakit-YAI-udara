@@ -6,6 +6,8 @@ import { useFrame } from "@react-three/fiber";
 import { Line } from "@react-three/drei";
 import { useWardStore } from "@/store/useWardStore";
 import { getStatusMeta, isAlertStatus } from "@/lib/status";
+import { isSilentSosEnabled } from "@/lib/sos/config";
+import { useSosStaffStore } from "@/lib/sos/useSosStaffStore";
 import { DOCTOR_DOOR, FRONTDESK_STATION, SEAT_COORDS, nurseRoute } from "./WaitingRoomInterior";
 import type { HeroDemoPhase } from "./WardCharacters";
 import type { SeatState } from "@/lib/types";
@@ -489,7 +491,53 @@ export default function NeonTelemetryOverlays({
             scale={[1.72, 0.42, 1]}
           />
         )}
+
+        {/* Dashboard-only 3D Silent SOS Hand Sprites (never rendered on public landing tour!) */}
+        {labelsActive && !minimalMode && station === undefined && isSilentSosEnabled() && (
+          <DashboardSosSprites3D />
+        )}
       </group>
     </group>
   );
 }
+
+const DashboardSosSprites3D = memo(function DashboardSosSprites3D() {
+  const requests = useSosStaffStore((s) => s.requests);
+  const bySeat = useMemo(() => {
+    const map = new Map<string, { count: number; urgent: boolean }>();
+    for (const r of requests) {
+      if (r.status === "CLOSED") continue;
+      const cur = map.get(r.seatId) ?? { count: 0, urgent: false };
+      cur.count += 1;
+      if (r.urgent) cur.urgent = true;
+      map.set(r.seatId, cur);
+    }
+    return Array.from(map.entries());
+  }, [requests]);
+
+  if (bySeat.length === 0) return null;
+
+  return (
+    <>
+      {bySeat.map(([seatId, info]) => {
+        const coords = SEAT_COORDS[seatId];
+        if (!coords) return null;
+        const label = info.urgent
+          ? `HAND · ${seatId} URGENT REQUEST${info.count > 1 ? ` (${info.count})` : ""}`
+          : `HAND · ${seatId} PATIENT REQUEST${info.count > 1 ? ` (${info.count})` : ""}`;
+        return (
+          <BillboardLabelSprite
+            key={`sos3d-${seatId}`}
+            position={[coords[0], 2.34, coords[1]]}
+            text={label}
+            accentHex={info.urgent ? "#FB7185" : "#2DD4BF"}
+            bgHex={info.urgent ? "rgba(159, 18, 57, 0.96)" : "rgba(15, 118, 110, 0.96)"}
+            textHex="#FFFFFF"
+            borderHex={info.urgent ? "#FDA4AF" : "#99F6E4"}
+            scale={[1.88, 0.42, 1]}
+          />
+        );
+      })}
+    </>
+  );
+});

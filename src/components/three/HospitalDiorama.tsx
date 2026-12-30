@@ -1,16 +1,31 @@
 "use client";
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { useWardStore } from "@/store/useWardStore";
+import { isGuardianVisionEnabled } from "@/lib/guardian/config";
+import { isEmergencyCommandEnabled, EMERGENCY_CONFIG } from "@/lib/emergency/config";
+import { computeSeatFramingPose, ROOM_OVERVIEW_FRAMING } from "@/lib/emergency/routes";
+import { useEmergencyStore } from "@/lib/emergency/useEmergencyStore";
 import NeonLightingRig from "./NeonLightingRig";
 import HospitalEnvironment from "./HospitalEnvironment";
 import WaitingRoomInterior, { SEAT_COORDS } from "./WaitingRoomInterior";
 import WardCharacters, { type HeroDemoPhase } from "./WardCharacters";
 import NeonTelemetryOverlays from "./NeonTelemetryOverlays";
+
+const Guardian3DOverlay = dynamic(
+  () => import("@/components/guardian/Guardian3DOverlay"),
+  { ssr: false },
+);
+
+const Emergency3DOverlay = dynamic(
+  () => import("@/components/emergency/Emergency3DOverlay"),
+  { ssr: false },
+);
 
 export interface StationCamera {
   position: [number, number, number];
@@ -134,6 +149,7 @@ function UnifiedCameraRig({
   scrollProgressRef,
   dampedScrollRef,
   reducedMotion = false,
+  enableEmergencyFraming = false,
 }: {
   roofOpen: boolean;
   station: number;
@@ -144,6 +160,7 @@ function UnifiedCameraRig({
   scrollProgressRef?: React.MutableRefObject<number>;
   dampedScrollRef: React.MutableRefObject<number>;
   reducedMotion?: boolean;
+  enableEmergencyFraming?: boolean;
 }) {
   const { camera, size } = useThree();
   const nurseMoving = useWardStore(
@@ -152,6 +169,44 @@ function UnifiedCameraRig({
       s.activeDispatches.some((d) => d.seatId === "A4"),
   );
   const controlsRef = useRef<OrbitControlsImpl>(null);
+  const emAnimRef = useRef<{
+    active: boolean;
+    lastSeq: number;
+    elapsedMs: number;
+    durationMs: number;
+    fromPos: THREE.Vector3;
+    toPos: THREE.Vector3;
+    fromTarget: THREE.Vector3;
+    toTarget: THREE.Vector3;
+    fromFov: number;
+    toFov: number;
+  }>({
+    active: false,
+    lastSeq: 0,
+    elapsedMs: 0,
+    durationMs: EMERGENCY_CONFIG.cameraTransitionMs,
+    fromPos: new THREE.Vector3(),
+    toPos: new THREE.Vector3(),
+    fromTarget: new THREE.Vector3(),
+    toTarget: new THREE.Vector3(),
+    fromFov: 43,
+    toFov: 40,
+  });
+
+  // Cancel any in-progress one-shot Emergency camera glide immediately when user drags OrbitControls
+  useEffect(() => {
+    if (!enableEmergencyFraming || !orbitEnabled) return;
+    const ctrl = controlsRef.current;
+    if (!ctrl) return;
+    const onStart = () => {
+      if (emAnimRef.current.active) {
+        emAnimRef.current.active = false;
+      }
+      useEmergencyStore.getState().markUserOverrodeCamera();
+    };
+    ctrl.addEventListener("start", onStart);
+    return () => ctrl.removeEventListener("start", onStart);
+  }, [enableEmergencyFraming, orbitEnabled]);
   const motion = useMemo(
     () => ({
       phase: stops[station],
@@ -210,6 +265,79 @@ function UnifiedCameraRig({
           updateFov(aspect < 1 ? 49 : 19);
         }
         controls.update();
+      }
+      // Dashboard-only one-shot Emergency Command camera framing (never affects public landing tour!)
+      if (enableEmergencyFraming && isEmergencyCommandEnabled()) {
+        const emStore = useEmergencyStore.getState();
+        const cmd = emStore.cameraCommand;
+        const anim = emAnimRef.current;
+        if (cmd && cmd.seq !== anim.lastSeq) {
+          anim.lastSeq = cmd.seq;
+          let goalPos: readonly [number, number, number] | null = null;
+          let goalTarget: readonly [number, number, number] | null = null;
+          let goalFov = cam.fov;
+
+          if (cmd.kind === "focus_seat" && cmd.seatId) {
+            emStore.saveCameraViewIfEmpty({
+              position: [cam.position.x, cam.position.y, cam.position.z],
+              target: [controls.target.x, controls.target.y, controls.target.z],
+              fov: cam.fov,
+              roofOpen,
+            });
+            const pose = computeSeatFramingPose(cmd.seatId);
+            if (pose) {
+              goalPos = pose.position;
+              goalTarget = pose.target;
+              goalFov = pose.fov;
+            }
+          } else if (cmd.kind === "room_overview") {
+            emStore.saveCameraViewIfEmpty({
+              position: [cam.position.x, cam.position.y, cam.position.z],
+              target: [controls.target.x, controls.target.y, controls.target.z],
+              fov: cam.fov,
+              roofOpen,
+            });
+            goalPos = ROOM_OVERVIEW_FRAMING.position;
+            goalTarget = ROOM_OVERVIEW_FRAMING.target;
+            goalFov = ROOM_OVERVIEW_FRAMING.fov;
+          } else if (cmd.kind === "restore_view" && emStore.savedCameraView) {
+            goalPos = emStore.savedCameraView.position;
+            goalTarget = emStore.savedCameraView.target;
+            goalFov = emStore.savedCameraView.fov;
+          }
+
+          if (goalPos && goalTarget) {
+            if (cmd.immediate || reducedMotion) {
+              cam.position.set(goalPos[0], goalPos[1], goalPos[2]);
+              controls.target.set(goalTarget[0], goalTarget[1], goalTarget[2]);
+              updateFov(goalFov);
+              controls.update();
+              anim.active = false;
+            } else {
+              anim.fromPos.copy(cam.position);
+              anim.toPos.set(goalPos[0], goalPos[1], goalPos[2]);
+              anim.fromTarget.copy(controls.target);
+              anim.toTarget.set(goalTarget[0], goalTarget[1], goalTarget[2]);
+              anim.fromFov = cam.fov;
+              anim.toFov = goalFov;
+              anim.elapsedMs = 0;
+              anim.durationMs = EMERGENCY_CONFIG.cameraTransitionMs;
+              anim.active = true;
+            }
+          }
+          emStore.clearCameraCommand();
+        }
+
+        if (anim.active) {
+          anim.elapsedMs += dt * 1000;
+          const u = Math.min(1, anim.elapsedMs / Math.max(1, anim.durationMs));
+          const ease = 1 - Math.pow(1 - u, 3);
+          cam.position.lerpVectors(anim.fromPos, anim.toPos, ease);
+          controls.target.lerpVectors(anim.fromTarget, anim.toTarget, ease);
+          updateFov(THREE.MathUtils.lerp(anim.fromFov, anim.toFov, ease));
+          controls.update();
+          if (u >= 1) anim.active = false;
+        }
       }
       rig.lastOrbit = true;
       rig.scrolling = false;
@@ -411,6 +539,8 @@ function HospitalDiorama({
   scrollInside = false,
   inScrollZoom = false,
   reducedMotion = false,
+  enableGuardianOverlay = false,
+  enableEmergencyOverlay = false,
 }: {
   station?: number;
   roofOpen?: boolean;
@@ -429,9 +559,13 @@ function HospitalDiorama({
   scrollInside?: boolean;
   inScrollZoom?: boolean;
   reducedMotion?: boolean;
+  enableGuardianOverlay?: boolean;
+  enableEmergencyOverlay?: boolean;
 }) {
   const [contextLost, setContextLost] = useState(false);
   const dampedScrollRef = useRef(0);
+  const guardianOverlayAllowed = enableGuardianOverlay && isGuardianVisionEnabled();
+  const emergencyOverlayAllowed = enableEmergencyOverlay && isEmergencyCommandEnabled();
   const storePrivacy = useWardStore((s) => s.settings.privacyWireframe);
   const seatA4CodeBlue = useWardStore(
     (s) => s.seats.find((seat) => seat.id === "A4")?.status === "CRITICAL_FAINT",
@@ -509,6 +643,7 @@ function HospitalDiorama({
           scrollProgressRef={scrollProgressRef}
           dampedScrollRef={dampedScrollRef}
           reducedMotion={reducedMotion}
+          enableEmergencyFraming={emergencyOverlayAllowed}
         />
 
         <HospitalEnvironment reducedMotion={reducedMotion} />
@@ -543,6 +678,8 @@ function HospitalDiorama({
           scrollProgressRef={scrollProgressRef ? dampedScrollRef : undefined}
         />
         {onSelectSeat && <SeatHitTargets selected={focusSeatId} onSelect={onSelectSeat} />}
+        {guardianOverlayAllowed && <Guardian3DOverlay roofOpen={roofOpen} />}
+        {emergencyOverlayAllowed && <Emergency3DOverlay />}
       </Canvas>
       {contextLost && (
         <div className="absolute inset-0 z-30 grid place-items-center bg-[#E8F0F8]/92 p-4 text-center">

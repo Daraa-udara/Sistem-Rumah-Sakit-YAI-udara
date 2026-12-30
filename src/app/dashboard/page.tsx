@@ -1,15 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Activity,
+  AlertTriangle,
+  ArrowRight,
   BarChart3,
   Bot,
   Box,
   Camera,
   Film,
+  Layers,
   LayoutGrid,
   Loader2,
   Sigma,
@@ -25,6 +29,23 @@ import TriageCopilotPanel from "@/components/TriageCopilotPanel";
 import ClinicalAuditLog from "@/components/ClinicalAuditLog";
 import SimulationBoard, { SimulationAnalytics } from "@/components/SimulationBoard";
 import ViewportErrorBoundary from "@/components/ViewportErrorBoundary";
+import { ModuleIcon, moduleAccentClasses } from "@/components/ModulePageHeader";
+import { getEnabledWatchGuardModules } from "@/lib/modulesCatalog";
+import { getRuntimeSuiteFlags } from "@/lib/suite/featureRegistry";
+import { useSuiteWorkspaceStore } from "@/lib/suite/useSuiteWorkspaceStore";
+import SuiteToolsMenu from "@/components/suite/SuiteToolsMenu";
+import SuiteCommandPill from "@/components/suite/SuiteCommandPill";
+import SuiteInlineWorkspace from "@/components/suite/SuiteInlineWorkspace";
+import SosEntryPill from "@/components/sos/SosEntryPill";
+import { rewindBridge } from "@/lib/rewind/bridge";
+import { guardianBridge } from "@/lib/guardian/bridge";
+import { oracleBridge } from "@/lib/oracle/bridge";
+import { emergencyBridge } from "@/lib/emergency/bridge";
+import { useSosStaffStore } from "@/lib/sos/useSosStaffStore";
+
+const SosStaffInbox = dynamic(() => import("@/components/sos/SosStaffInbox"), {
+  ssr: false,
+});
 
 const MathInspector = dynamic(() => import("@/components/MathInspector"), {
   ssr: false,
@@ -79,31 +100,188 @@ type LowerTab = "triage" | "math" | "copilot" | "audit";
 
 export default function DashboardPage() {
   const source = useWardStore((s) => s.source);
-  const activeAlerts = useWardStore(
-    (s) => s.seats.filter((seat) => isAlertStatus(seat.status)).length,
-  );
+  const seats = useWardStore((s) => s.seats);
+  const activeAlerts = seats.filter((seat) => isAlertStatus(seat.status)).length;
+  const codeBlueSeats = seats.filter((seat) => seat.status === "CRITICAL_FAINT");
   const auditCount = useWardStore((s) => s.audit.length);
   const [lowerTab, setLowerTab] = useState<LowerTab>("triage");
+
+  const flags = getRuntimeSuiteFlags();
+  const rewindEnabled = flags.rewind;
+  const guardianEnabled = flags.guardian;
+  const oracleEnabled = flags.oracle;
+  const emergencyEnabled = flags.emergency;
+  const sosEnabled = flags.sos;
+  const sosDrawerOpen = useSosStaffStore((s) => (sosEnabled ? s.drawerOpen : false));
+  const sosUnseenUrgent = useSosStaffStore((s) =>
+    sosEnabled ? s.summary.unacknowledgedUrgentCount : 0,
+  );
+  const interruptionNotice = useSuiteWorkspaceStore((s) => s.interruptionNotice);
+  const prevCodeBlueIdsRef = useRef<string[] | null>(null);
+  const prevUrgentSosRef = useRef<number>(0);
+  const enabledModules = getEnabledWatchGuardModules();
+
+  // M4 Interruption Coordinator: genuinely NEW operational Code Blue pauses Sandbox/Academy/demos
+  // and surfaces Command (deferring layout shift if a modal or text field is active).
+  useEffect(() => {
+    const currentIds = codeBlueSeats.map((s) => s.id);
+    if (prevCodeBlueIdsRef.current === null) {
+      prevCodeBlueIdsRef.current = currentIds;
+      return;
+    }
+    const prevSet = new Set(prevCodeBlueIdsRef.current);
+    const newlyCritical = currentIds.find((id) => !prevSet.has(id));
+    prevCodeBlueIdsRef.current = currentIds;
+    if (newlyCritical) {
+      const hasBlockingModal =
+        typeof document !== "undefined" &&
+        Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'));
+      useSuiteWorkspaceStore.getState().handleOperationalCodeBlueInterruption({
+        seatId: newlyCritical,
+        deferLayoutShift: hasBlockingModal,
+      });
+    }
+  }, [codeBlueSeats]);
+
+  // M4 Interruption Coordinator: newly arrived urgent Patient Request pauses obscuring exercises
+  useEffect(() => {
+    if (!sosEnabled) return;
+    if (sosUnseenUrgent > prevUrgentSosRef.current) {
+      const urgentSeat = useSosStaffStore
+        .getState()
+        .requests.find(
+          (r) =>
+            r.status !== "CLOSED" &&
+            r.urgent &&
+            r.acknowledgedNeedVersion < r.needVersion,
+        )?.seatId;
+      useSuiteWorkspaceStore.getState().handleUrgentSosInterruption({
+        seatId: urgentSeat,
+        count: sosUnseenUrgent,
+      });
+    }
+    prevUrgentSosRef.current = sosUnseenUrgent;
+  }, [sosEnabled, sosUnseenUrgent]);
+
+  // Keep lightweight background recorders synced while clinician uses the Command Center
+  // so opening Rewind, Guardian, Oracle, or Command already has live session telemetry.
+  useEffect(() => {
+    if (rewindEnabled) rewindBridge.activateDashboard(useWardStore.getState().seats);
+    if (guardianEnabled) guardianBridge.activateDashboard();
+    if (oracleEnabled) oracleBridge.activateDashboard();
+    if (emergencyEnabled) emergencyBridge.activateDashboard();
+  }, [rewindEnabled, guardianEnabled, oracleEnabled, emergencyEnabled]);
 
   const switchMode = (m: SourceMode) => {
     if (m !== source) wardEngine.setSource(m);
   };
 
   return (
-    <div className="mx-auto max-w-[1560px] space-y-4 p-3.5 pb-14 md:p-5">
+    <div className="mx-auto max-w-[1560px] space-y-4 p-3.5 pb-16 md:p-5">
+      {/* M2 Top Operational Action Bar: Independent Patient Requests + Command entry points (zero extra KPI row) */}
+      {(sosEnabled || emergencyEnabled) && (
+        <div
+          data-suite-header-actions="true"
+          className="flex flex-wrap items-center justify-between gap-2"
+        >
+          <div className="flex items-center gap-2 text-xs text-slate-600">
+            <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
+              WATCHGUARD HOSPITAL · OPERATIONAL WARD
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {sosEnabled && <SosEntryPill />}
+            {emergencyEnabled && <SuiteCommandPill />}
+          </div>
+        </div>
+      )}
+
       {/* 4 Clean High-Signal KPI Cards */}
       <KpiStrip />
 
-      {/* Primary Workspace: 4-Mode Vision Stage (Left) + Clean Seat Status Grid (Right) */}
+      {/* M4 Pointer-Safe Interruption Strip (when an operational Code Blue or Urgent SOS pauses an exercise) */}
+      {interruptionNotice && (
+        <div
+          data-suite-interruption-notice="true"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs text-amber-950"
+        >
+          <span className="font-semibold">{interruptionNotice.message}</span>
+          <button
+            type="button"
+            onClick={() => useSuiteWorkspaceStore.getState().dismissInterruptionNotice()}
+            className="rounded-md border border-amber-300 bg-white px-2 py-0.5 text-[11px] font-bold text-amber-900 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Slim, Unobtrusive Code Blue Quick Bar (only when an actual Code Blue is active) */}
+      {emergencyEnabled && codeBlueSeats.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2 text-xs text-rose-950 shadow-2xs">
+          <div className="flex items-center gap-2 font-semibold">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+            <span>
+              Active Code Blue on{" "}
+              <strong className="font-mono">
+                {codeBlueSeats.map((s) => s.id).join(", ")}
+              </strong>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => useSuiteWorkspaceStore.getState().openTool("emergency")}
+            className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-rose-700 cursor-pointer"
+          >
+            Open Emergency Command
+            <ArrowRight className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+
+      {/* Persistent Unacknowledged Urgent Patient Request Bar (visible even when inbox is collapsed!) */}
+      {sosEnabled && sosUnseenUrgent > 0 && !sosDrawerOpen && (
+        <div
+          data-sos-dashboard-urgent-bar="true"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-rose-400 bg-rose-50 px-3.5 py-2 text-xs text-rose-950 shadow-2xs"
+        >
+          <div className="flex items-center gap-2 font-bold">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+            <span>
+              {sosUnseenUrgent} unacknowledged urgent Patient Request{sosUnseenUrgent > 1 ? "s" : ""} (Patient button)
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => useSosStaffStore.getState().setDrawerOpen(true)}
+            className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-rose-700 cursor-pointer"
+          >
+            Open Patient Requests
+            <ArrowRight className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+
+      {/* Non-Blocking Patient Requests Inbox Drawer (when toggled from Live Seat Status header) */}
+      {sosEnabled && sosDrawerOpen && (
+        <SosStaffInbox
+          variant="drawer"
+          defaultDemoRole="frontdesk"
+          onCloseDrawer={() => useSosStaffStore.getState().setDrawerOpen(false)}
+        />
+      )}
+
+      {/* Primary Workspace: Clean 4-Mode Vision Stage (Left) + Calm Seat Status Grid (Right) */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_410px]">
         <section className="panel min-w-0 p-3.5 sm:p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-sky-500" />
               <h1 className="panel-title">Waiting Room Monitor</h1>
+              <SuiteToolsMenu />
             </div>
 
-            {/* 4-Mode Clean Switcher */}
+            {/* Clean 4-Mode Switcher Only — Zero Extra Clutter */}
             <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
               {MODES.map(({ id, label, icon: Icon, hint }) => {
                 const active = source === id;
@@ -164,7 +342,10 @@ export default function DashboardPage() {
         <SeatTelemetry layout="side" />
       </div>
 
-      {/* Organized Lower Clinical Operations Tabs (Zero Wall-of-Widgets Overload) */}
+      {/* M2 Single Focused Inline Workspace (lazily renders 1 active tool below the still-mounted monitor) */}
+      <SuiteInlineWorkspace liveAlertCount={activeAlerts} />
+
+      {/* Organized Lower Clinical Operations Tabs */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-2xs">
@@ -246,6 +427,53 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
+
+      {/* Dedicated Specialized AI Modules Directory Strip (keeps Command Center uncluttered) */}
+      {enabledModules.length > 0 && (
+        <section className="panel p-4 space-y-3" data-dashboard-modules-strip="true">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-sky-600" />
+              <h2 className="panel-title">Specialized AI Modules (Dedicated Pages)</h2>
+            </div>
+            <Link
+              href="/modules"
+              className="inline-flex items-center gap-1 text-xs font-bold text-sky-700 hover:text-sky-800"
+            >
+              View all modules &amp; guides
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {enabledModules.map((mod) => {
+              const styles = moduleAccentClasses(mod.accent);
+              return (
+                <Link
+                  key={mod.id}
+                  href={mod.href}
+                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-3 transition-all hover:border-sky-300 hover:bg-white hover:shadow-xs"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className={`grid h-7 w-7 place-items-center rounded-lg border ${styles.iconBg}`}>
+                        <ModuleIcon id={mod.id} className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="text-xs font-bold text-slate-900 group-hover:text-sky-700">
+                        {mod.shortName}
+                      </span>
+                    </div>
+                    <p className="text-[11px] leading-snug text-slate-600">{mod.category}</p>
+                  </div>
+                  <div className="mt-2.5 inline-flex items-center gap-1 text-[11px] font-semibold text-sky-700">
+                    Open page
+                    <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

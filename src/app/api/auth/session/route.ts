@@ -53,13 +53,13 @@ export async function POST(req: Request) {
       body.mode === "demo"
         ? {
             sub: "demo-frontdesk-lead",
-            email: "triage.lead@aegismed.hospital",
+            email: "triage.lead@watchguard.hospital",
             name: "Dr. Ardi Pratama (Demo)",
             mode: "demo",
           }
         : {
             sub: cleanStr(body.user?.sub, `fb-${Date.now()}`, 96),
-            email: cleanStr(body.user?.email, "clinician@aegismed.hospital", 160),
+            email: cleanStr(body.user?.email, "clinician@watchguard.hospital", 160),
             name: cleanStr(body.user?.name, "Frontdesk Clinician", 96),
             picture: cleanPic,
             mode: "firebase",

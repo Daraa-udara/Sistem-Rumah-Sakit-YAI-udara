@@ -35,6 +35,15 @@ export default function MobileCameraNodeView({ initialSeat = "A4" }: { initialSe
   const seatIdRef = useRef(validInitial);
   seatIdRef.current = seatId;
 
+  // Sync seatId whenever URL query param (?seat=B2) resolves asynchronously
+  useEffect(() => {
+    const normalized = initialSeat.toUpperCase();
+    if (SEAT_IDS.includes(normalized)) {
+      setSeatId(normalized);
+      analyzerRef.current.reset();
+    }
+  }, [initialSeat]);
+
   const [facing, setFacing] = useState<"user" | "environment">("user");
   const [privacyWireframe, setPrivacyWireframe] = useState(false);
   const privacyRef = useRef(false);
@@ -133,7 +142,9 @@ export default function MobileCameraNodeView({ initialSeat = "A4" }: { initialSe
   }, [facing, startCamera]);
 
   // Decoupled 18-20 FPS MediaPipe inference + 60 FPS Canvas HUD + 0ms/1.5s Telemetry Sync
+  // Only spins rAF when camera stream is actually live (0% idle CPU/battery if camera is denied!)
   useEffect(() => {
+    if (camState !== "live") return;
     let raf = 0;
     let lastInferAt = 0;
     let lastUiCommit = 0;
@@ -254,7 +265,7 @@ export default function MobileCameraNodeView({ initialSeat = "A4" }: { initialSe
 
     raf = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(raf);
-  }, [facing]);
+  }, [facing, camState]);
 
   const meta = getStatusMeta(liveHud.status as "SAFE");
 
@@ -388,6 +399,13 @@ export default function MobileCameraNodeView({ initialSeat = "A4" }: { initialSe
             </div>
           ))}
         </div>
+
+        {/* Low Ambient Light Warning (<30%) */}
+        {camState === "live" && liveHud.lum < 30 && (
+          <div className="flex items-center justify-between rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 font-mono text-[10.5px] font-bold text-amber-900">
+            <span>LOW AMBIENT LIGHT ({liveHud.lum}% &lt; 30%) — INCREASE ROOM LIGHTING OR IR ASSIST</span>
+          </div>
+        )}
 
         <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-800">
           <span className="inline-flex items-center gap-1.5">

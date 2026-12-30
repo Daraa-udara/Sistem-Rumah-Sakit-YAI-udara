@@ -27,6 +27,11 @@ import {
 } from "./medicalAudio";
 import { isRtdbConfigured, publishSeatTelemetryRtdb, subscribeRtdbSeats } from "./firebase";
 import type { ClinicalAnalysisResult } from "./clinicalAnalyzer";
+import { rewindBridge } from "./rewind/bridge";
+import { guardianBridge } from "./guardian/bridge";
+import { oracleBridge } from "./oracle/bridge";
+import { emergencyBridge } from "./emergency/bridge";
+import type { DerivedMinimalPoseAngles } from "./rewind/poseExtractor";
 import type {
   ClinicalScenarioEvent,
   SeatState,
@@ -136,6 +141,7 @@ class WardEngine {
     if (!this.storeUnsub) {
       let prevSeats = useWardStore.getState().seats;
       let prevMuted = useWardStore.getState().settings.audioMuted;
+      let prevSettings = useWardStore.getState().settings;
       setAlarmMuted(prevMuted);
       this.storeUnsub = useWardStore.subscribe((state) => {
         if (state.settings.audioMuted !== prevMuted) {
@@ -143,6 +149,14 @@ class WardEngine {
           setAlarmMuted(prevMuted);
           this.syncAudioAlarms();
         }
+        if (
+          state.settings.earClosedThreshold !== prevSettings.earClosedThreshold ||
+          state.settings.headTiltFaintDeg !== prevSettings.headTiltFaintDeg ||
+          state.settings.painThreshold !== prevSettings.painThreshold
+        ) {
+          oracleBridge.onIncompatibleAnalyzerSettingChanged();
+        }
+        prevSettings = state.settings;
         if (state.seats !== prevSeats) {
           prevSeats = state.seats;
           this.syncAudioAlarms();
@@ -162,20 +176,36 @@ class WardEngine {
       useWardStore.setState({ syncTransport: "FIREBASE_RTDB" });
       this.rtdbUnsub = subscribeRtdbSeats((remoteMap) => {
         const s = useWardStore.getState();
+        const acceptedRemote: { seat: SeatState; hasMetrics: boolean }[] = [];
         const nextSeats = s.seats.map((seat) => {
           const r = remoteMap[seat.id];
           if (!r || !r.status || !r.updatedAt) return seat;
           if (r.updatedAt <= s.wall - 2000) return seat;
           if (seat.overrideUntil && s.clock < seat.overrideUntil) return seat;
-          return {
+          const updated: SeatState = {
             ...seat,
             status: r.status,
             alertLevel: alertLevelForStatus(r.status),
             metrics: r.metrics ? { ...seat.metrics, ...r.metrics } : seat.metrics,
             aiTriageNote: r.aiTriageNote ?? seat.aiTriageNote,
           };
+          acceptedRemote.push({ seat: updated, hasMetrics: Boolean(r.metrics) });
+          return updated;
         });
         useWardStore.setState({ seats: nextSeats });
+        if (acceptedRemote.length > 0) {
+          const nowWall = Date.now();
+          for (const item of acceptedRemote) {
+            rewindBridge.onAcceptedRemoteUpdate({
+              seat: item.seat,
+              settings: s.settings,
+              wallMs: nowWall,
+              hasMetrics: item.hasMetrics,
+            });
+            guardianBridge.onRemoteSeatSnapshot(item.seat.id, nowWall);
+            oracleBridge.onRemoteSnapshot(item.seat.id, nowWall);
+          }
+        }
       });
     }
   }
@@ -248,6 +278,7 @@ class WardEngine {
   setSource(mode: SourceMode, quiet = false) {
     const s = useWardStore.getState();
     if (mode === s.source) return;
+    rewindBridge.onSourceChanged(mode);
     useWardStore.setState((cur) => ({
       rev: cur.rev + 1,
       source: mode,
@@ -300,6 +331,10 @@ class WardEngine {
       },
     }));
     this.initSimWorlds();
+    rewindBridge.onWardReset(seats);
+    guardianBridge.clearSession();
+    oracleBridge.clearAllSessions();
+    emergencyBridge.onWardReset();
     useWardStore.getState().appendAudit("frontdesk", "ward_reset", "Waiting room simulation reset to baseline showcase");
     scheduleWardBroadcast();
   }
@@ -312,6 +347,7 @@ class WardEngine {
     seatId: string,
     analysis: ClinicalAnalysisResult,
     sourceNode: "DEMO_CCTV" | "LIVE_CAM" | "MOBILE_NODE",
+    poseAngles?: DerivedMinimalPoseAngles,
   ) {
     const s = useWardStore.getState();
     const target = s.seats.find((x) => x.id === seatId);
@@ -419,6 +455,24 @@ class WardEngine {
     });
 
     void publishSeatTelemetryRtdb(updatedSeat);
+    rewindBridge.onAcceptedVisionUpdate({
+      seat: updatedSeat,
+      analysis,
+      sourceNode,
+      settings: s.settings,
+      wallMs: now,
+      correlatedEventId: newEvents[0]?.id,
+      poseAngles,
+    });
+    if (newEvents[0]) {
+      oracleBridge.onAcceptedClinicalEvent({
+        seatId: updatedSeat.id,
+        eventId: newEvents[0].id,
+        label: newEvents[0].kind,
+        status: updatedSeat.status,
+        wallMs: now,
+      });
+    }
     this.syncAudioAlarms();
     if (statusChanged) scheduleWardBroadcast();
   }
@@ -567,6 +621,25 @@ class WardEngine {
     }
 
     void publishSeatTelemetryRtdb(updatedSeat);
+    rewindBridge.onAcceptedSimSeat({
+      seat: updatedSeat,
+      clockMs: store.clock,
+      wallMs: now,
+      settings: store.settings,
+      source: "SIM_MANUAL",
+      correlatedEventId: ev.id,
+      isStepTransition: true,
+    });
+    if (event === "clear_seat") {
+      oracleBridge.onSeatClearedOrReused(seatId);
+    } else if (store.source === "sim" || store.source === "scene3d") {
+      oracleBridge.onObservedScenarioTransition(
+        seatId,
+        nextStatus,
+        `${target.label} → ${nextStatus}`,
+        now,
+      );
+    }
     this.syncAudioAlarms();
     scheduleWardBroadcast();
   }
@@ -665,6 +738,18 @@ class WardEngine {
           scene: shownWorld.scene(),
         },
       });
+      const nowWallSim = Date.now();
+      for (const seat of nextSeats) {
+        rewindBridge.onAcceptedSimSeat({
+          seat,
+          clockMs: nextClock,
+          wallMs: nowWallSim,
+          settings: s.settings,
+          source: "SIM_SURGE",
+          isStepTransition: true,
+        });
+      }
+      rewindBridge.onSimTickFlush(nextClock);
       if (seatsChanged) this.syncAudioAlarms();
       return;
     }
@@ -713,6 +798,19 @@ class WardEngine {
       biometricHistory: nextHist,
       ...(prunedDispatches ? { activeDispatches: prunedDispatches } : {}),
     });
+    if (s.source === "sim" || s.source === "scene3d") {
+      for (const seat of s.seats) {
+        rewindBridge.onAcceptedSimSeat({
+          seat,
+          clockMs: nextClock,
+          wallMs: nowWall,
+          settings: s.settings,
+          source: "SIM_MANUAL",
+          isStepTransition: false,
+        });
+      }
+      rewindBridge.onSimTickFlush(nextClock);
+    }
   }
 }
 

@@ -7,8 +7,8 @@ import { useWardStore } from "@/store/useWardStore";
 import { getStatusMeta } from "@/lib/status";
 
 const EAR_FORMULA = String.raw`\mathrm{EAR} = \frac{\|p_2 - p_6\| + \|p_3 - p_5\|}{2\,\|p_1 - p_4\|}`;
-const TILT_FORMULA = String.raw`\theta_{\mathrm{tilt}} = \arctan\!\left(\frac{|x_{\mathrm{nose}} - x_{\mathrm{mid}}|}{\max(0.01,\,y_{\mathrm{mid}} - y_{\mathrm{nose}})}\right) \cdot \frac{180}{\pi}`;
-const PAIN_FORMULA = String.raw`P_{\mathrm{pain}} = 100 \cdot \mathrm{clamp}\!\left(0.32\,b_{\mathrm{brow}} + 0.28\,b_{\mathrm{sneer}} + 0.22\,b_{\mathrm{stretch}} + 0.18\,b_{\mathrm{jaw}}\right)`;
+const TILT_FORMULA = String.raw`\theta = \arctan\!\left(\frac{|x_n - x_m|}{\max(0.01,\,y_m - y_n)}\right)\frac{180^\circ}{\pi}`;
+const PAIN_FORMULA = String.raw`P = 100\,\mathrm{clamp}(0.32b_1 + 0.28b_2 + 0.22b_3 + 0.18b_4)`;
 
 function renderLatex(tex: string): string {
   try {
@@ -120,14 +120,14 @@ function MathInspector() {
       </div>
 
       {/* Memoized KaTeX Formula Cards */}
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="grid gap-3 xl:grid-cols-3">
         <div className="panel-subtle p-3">
           <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
             <span>1. Euclidean Eye Aspect Ratio</span>
             <span className="font-mono tabular-nums text-sky-700">EAR {seat.metrics.ear.toFixed(2)}</span>
           </div>
           <div
-            className="mt-2 overflow-x-auto py-1 text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[13px]"
+            className="mt-2 overflow-x-auto py-1 text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[12px]"
             dangerouslySetInnerHTML={{ __html: earHtml }}
           />
         </div>
@@ -138,7 +138,7 @@ function MathInspector() {
             <span className="font-mono tabular-nums text-rose-600">{seat.metrics.headTiltDeg.toFixed(1)}°</span>
           </div>
           <div
-            className="mt-2 overflow-x-auto py-1 text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[12px]"
+            className="mt-2 overflow-x-auto py-1 text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[11.5px]"
             dangerouslySetInnerHTML={{ __html: tiltHtml }}
           />
         </div>
@@ -149,7 +149,7 @@ function MathInspector() {
             <span className="font-mono tabular-nums text-orange-600">{seat.metrics.painScore}%</span>
           </div>
           <div
-            className="mt-2 overflow-x-auto py-1 text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[11.5px]"
+            className="mt-2 overflow-x-auto py-1 text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[11px]"
             dangerouslySetInnerHTML={{ __html: painHtml }}
           />
         </div>
@@ -217,13 +217,13 @@ export const LandingMathShowcase = memo(function LandingMathShowcase() {
           Zero Black-Box Hallucination
         </span>
       </div>
-      <div className="mt-4 grid gap-3 lg:grid-cols-3">
+      <div className="mt-4 grid gap-3 xl:grid-cols-3">
         <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
           <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-sky-700">
             Eye Aspect Ratio (Closed &lt; 0.18)
           </div>
           <div
-            className="mt-2 overflow-x-auto text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[13px]"
+            className="mt-2 overflow-x-auto text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[12px]"
             dangerouslySetInnerHTML={{ __html: earHtml }}
           />
           <p className="mt-1.5 text-[11px] text-slate-600">
@@ -235,7 +235,7 @@ export const LandingMathShowcase = memo(function LandingMathShowcase() {
             Syncope Slump Gate (Tilt ≥ 28°)
           </div>
           <div
-            className="mt-2 overflow-x-auto text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[12px]"
+            className="mt-2 overflow-x-auto text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[11.5px]"
             dangerouslySetInnerHTML={{ __html: tiltHtml }}
           />
           <p className="mt-1.5 text-[11px] text-slate-600">
@@ -247,7 +247,7 @@ export const LandingMathShowcase = memo(function LandingMathShowcase() {
             Acute Pain Index (Grimace ≥ 62%)
           </div>
           <div
-            className="mt-2 overflow-x-auto text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[11.5px]"
+            className="mt-2 overflow-x-auto text-slate-900 [&_.katex-display]:!my-1 [&_.katex]:text-[11px]"
             dangerouslySetInnerHTML={{ __html: painHtml }}
           />
           <p className="mt-1.5 text-[11px] text-slate-600">

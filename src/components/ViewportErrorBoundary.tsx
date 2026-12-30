@@ -33,7 +33,7 @@ export default class ViewportErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error) {
-    console.warn(`[AegisMed Viewport Boundary: ${this.props.title}]`, error);
+    console.warn(`[WatchGuard Viewport Boundary: ${this.props.title}]`, error);
   }
 
   handleRetry = () => {

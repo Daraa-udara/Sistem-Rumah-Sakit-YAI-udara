@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import { wardEngine } from "@/lib/wardEngine";
 import { sendWardCommand, useWardStore } from "@/store/useWardStore";
+import { isHospitalSandboxEnabled } from "@/lib/sandbox/config";
 import { getStatusMeta } from "@/lib/status";
 import { formatClock } from "@/lib/clinicalMath";
 import {
@@ -67,7 +69,7 @@ const SLIDERS: {
   { key: "nurses", label: "Triage nurses on shift", min: 1, max: 6, step: 1, unit: "" },
   { key: "doctors", label: "Emergency doctor bays", min: 1, max: 4, step: 1, unit: "" },
   { key: "manualNoticeSec", label: "Manual visual notice lag", min: 45, max: 320, step: 15, unit: "s" },
-  { key: "aiNoticeSec", label: "AegisMed AI alert latency", min: 2, max: 12, step: 1, unit: "s" },
+  { key: "aiNoticeSec", label: "WatchGuard AI alert latency", min: 2, max: 12, step: 1, unit: "s" },
   { key: "codeBlueSlaSec", label: "Code Blue response SLA", min: 15, max: 60, step: 5, unit: "s" },
 ];
 
@@ -107,7 +109,7 @@ function CompareMatrix({ ai, manual }: { ai: SimStats; manual: SimStats }) {
       <div className="divide-y divide-slate-200 text-[11px]">
         <div className="grid grid-cols-[1fr_110px_110px] py-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">
           <span>Sim {formatClock(ai.simMs)}</span>
-          <span className="text-right font-bold text-sky-700">With AegisMed AI</span>
+          <span className="text-right font-bold text-sky-700">With WatchGuard AI</span>
           <span className="text-right font-semibold text-orange-600">Manual Watch</span>
         </div>
         {rows.map((r) => (
@@ -436,18 +438,29 @@ export default function SimulationBoard() {
 
 export function SimulationAnalytics() {
   const sim = useWardStore((s) => s.sim);
+  const sandboxEnabled = isHospitalSandboxEnabled();
   return (
     <section className="panel space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-sky-500" />
           <h2 className="panel-title">
-            2D Surge A/B Benchmark · With AegisMed AI vs. Manual Observation
+            2D Surge A/B Benchmark · With WatchGuard AI vs. Manual Observation
           </h2>
         </div>
-        <span className="font-mono text-[11px] font-semibold text-slate-600">
-          Sim Clock {formatClock(sim.ai.simMs)}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[11px] font-semibold text-slate-600">
+            Sim Clock {formatClock(sim.ai.simMs)}
+          </span>
+          {sandboxEnabled && (
+            <Link
+              href="/sandbox"
+              className="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+            >
+              Open in Hospital Sandbox →
+            </Link>
+          )}
+        </div>
       </div>
       <TriageChart />
       <CompareMatrix ai={sim.ai} manual={sim.manual} />

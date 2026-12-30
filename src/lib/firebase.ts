@@ -26,7 +26,7 @@ export const firebaseConfig = {
   measurementId: cleanEnv(process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID),
 };
 
-export const FIREBASE_PROJECT_ID = firebaseConfig.projectId || "aegismed-local-sandbox";
+export const FIREBASE_PROJECT_ID = firebaseConfig.projectId || "watchguard-local-sandbox";
 
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey &&

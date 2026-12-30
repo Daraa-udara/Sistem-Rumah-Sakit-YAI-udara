@@ -15,6 +15,8 @@ import {
 import { sendWardCommand, useWardStore } from "@/store/useWardStore";
 import { formatClock } from "@/lib/clinicalMath";
 import { isAlertStatus, sortSeatsByUrgency } from "@/lib/status";
+import { isSilentSosEnabled } from "@/lib/sos/config";
+import SosStaffInbox from "@/components/sos/SosStaffInbox";
 import type { SeatState } from "@/lib/types";
 
 export default function NurseStationPage() {
@@ -140,6 +142,16 @@ export default function NurseStationPage() {
             ))}
         </div>
       </div>
+
+      {/* Separate Silent SOS Patient Requests Section (independent of clinical nurse tasks) */}
+      {isSilentSosEnabled() && (
+        <SosStaffInbox
+          variant="nurse"
+          externalZoneFilter={zone}
+          onRequestZoneChange={setZone}
+          defaultDemoRole="nurse"
+        />
+      )}
 
       {/* Active Patient Distress Alerts */}
       {alertSeats.length === 0 && openHitlTasks.length === 0 ? (

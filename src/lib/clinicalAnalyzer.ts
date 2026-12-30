@@ -39,6 +39,8 @@ export interface ClinicalVisualMeta {
   isEyesClosed: boolean;
   severeBodySlump: boolean;
   isPhoneLookdownSafe: boolean;
+  hasFaceBlendshapes?: boolean;
+  hasValidEyeLandmarks?: boolean;
   faintSustainedSec: number;
   painSustainedSec: number;
   shoulderMid: { x: number; y: number } | null;
@@ -184,6 +186,7 @@ export function createLuminanceSampler(sampleIntervalMs = 500) {
   return {
     sampleVideoLuminance,
     getCachedLuminance: () => cachedLuminancePct,
+    getLastSampleMs: () => lastSampleMs,
   };
 }
 
@@ -511,6 +514,8 @@ export function createClinicalAnalyzer() {
         isEyesClosed,
         severeBodySlump,
         isPhoneLookdownSafe,
+        hasFaceBlendshapes: (faceResult?.faceBlendshapes?.[0]?.categories?.length ?? 0) > 0,
+        hasValidEyeLandmarks: Boolean(leftOuterEye && rightOuterEye),
         faintSustainedSec: state.faintSustainedSec,
         painSustainedSec: state.painSustainedSec,
         shoulderMid,

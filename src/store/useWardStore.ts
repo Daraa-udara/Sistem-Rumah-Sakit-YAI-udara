@@ -12,6 +12,11 @@ import {
 } from "@/lib/simulation";
 import { alertLevelForStatus, isAlertStatus } from "@/lib/status";
 import { logIncidentToFirestore, publishSeatTelemetryRtdb } from "@/lib/firebase";
+import { rewindBridge } from "@/lib/rewind/bridge";
+import {
+  claimCriticalDispatchGuard,
+  releaseInFlightCriticalDispatch,
+} from "@/lib/emergency/dispatchGuard";
 import type {
   AuditEntry,
   BiometricMetrics,
@@ -295,7 +300,7 @@ function createInitialAudit(): AuditEntry[] {
     undefined,
     "system",
     "ward_telemetry_online",
-    "AegisMed Edge Vision initialized · 8 waiting seats active (Zero-Video Privacy Mode ready)",
+    "WatchGuard Edge Vision initialized · 8 waiting seats active (Zero-Video Privacy Mode ready)",
     1765350000000,
   );
   const e2 = buildAuditEntry(
@@ -452,6 +457,10 @@ export function claimEngine() {
 
 export function lastRemoteSnapshotAt() {
   return lastRemoteSnapshot;
+}
+
+export function isWardEngineOwner() {
+  return isEngineTab();
 }
 
 export function registerWardEngine(
@@ -612,6 +621,20 @@ export const useWardStore = create<WardStore>((set, get) => ({
     const target = s.seats.find((seat) => seat.id === seatId);
     if (!target) return;
 
+    // Feature-gated duplicate critical dispatch guard (100% pass-through when Emergency Command is off)
+    if (
+      !claimCriticalDispatchGuard({
+        seatId: target.id,
+        currentStatus: target.status,
+        statusSince: target.statusSince,
+        alertStartedAt: target.alertStartedAt,
+      })
+    ) {
+      return;
+    }
+
+    try {
+
     const actor = opts?.actor ?? "frontdesk";
     const now = Date.now();
     const nurse = s.nurses.find((n) => n.onShift && n.role !== "physician") ?? s.nurses[0];
@@ -720,6 +743,16 @@ export const useWardStore = create<WardStore>((set, get) => ({
     });
 
     void publishSeatTelemetryRtdb(updatedSeat);
+    rewindBridge.onIntervention({
+      seatId: target.id,
+      kind: "NURSE_DISPATCHED",
+      label: `Nurse dispatched (${nurse?.name ?? "Triage Nurse"})`,
+      clockMs: s.clock,
+      wallMs: now,
+      sourceMode: s.source,
+      correlatedEventId: ev.id,
+      resultingStatus: "DISPATCHED",
+    });
     void logIncidentToFirestore({
       seatId: target.id,
       zone: target.zoneLabel,
@@ -730,6 +763,9 @@ export const useWardStore = create<WardStore>((set, get) => ({
       metrics: target.metrics,
     });
     scheduleWardBroadcast();
+    } finally {
+      releaseInFlightCriticalDispatch(seatId);
+    }
   },
 
   markSeatCheckedSleeping: (seatId, actor = "frontdesk") => {
@@ -817,6 +853,16 @@ export const useWardStore = create<WardStore>((set, get) => ({
       ],
     });
     void publishSeatTelemetryRtdb(updatedSeat);
+    rewindBridge.onIntervention({
+      seatId: target.id,
+      kind: "WELLNESS_CHECKED",
+      label: "Wellness check verified safe",
+      clockMs: s.clock,
+      wallMs: now,
+      sourceMode: s.source,
+      correlatedEventId: ev.id,
+      resultingStatus: "SAFE",
+    });
     scheduleWardBroadcast();
   },
 
@@ -855,6 +901,15 @@ export const useWardStore = create<WardStore>((set, get) => ({
       nurseTasks: s.nurseTasks.map((tk) => (tk.id === taskId ? { ...tk, completed: true } : tk)),
       audit: [...s.audit, entry],
     });
+    rewindBridge.onIntervention({
+      seatId: target.seatId,
+      kind: "RESOLVED_SAFE",
+      label: "Bedside check completed",
+      clockMs: s.clock,
+      wallMs: now,
+      sourceMode: s.source,
+      resultingStatus: "SAFE",
+    });
     scheduleWardBroadcast();
   },
 
@@ -883,6 +938,7 @@ export const useWardStore = create<WardStore>((set, get) => ({
       settings: s.settings,
       rev: s.rev + 1,
     }));
+    rewindBridge.onWardReset(fresh.seats);
     scheduleWardBroadcast();
   },
 }));

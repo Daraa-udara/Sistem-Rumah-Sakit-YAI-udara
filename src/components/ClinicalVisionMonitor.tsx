@@ -30,6 +30,12 @@ import { renderSeatWireframeHud, renderVisionHud } from "@/lib/canvasHudRenderer
 import { useWardStore } from "@/store/useWardStore";
 import { wardEngine } from "@/lib/wardEngine";
 import { getStatusMeta } from "@/lib/status";
+import { deriveMinimalPoseAngles } from "@/lib/rewind/poseExtractor";
+import { rewindBridge } from "@/lib/rewind/bridge";
+import { guardianBridge } from "@/lib/guardian/bridge";
+import type { GuardianLifecycle, GuardianSourceKind } from "@/lib/guardian/signalTypes";
+import { oracleBridge } from "@/lib/oracle/bridge";
+import type { OracleSourceKind } from "@/lib/oracle/types";
 
 type VisionMode = "demo" | "webcam";
 
@@ -73,6 +79,14 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
   const fpsFramesRef = useRef(0);
   const fpsTimerRef = useRef(performance.now());
   const fpsValueRef = useRef(60);
+  const guardianGenRef = useRef(0);
+  const guardianSourceKindRef = useRef<GuardianSourceKind>("none");
+  const guardianLifecycleRef = useRef<GuardianLifecycle>("unassigned");
+  const guardianLastFrameMediaTimeRef = useRef(-1);
+  const oracleGenRef = useRef(0);
+  const oracleSourceKindRef = useRef<OracleSourceKind>("unassigned");
+  const oracleFrameSeqRef = useRef(0);
+  const trackCleanupRef = useRef<(() => void) | null>(null);
 
   const seats = useWardStore((s) => s.seats);
   const selectedSeatId = useWardStore((s) => s.selectedSeatId);
@@ -81,9 +95,57 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
   const updateSettings = useWardStore((s) => s.updateSettings);
 
   const selectedSeatIdRef = useRef(selectedSeatId);
-  selectedSeatIdRef.current = selectedSeatId;
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+
+  const bindGuardianSource = useCallback(
+    (
+      sourceKind: GuardianSourceKind,
+      lifecycle: GuardianLifecycle,
+      seatId = selectedSeatIdRef.current,
+      errorMessage?: string | null,
+    ) => {
+      guardianSourceKindRef.current = sourceKind;
+      guardianLifecycleRef.current = lifecycle;
+      guardianLastFrameMediaTimeRef.current = -1;
+      const gen = guardianBridge.bindOpticalSource({
+        seatId,
+        sourceKind,
+        lifecycle,
+        errorMessage,
+        privacyWireframeOverlay: settingsRef.current.privacyWireframe,
+      });
+      guardianGenRef.current = gen;
+      const oracleKind: OracleSourceKind =
+        sourceKind === "none" ? "unassigned" : (sourceKind as OracleSourceKind);
+      oracleSourceKindRef.current = oracleKind;
+      oracleGenRef.current = oracleBridge.bindOpticalSource({
+        seatId,
+        sourceKind: oracleKind,
+        mediaTimeSec: videoRef.current?.currentTime,
+        lifecycle: lifecycle === "paused" ? "paused" : lifecycle === "stopped" ? "stopped" : "active",
+      });
+      return gen;
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const prev = selectedSeatIdRef.current;
+    if (prev && prev !== selectedSeatId) {
+      rewindBridge.onCameraSeatRebound(prev);
+      guardianBridge.unassignSeat(prev, "Reassigned");
+      oracleBridge.unassignSeat(prev);
+      if (guardianSourceKindRef.current !== "none" && guardianLifecycleRef.current !== "stopped") {
+        bindGuardianSource(
+          guardianSourceKindRef.current,
+          guardianLifecycleRef.current,
+          selectedSeatId,
+        );
+      }
+    }
+    selectedSeatIdRef.current = selectedSeatId;
+  }, [selectedSeatId, bindGuardianSource]);
 
   const [modelState, setModelState] = useState<"loading" | "ready" | "error">("loading");
   const [delegate, setDelegate] = useState("WebGL/GPU");
@@ -117,6 +179,10 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
     return () => {
       isMountedRef.current = false;
       mediaReqIdRef.current += 1;
+      guardianBridge.unassignSeat(selectedSeatIdRef.current, "Vision monitor unmounted");
+      guardianGenRef.current = 0;
+      oracleBridge.unassignSeat(selectedSeatIdRef.current);
+      oracleGenRef.current = 0;
     };
   }, []);
 
@@ -139,6 +205,14 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
         const msg = err instanceof Error ? err.message : "MediaPipe failed to initialize";
         setModelErr(msg);
         setModelState("error");
+        if (guardianGenRef.current > 0) {
+          guardianBridge.onFreshFaceRun({
+            seatId: selectedSeatIdRef.current,
+            generationId: guardianGenRef.current,
+            failed: true,
+            errorMessage: msg,
+          });
+        }
         useWardStore.setState((s) => ({
           vision: { ...s.vision, modelStatus: "error", error: msg },
         }));
@@ -151,6 +225,27 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
 
   const stopMedia = useCallback(() => {
     mediaReqIdRef.current += 1;
+    if (trackCleanupRef.current) {
+      trackCleanupRef.current();
+      trackCleanupRef.current = null;
+    }
+    if (guardianGenRef.current > 0) {
+      guardianBridge.updateLifecycle({
+        seatId: selectedSeatIdRef.current,
+        generationId: guardianGenRef.current,
+        lifecycle: "stopped",
+      });
+      guardianGenRef.current = 0;
+      guardianLifecycleRef.current = "stopped";
+    }
+    if (oracleGenRef.current > 0) {
+      oracleBridge.setLifecycle({
+        seatId: selectedSeatIdRef.current,
+        generationId: oracleGenRef.current,
+        lifecycle: "stopped",
+      });
+      oracleGenRef.current = 0;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -167,6 +262,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
       v.load();
     }
     lastVideoTimeRef.current = -1;
+    guardianLastFrameMediaTimeRef.current = -1;
     lastStatusRef.current = "SAFE";
     analyzerRef.current.reset();
   }, []);
@@ -179,6 +275,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
       setActiveClipId(clipId);
       setMirrored(false);
       setCamErr(null);
+      const gen = bindGuardianSource("demo_clip", "starting");
       const clip = DEMO_CLIPS.find((c) => c.id === clipId) ?? DEMO_CLIPS[0];
       const v = videoRef.current;
       if (!v) return;
@@ -187,10 +284,30 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
       v.playsInline = true;
       v.src = clip.src;
       v.play()
-        .then(() => setNeedsPlayTap(false))
-        .catch(() => setNeedsPlayTap(true));
+        .then(() => {
+          setNeedsPlayTap(false);
+          if (guardianGenRef.current === gen) {
+            guardianLifecycleRef.current = "active";
+            guardianBridge.updateLifecycle({
+              seatId: selectedSeatIdRef.current,
+              generationId: gen,
+              lifecycle: "active",
+            });
+          }
+        })
+        .catch(() => {
+          setNeedsPlayTap(true);
+          if (guardianGenRef.current === gen) {
+            guardianLifecycleRef.current = "paused";
+            guardianBridge.updateLifecycle({
+              seatId: selectedSeatIdRef.current,
+              generationId: gen,
+              lifecycle: "paused",
+            });
+          }
+        });
     },
-    [stopMedia],
+    [stopMedia, bindGuardianSource],
   );
 
   const handleUploadFile = useCallback(
@@ -200,6 +317,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
       setMirrored(false);
       setCamErr(null);
       setCustomFileName(file.name);
+      const gen = bindGuardianSource("uploaded_file", "starting");
       const url = URL.createObjectURL(file);
       objectUrlRef.current = url;
       const v = videoRef.current;
@@ -212,10 +330,28 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
         .then(() => {
           setNeedsPlayTap(false);
           if (mode === "webcam") setCamState("live");
+          if (guardianGenRef.current === gen) {
+            guardianLifecycleRef.current = "active";
+            guardianBridge.updateLifecycle({
+              seatId: selectedSeatIdRef.current,
+              generationId: gen,
+              lifecycle: "active",
+            });
+          }
         })
-        .catch(() => setNeedsPlayTap(true));
+        .catch(() => {
+          setNeedsPlayTap(true);
+          if (guardianGenRef.current === gen) {
+            guardianLifecycleRef.current = "paused";
+            guardianBridge.updateLifecycle({
+              seatId: selectedSeatIdRef.current,
+              generationId: gen,
+              lifecycle: "paused",
+            });
+          }
+        });
     },
-    [mode, stopMedia],
+    [mode, stopMedia, bindGuardianSource],
   );
 
   const startWebcam = useCallback(
@@ -225,9 +361,18 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
       setSyntheticFallback(false);
       setCustomFileName(null);
       setCamErr(null);
+      const gen = bindGuardianSource("webcam", "starting");
       if (!navigator.mediaDevices?.getUserMedia) {
-        setCamErr("Browser does not expose camera access on this origin. Switch to Demo CCTV, 2D Simulation, or upload a local video.");
+        const msg = "Browser does not expose camera access on this origin. Switch to Demo CCTV, 2D Simulation, or upload a local video.";
+        setCamErr(msg);
         setCamState("idle");
+        guardianLifecycleRef.current = "error";
+        guardianBridge.updateLifecycle({
+          seatId: selectedSeatIdRef.current,
+          generationId: gen,
+          lifecycle: "error",
+          errorMessage: msg,
+        });
         return;
       }
       setCamState("starting");
@@ -248,6 +393,45 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
         }
         streamRef.current = stream;
         setMirrored(faceMode === "user");
+        const vTrack = stream.getVideoTracks()[0];
+        if (vTrack) {
+          const onMute = () => {
+            if (!isMountedRef.current || guardianGenRef.current !== gen) return;
+            guardianBridge.updateLifecycle({
+              seatId: selectedSeatIdRef.current,
+              generationId: gen,
+              lifecycle: "active",
+              trackMuted: true,
+            });
+          };
+          const onUnmute = () => {
+            if (!isMountedRef.current || guardianGenRef.current !== gen) return;
+            guardianBridge.updateLifecycle({
+              seatId: selectedSeatIdRef.current,
+              generationId: gen,
+              lifecycle: "active",
+              trackMuted: false,
+            });
+          };
+          const onEnded = () => {
+            if (!isMountedRef.current || guardianGenRef.current !== gen) return;
+            guardianLifecycleRef.current = "track_ended";
+            guardianBridge.updateLifecycle({
+              seatId: selectedSeatIdRef.current,
+              generationId: gen,
+              lifecycle: "track_ended",
+            });
+            setCamState("idle");
+          };
+          vTrack.addEventListener("mute", onMute);
+          vTrack.addEventListener("unmute", onUnmute);
+          vTrack.addEventListener("ended", onEnded);
+          trackCleanupRef.current = () => {
+            vTrack.removeEventListener("mute", onMute);
+            vTrack.removeEventListener("unmute", onUnmute);
+            vTrack.removeEventListener("ended", onEnded);
+          };
+        }
         const v = videoRef.current;
         if (v) {
           v.srcObject = stream;
@@ -257,18 +441,35 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
         }
         if (isMountedRef.current && mediaReqIdRef.current === reqId) {
           setCamState("live");
+          guardianLifecycleRef.current = "active";
+          guardianBridge.updateLifecycle({
+            seatId: selectedSeatIdRef.current,
+            generationId: gen,
+            lifecycle: "active",
+            trackMuted: Boolean(vTrack?.muted),
+          });
         }
       } catch (err) {
         if (!isMountedRef.current || mediaReqIdRef.current !== reqId) return;
         setCamState("idle");
-        setCamErr(
+        const isDenied =
+          err instanceof Error &&
+          (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
+        const msg =
           err instanceof Error
             ? `Camera unavailable: ${err.message}`
-            : "Camera permission denied or no webcam detected.",
-        );
+            : "Camera permission denied or no webcam detected.";
+        setCamErr(msg);
+        guardianLifecycleRef.current = isDenied ? "permission_denied" : "error";
+        guardianBridge.updateLifecycle({
+          seatId: selectedSeatIdRef.current,
+          generationId: gen,
+          lifecycle: isDenied ? "permission_denied" : "error",
+          errorMessage: msg,
+        });
       }
     },
-    [facing, stopMedia],
+    [facing, stopMedia, bindGuardianSource],
   );
 
   const startScreenShare = useCallback(async () => {
@@ -276,8 +477,17 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
     const reqId = ++mediaReqIdRef.current;
     setSyntheticFallback(false);
     setCamErr(null);
+    const gen = bindGuardianSource("screen_share", "starting");
     if (!navigator.mediaDevices?.getDisplayMedia) {
-      setCamErr("Screen/NVR capture is not supported in this browser.");
+      const msg = "Screen/NVR capture is not supported in this browser.";
+      setCamErr(msg);
+      guardianLifecycleRef.current = "error";
+      guardianBridge.updateLifecycle({
+        seatId: selectedSeatIdRef.current,
+        generationId: gen,
+        lifecycle: "error",
+        errorMessage: msg,
+      });
       return;
     }
     setCamState("starting");
@@ -292,11 +502,25 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
       }
       streamRef.current = stream;
       setMirrored(false);
-      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
-        if (!isMountedRef.current) return;
-        stopMedia();
-        setCamState("idle");
-      });
+      const sTrack = stream.getVideoTracks()[0];
+      if (sTrack) {
+        const onEnded = () => {
+          if (!isMountedRef.current) return;
+          if (guardianGenRef.current === gen) {
+            guardianLifecycleRef.current = "track_ended";
+            guardianBridge.updateLifecycle({
+              seatId: selectedSeatIdRef.current,
+              generationId: gen,
+              lifecycle: "track_ended",
+            });
+            guardianGenRef.current = 0;
+          }
+          stopMedia();
+          setCamState("idle");
+        };
+        sTrack.addEventListener("ended", onEnded);
+        trackCleanupRef.current = () => sTrack.removeEventListener("ended", onEnded);
+      }
       const v = videoRef.current;
       if (v) {
         v.srcObject = stream;
@@ -304,13 +528,27 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
       }
       if (isMountedRef.current && mediaReqIdRef.current === reqId) {
         setCamState("live");
+        guardianLifecycleRef.current = "active";
+        guardianBridge.updateLifecycle({
+          seatId: selectedSeatIdRef.current,
+          generationId: gen,
+          lifecycle: "active",
+        });
       }
     } catch {
       if (!isMountedRef.current || mediaReqIdRef.current !== reqId) return;
       setCamState("idle");
-      setCamErr("Screen/NVR share cancelled or unavailable.");
+      const msg = "Screen/NVR share cancelled or unavailable.";
+      setCamErr(msg);
+      guardianLifecycleRef.current = "stopped";
+      guardianBridge.updateLifecycle({
+        seatId: selectedSeatIdRef.current,
+        generationId: gen,
+        lifecycle: "stopped",
+        errorMessage: msg,
+      });
     }
-  }, [stopMedia]);
+  }, [stopMedia, bindGuardianSource]);
 
   // Auto-load sample CCTV when entering Demo CCTV mode
   useEffect(() => {
@@ -319,9 +557,49 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
     } else {
       stopMedia();
       setCamState("idle");
+      guardianSourceKindRef.current = "none";
+      guardianLifecycleRef.current = "unassigned";
+      guardianBridge.unassignSeat(selectedSeatIdRef.current, "Webcam idle");
     }
     return () => stopMedia();
   }, [mode, loadDemoClip, stopMedia]);
+
+  // Observe distinct decoded video frames via requestVideoFrameCallback when supported
+  useEffect(() => {
+    const video = videoRef.current as
+      | (HTMLVideoElement & {
+          requestVideoFrameCallback?: (
+            cb: (now: number, meta: { mediaTime: number }) => void,
+          ) => number;
+          cancelVideoFrameCallback?: (id: number) => void;
+        })
+      | null;
+    if (!video || typeof video.requestVideoFrameCallback !== "function") return;
+    let active = true;
+    let handle = 0;
+    const onFrame = (_now: number, meta: { mediaTime: number }) => {
+      if (!active) return;
+      if (guardianGenRef.current > 0 && !syntheticRef.current) {
+        guardianLastFrameMediaTimeRef.current = meta.mediaTime;
+        guardianBridge.onVideoFrame({
+          seatId: selectedSeatIdRef.current,
+          generationId: guardianGenRef.current,
+          mediaTimeSec: meta.mediaTime,
+          viaRvfc: true,
+        });
+      }
+      if (video.requestVideoFrameCallback) {
+        handle = video.requestVideoFrameCallback(onFrame);
+      }
+    };
+    handle = video.requestVideoFrameCallback(onFrame);
+    return () => {
+      active = false;
+      if (handle && video.cancelVideoFrameCallback) {
+        video.cancelVideoFrameCallback(handle);
+      }
+    };
+  }, []);
 
   // Decoupled 60 FPS Canvas HUD + Smart 18-20 FPS MediaPipe Inference (Pose alternates every 2nd tick)
   useEffect(() => {
@@ -394,6 +672,20 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
               sleepRealSec: curSettings.sleepRealSec,
             };
 
+            // Fallback frame progression observation when requestVideoFrameCallback is unavailable
+            const supportsRvfc =
+              typeof (video as HTMLVideoElement & { requestVideoFrameCallback?: unknown })
+                .requestVideoFrameCallback === "function";
+            if (!supportsRvfc && guardianGenRef.current > 0 && vTime !== guardianLastFrameMediaTimeRef.current) {
+              guardianLastFrameMediaTimeRef.current = vTime;
+              guardianBridge.onVideoFrame({
+                seatId,
+                generationId: guardianGenRef.current,
+                mediaTimeSec: vTime,
+                viaRvfc: false,
+              });
+            }
+
             // Run MediaPipe inference at clean ~18-20 FPS (>= 52ms interval) to protect 60 FPS GPU headroom
             const canInfer =
               nowMs - lastInferMs >= 52 &&
@@ -401,16 +693,53 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
 
             if (canInfer) {
               const inferStart = performance.now();
+              const guardianGen = guardianGenRef.current;
+              const prevVTime = lastVideoTimeRef.current;
+              // Start a fresh clean Oracle session on clip loop discontinuity
+              if (
+                oracleGenRef.current > 0 &&
+                (oracleSourceKindRef.current === "demo_clip" ||
+                  oracleSourceKindRef.current === "uploaded_file") &&
+                prevVTime >= 0 &&
+                vTime < prevVTime - 0.5
+              ) {
+                oracleGenRef.current = oracleBridge.bindOpticalSource({
+                  seatId,
+                  sourceKind: oracleSourceKindRef.current,
+                  mediaTimeSec: vTime,
+                  lifecycle: "active",
+                });
+              }
+              const oracleGen = oracleGenRef.current;
               lastInferMs = nowMs;
               lastVideoTimeRef.current = vTime;
               inferTick += 1;
               try {
                 const faceRes = modelsRef.current.faceLandmarker.detectForVideo(video, nowMs);
+                guardianBridge.onFreshFaceRun({
+                  seatId,
+                  generationId: guardianGen,
+                  faceLandmarks: faceRes.faceLandmarks?.[0] ?? null,
+                });
                 // Run PoseLandmarker on alternating inference ticks (~10 FPS), reusing latest pose between ticks
-                if (inferTick % 2 === 1 || !lastPoseRes) {
+                const poseRanThisTick = inferTick % 2 === 1 || !lastPoseRes;
+                if (poseRanThisTick) {
                   lastPoseRes = modelsRef.current.poseLandmarker.detectForVideo(video, nowMs);
+                  guardianBridge.onFreshPoseRun({
+                    seatId,
+                    generationId: guardianGen,
+                    poseLandmarks: lastPoseRes?.landmarks?.[0] ?? null,
+                  });
                 }
+                const prevLumMs = lumSamplerRef.current.getLastSampleMs();
                 const lum = lumSamplerRef.current.sampleVideoLuminance(video, nowMs);
+                const isFreshLum = lumSamplerRef.current.getLastSampleMs() !== prevLumMs;
+                guardianBridge.onLuminanceRead({
+                  seatId,
+                  generationId: guardianGen,
+                  luminancePct: lum,
+                  isFreshSample: isFreshLum,
+                });
                 const analysis = analyzerRef.current.analyzeFrame({
                   faceResult: faceRes,
                   poseResult: lastPoseRes,
@@ -424,15 +753,58 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
                 lastFaceLandmarks = faceRes.faceLandmarks?.[0] ?? null;
                 lastPoseLandmarks = lastPoseRes?.landmarks?.[0] ?? null;
 
+                // Feed Oracle strictly with fresh derived scalars/booleans BEFORE visualMeta is discarded
+                if (oracleGen > 0) {
+                  oracleFrameSeqRef.current += 1;
+                  const activeZones =
+                    poseRanThisTick && analysis.visualMeta?.activeClutchWrists
+                      ? Array.from(new Set(analysis.visualMeta.activeClutchWrists.map((w) => w.zone)))
+                      : [];
+                  oracleBridge.onFreshVisionFrame({
+                    seatId,
+                    generationId: oracleGen,
+                    sourceKind: oracleSourceKindRef.current,
+                    mediaTimeSec: vTime,
+                    frameId: oracleFrameSeqRef.current,
+                    faceRan: true,
+                    faceDetected: analysis.detected,
+                    hasFaceBlendshapes: Boolean(analysis.visualMeta?.hasFaceBlendshapes),
+                    facialIndex: analysis.detected ? analysis.painScore : null,
+                    hasValidEyeLandmarks: Boolean(analysis.visualMeta?.hasValidEyeLandmarks),
+                    headRollDeg: analysis.detected ? analysis.headTiltDeg : null,
+                    isEyesClosed: analysis.visualMeta ? analysis.visualMeta.isEyesClosed : null,
+                    isPhoneLookdownGuard: analysis.visualMeta
+                      ? analysis.visualMeta.isPhoneLookdownSafe
+                      : null,
+                    poseRan: poseRanThisTick,
+                    poseDetected:
+                      poseRanThisTick && Boolean(lastPoseLandmarks && lastPoseLandmarks.length > 0),
+                    severeBodySlump: poseRanThisTick
+                      ? Boolean(analysis.visualMeta?.severeBodySlump)
+                      : null,
+                    gestureDetected: poseRanThisTick ? analysis.chestClutchDetected : null,
+                    gestureZones: activeZones,
+                    luminanceFresh: isFreshLum,
+                    luminancePct: lum,
+                  });
+                }
+
                 const inferMs = Math.round(performance.now() - inferStart);
                 const statusChanged = analysis.status !== lastStatusRef.current;
                 if (statusChanged || nowMs - lastStoreCommitRef.current >= 260) {
                   lastStoreCommitRef.current = nowMs;
                   lastStatusRef.current = analysis.status;
+                  const minimalPose = analysis.detected
+                    ? deriveMinimalPoseAngles(
+                        lastFaceLandmarks,
+                        video.videoWidth / Math.max(1, video.videoHeight),
+                      )
+                    : undefined;
                   wardEngine.ingestVisionAnalysis(
                     seatId,
                     analysis,
                     mode === "demo" ? "DEMO_CCTV" : "LIVE_CAM",
+                    minimalPose,
                   );
                   useWardStore.setState((s) => ({
                     vision: {
@@ -450,7 +822,13 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
                     detected: analysis.detected,
                   });
                 }
-              } catch {
+              } catch (err) {
+                guardianBridge.onFreshFaceRun({
+                  seatId,
+                  generationId: guardianGen,
+                  failed: true,
+                  errorMessage: err instanceof Error ? err.message : "Detector runtime error",
+                });
                 // Non-fatal frame drop
               }
             }
@@ -549,7 +927,13 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
             <button
               onClick={() => {
                 stopMedia();
-                setSyntheticFallback((v) => !v);
+                const next = !syntheticFallback;
+                setSyntheticFallback(next);
+                if (next) {
+                  bindGuardianSource("synthetic_fallback", "active");
+                } else {
+                  loadDemoClip(activeClipId);
+                }
               }}
               className={`btn-ghost !px-2.5 !py-1 !text-[11px] ${
                 syntheticFallback ? "!border-violet-400 !bg-violet-50 !text-violet-800" : ""
@@ -760,6 +1144,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
               onClick={() => {
                 setCamErr(null);
                 setSyntheticFallback(true);
+                bindGuardianSource("synthetic_fallback", "active");
               }}
               className="inline-flex items-center gap-1 rounded-lg border border-violet-300 bg-white px-2.5 py-1 text-[11px] font-bold text-violet-700 hover:bg-violet-50"
             >
@@ -778,11 +1163,73 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
             muted
             playsInline
             crossOrigin="anonymous"
+            onPlay={() => {
+              if (!isMountedRef.current || syntheticRef.current) return;
+              if (guardianGenRef.current > 0) {
+                guardianLifecycleRef.current = "active";
+                guardianBridge.updateLifecycle({
+                  seatId: selectedSeatIdRef.current,
+                  generationId: guardianGenRef.current,
+                  lifecycle: "active",
+                });
+              }
+              if (oracleGenRef.current > 0) {
+                oracleBridge.setLifecycle({
+                  seatId: selectedSeatIdRef.current,
+                  generationId: oracleGenRef.current,
+                  lifecycle: "active",
+                  mediaTimeSec: videoRef.current?.currentTime,
+                });
+              }
+            }}
+            onPause={() => {
+              if (!isMountedRef.current || syntheticRef.current) return;
+              if (guardianGenRef.current > 0) {
+                guardianLifecycleRef.current = "paused";
+                guardianBridge.updateLifecycle({
+                  seatId: selectedSeatIdRef.current,
+                  generationId: guardianGenRef.current,
+                  lifecycle: "paused",
+                });
+              }
+              if (oracleGenRef.current > 0) {
+                oracleBridge.setLifecycle({
+                  seatId: selectedSeatIdRef.current,
+                  generationId: oracleGenRef.current,
+                  lifecycle: "paused",
+                  mediaTimeSec: videoRef.current?.currentTime,
+                });
+              }
+            }}
+            onSeeked={(e) => {
+              if (!isMountedRef.current || syntheticRef.current) return;
+              if (guardianGenRef.current > 0) {
+                guardianBridge.onVideoFrame({
+                  seatId: selectedSeatIdRef.current,
+                  generationId: guardianGenRef.current,
+                  mediaTimeSec: e.currentTarget.currentTime,
+                  isSeekOrLoop: true,
+                });
+              }
+              if (
+                oracleGenRef.current > 0 &&
+                (oracleSourceKindRef.current === "demo_clip" ||
+                  oracleSourceKindRef.current === "uploaded_file")
+              ) {
+                oracleGenRef.current = oracleBridge.bindOpticalSource({
+                  seatId: selectedSeatIdRef.current,
+                  sourceKind: oracleSourceKindRef.current,
+                  mediaTimeSec: e.currentTarget.currentTime,
+                  lifecycle: e.currentTarget.paused ? "paused" : "active",
+                });
+              }
+            }}
             onError={() => {
               if (!isMountedRef.current) return;
               setNeedsPlayTap(false);
               setSyntheticFallback(true);
               setCamErr("Video stream could not be decoded — switched safely to Biometric Wireframe Simulator.");
+              bindGuardianSource("synthetic_fallback", "active", selectedSeatIdRef.current, "Video decode error");
             }}
             className={`h-full w-full object-cover transition-opacity duration-200 ${
               settings.privacyWireframe || syntheticFallback || (mode === "webcam" && camState !== "live")
@@ -815,6 +1262,11 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
               <span className="chip border border-sky-300 bg-sky-50/95 text-sky-800 shadow-sm">
                 <Smartphone className="h-3 w-3" />
                 Phone-Lookdown Guard Active
+              </span>
+            )}
+            {hudSummary.lum < 30 && (
+              <span className="chip border border-amber-300 bg-amber-50/95 font-mono text-amber-900 shadow-sm">
+                LOW LIGHT ({hudSummary.lum}% &lt; 30%)
               </span>
             )}
           </div>
@@ -902,7 +1354,7 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
 
       {/* Bottom Live Clinical Evidence Strip */}
       <div className="panel-subtle flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-[11px]">
-        <div className="flex flex-wrap items-center gap-3 font-mono">
+        <div className="flex flex-wrap items-center gap-3 font-mono tabular-nums">
           <span style={{ color: seatMeta.hex }} className="font-bold">
             ● {boundSeat.label}: {seatMeta.shortLabel}
           </span>
@@ -919,7 +1371,10 @@ export default function ClinicalVisionMonitor({ mode }: { mode: VisionMode }) {
             EYES CLOSED <b className="text-amber-700">{boundSeat.metrics.eyesClosedSec.toFixed(1)}s</b>
           </span>
           <span className="text-slate-600">
-            LIGHT <b className="text-emerald-700">{hudSummary.lum}%</b>
+            LIGHT{" "}
+            <b className={hudSummary.lum < 30 ? "text-amber-700" : "text-emerald-700"}>
+              {hudSummary.lum}%
+            </b>
           </span>
         </div>
         <button

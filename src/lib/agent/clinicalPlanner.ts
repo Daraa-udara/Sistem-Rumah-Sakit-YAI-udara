@@ -216,7 +216,7 @@ export async function runClinicalTriageAgent(
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const summaryPrompt = `You are AegisMed WaitingGuard, an ER Frontdesk Clinical Triage Copilot.
+    const summaryPrompt = `You are WatchGuard Hospital AI, an ER Frontdesk Clinical Triage Copilot.
 Write a crisp 2-sentence executive clinical assessment (max 48 words) for the nurse supervisor based on this waiting room snapshot.
 Goal: ${goal || "Waiting Room Patient-Safety Audit"}
 Seats: ${snap.seats
@@ -260,7 +260,7 @@ export function buildFallbackSbar(incident: SbarRequestBody["incident"]): SbarRe
     return {
       priorityCode: "CODE BLUE • ESI LEVEL 1 (IMMEDIATE)",
       situation: `Unwitnessed postural collapse and suspected syncope detected at Seat ${incident.seatId} (${incident.zoneLabel}) for patient ${incident.patientCode}.`,
-      background: `Monitored via AegisMed 60 FPS Zero-Video Edge CV. Automatic Code Blue triggered after ≥2.0s sustained syncope slump (Frontdesk response: ${respStr}).`,
+      background: `Monitored via WatchGuard 60 FPS Zero-Video Edge CV. Automatic Code Blue triggered after ≥2.0s sustained syncope slump (Frontdesk response: ${respStr}).`,
       assessment: `EAR dropped to ${ear} (<0.18 closed threshold) for ${closed}s with lateral cervical roll ${tilt}° (≥28° faint threshold), pain grimace ${pain}%, ambient luminance ${light}%.`,
       recommendation: `1) Verify ABCs & responsiveness immediately at Seat ${incident.seatId}. 2) Obtain STAT SpO2, BP, fingerstick glucose, and 12-lead ECG. 3) Rush patient directly to Emergency Doctor Bay.`,
       generatedAt: new Date().toISOString(),

@@ -145,7 +145,7 @@ const AnalyticsChartsGrid = memo(function AnalyticsChartsGrid({
       <ChartCard
         title="Emergency Detection Latency by Clinic Hour"
         sub="Seconds from patient syncope/pain onset to Frontdesk alert (Lower is better)"
-        cols={["Hour", "Manual (s)", "AegisMed AI (s)"]}
+        cols={["Hour", "Manual (s)", "WatchGuard AI (s)"]}
         rows={hours.map((h) => [h.hour, `${h.manualLatencySec}s`, `${h.aiLatencySec}s`])}
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -156,7 +156,7 @@ const AnalyticsChartsGrid = memo(function AnalyticsChartsGrid({
             <Tooltip {...TOOLTIP} />
             <Legend wrapperStyle={{ fontSize: 12, color: "#475569" }} />
             <Bar isAnimationActive={false} dataKey="manualLatencySec" name="Manual Watch" fill={C_MANUAL} radius={[5, 5, 0, 0]} />
-            <Bar isAnimationActive={false} dataKey="aiLatencySec" name="AegisMed AI" fill={C_AI} radius={[5, 5, 0, 0]} />
+            <Bar isAnimationActive={false} dataKey="aiLatencySec" name="WatchGuard AI" fill={C_AI} radius={[5, 5, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -164,7 +164,7 @@ const AnalyticsChartsGrid = memo(function AnalyticsChartsGrid({
       <ChartCard
         title="Code Blue 30-Second SLA Compliance"
         sub="% of critical emergencies reached within 30s clinical target across peak congestion"
-        cols={["Hour", "Manual %", "AegisMed AI %"]}
+        cols={["Hour", "Manual %", "WatchGuard AI %"]}
         rows={hours.map((h) => [h.hour, `${h.manualSlaPct}%`, `${h.aiSlaPct}%`])}
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -175,7 +175,7 @@ const AnalyticsChartsGrid = memo(function AnalyticsChartsGrid({
             <Tooltip {...TOOLTIP} />
             <Legend wrapperStyle={{ fontSize: 12, color: "#475569" }} />
             <Line isAnimationActive={false} dataKey="manualSlaPct" name="Manual Watch" stroke={C_MANUAL} strokeWidth={2.5} dot={{ r: 3.5, fill: "#FFFFFF" }} />
-            <Line isAnimationActive={false} dataKey="aiSlaPct" name="AegisMed AI" stroke={C_EMERALD} strokeWidth={2.5} dot={{ r: 3.5, fill: "#FFFFFF" }} />
+            <Line isAnimationActive={false} dataKey="aiSlaPct" name="WatchGuard AI" stroke={C_EMERALD} strokeWidth={2.5} dot={{ r: 3.5, fill: "#FFFFFF" }} />
           </LineChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -206,7 +206,7 @@ const AnalyticsChartsGrid = memo(function AnalyticsChartsGrid({
       <ChartCard
         title="Monthly Critical Incidents Caught Early"
         sub="6-month projected early interventions (Syncope + Acute Pain) during hospital rollout"
-        cols={["Month", "Manual", "AegisMed AI", "Extra Caught"]}
+        cols={["Month", "Manual", "WatchGuard AI", "Extra Caught"]}
         rows={months.map((m) => [m.month, m.manualEarlyCaught, m.aiEarlyCaught, `+${m.extraSaved}`])}
       >
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -217,7 +217,7 @@ const AnalyticsChartsGrid = memo(function AnalyticsChartsGrid({
             <Tooltip {...TOOLTIP} />
             <Legend wrapperStyle={{ fontSize: 12, color: "#475569" }} />
             <Bar isAnimationActive={false} dataKey="manualEarlyCaught" name="Manual Watch" fill={C_MANUAL} radius={[5, 5, 0, 0]} />
-            <Bar isAnimationActive={false} dataKey="aiEarlyCaught" name="AegisMed AI" fill="#7C3AED" radius={[5, 5, 0, 0]} />
+            <Bar isAnimationActive={false} dataKey="aiEarlyCaught" name="WatchGuard AI" fill="#7C3AED" radius={[5, 5, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
@@ -259,7 +259,7 @@ export default function AnalyticsPage() {
             Clinical Response &amp; Patient-Safety Analytics
           </h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            Manual waiting room observation vs. AegisMed Edge-AI · live-synced with Command Center &amp; Nurse Station.
+            Manual waiting room observation vs. WatchGuard Edge-AI · live-synced with Command Center &amp; Nurse Station.
           </p>
         </div>
 
@@ -415,7 +415,7 @@ export default function AnalyticsPage() {
           <div className="grid grid-cols-[1.4fr_0.7fr_0.8fr_2.2fr] gap-3 py-2 font-bold text-sky-700">
             <span>Clinical Metric</span>
             <span className="text-right">Manual</span>
-            <span className="text-right">AegisMed AI</span>
+            <span className="text-right">WatchGuard AI</span>
             <span>Clinical Basis</span>
           </div>
           {[

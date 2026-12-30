@@ -8,6 +8,17 @@ import {
   getFirebaseAuth,
   isFirebaseConfigured,
 } from "@/lib/firebase";
+import { rewindBridge } from "@/lib/rewind/bridge";
+import { guardianBridge } from "@/lib/guardian/bridge";
+import { oracleBridge } from "@/lib/oracle/bridge";
+import { emergencyBridge } from "@/lib/emergency/bridge";
+import { isHospitalSandboxEnabled } from "@/lib/sandbox/config";
+import { useSandboxStore } from "@/lib/sandbox/useSandboxStore";
+import { isSilentSosEnabled } from "@/lib/sos/config";
+import { useSosStaffStore } from "@/lib/sos/useSosStaffStore";
+import { isAcademyEnabled } from "@/lib/academy/config";
+import { useAcademyStore } from "@/lib/academy/useAcademyStore";
+import { useSuiteWorkspaceStore } from "@/lib/suite/useSuiteWorkspaceStore";
 
 export interface ClinicianUser {
   sub: string;
@@ -79,7 +90,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } else {
           setUser({
             sub: "demo-frontdesk-lead",
-            email: "triage.lead@aegismed.hospital",
+            email: "triage.lead@watchguard.hospital",
             name: "Dr. Ardi Pratama (Demo)",
             mode: "demo",
           });
@@ -87,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch {
         setUser({
           sub: "demo-frontdesk-lead",
-          email: "triage.lead@aegismed.hospital",
+          email: "triage.lead@watchguard.hospital",
           name: "Dr. Ardi Pratama (Demo)",
           mode: "demo",
         });
@@ -110,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const fbUser = result.user;
         const payload: ClinicianUser = {
           sub: fbUser.uid,
-          email: fbUser.email || `${fbUser.uid}@aegismed.hospital`,
+          email: fbUser.email || `${fbUser.uid}@watchguard.hospital`,
           name: fbUser.displayName || fbUser.email || "Frontdesk Clinician",
           picture: fbUser.photoURL || undefined,
           mode: "firebase",
@@ -133,6 +144,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    rewindBridge.clearSession();
+    guardianBridge.clearSession();
+    oracleBridge.clearAllSessions();
+    emergencyBridge.clearSession();
+    if (isHospitalSandboxEnabled()) {
+      useSandboxStore.getState().resetSession();
+    }
+    if (isSilentSosEnabled()) {
+      void useSosStaffStore.getState().signOutSosStaff();
+    }
+    if (isAcademyEnabled()) {
+      useAcademyStore.getState().resetSession();
+    }
+    useSuiteWorkspaceStore.getState().resetSession();
     const auth = getFirebaseAuth();
     if (auth) await firebaseSignOut(auth).catch(() => {});
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});

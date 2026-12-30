@@ -22,7 +22,7 @@ const CHAPTERS: ChapterDef[] = [
     id: 0,
     code: "00",
     shortName: "LENS DIVE-IN",
-    label: "00 · INSIDE AEGISMED VISION",
+    label: "00 · INSIDE WATCHGUARD VISION",
     headline: "Between check-in and the doctor, every second matters.",
     subtitle: "Scroll to step inside the local AI safety pipeline.",
     window: [-0.01, 0.0, 0.11, 0.14],
@@ -73,7 +73,7 @@ const CHAPTERS: ChapterDef[] = [
     code: "05",
     shortName: "ALWAYS WATCHING",
     label: "05 · ALWAYS WATCHING, ZERO INTRUSION",
-    headline: "This is what AegisMed monitors—so no collapse goes unseen.",
+    headline: "This is what WatchGuard monitors—so no collapse goes unseen.",
     subtitle: "Continuous local safety telemetry running silently behind every waiting room seat.",
     window: [0.85, 0.89, 1.01, 1.02],
     midpoint: 0.94,
@@ -1406,7 +1406,7 @@ export default function ClinicalScrollGuide() {
     <section
       id="how-it-works"
       ref={trackRef}
-      aria-label="Inside AegisMed Vision 6-Chapter Guided Scroll"
+      aria-label="Inside WatchGuard Vision 6-Chapter Guided Scroll"
       className="relative h-[600vh] w-full border-y border-slate-200 bg-[#F4F8FC] text-slate-900"
     >
       {/* Sticky 100vh Opaque Bright Clinical Blueprint Stage (Zero alpha-blending over CSS gradients!) */}

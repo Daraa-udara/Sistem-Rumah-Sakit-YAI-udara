@@ -48,7 +48,7 @@ export default function WebsiteLaunchLoader() {
           key="website-launch-loader"
           role="status"
           aria-live="polite"
-          aria-label="Loading AegisMed Vision AI"
+          aria-label="Loading WatchGuard Hospital AI"
           initial={{ opacity: 1 }}
           exit={{
             opacity: 0,
@@ -97,7 +97,7 @@ export default function WebsiteLaunchLoader() {
 
             {/* Brand Title */}
             <div className="mt-4 font-display text-2xl font-bold tracking-tight text-slate-900">
-              Aegis<span className="text-sky-600">Med</span>{" "}
+              Watch<span className="text-sky-600">Guard</span>{" "}
               <span className="rounded-md bg-sky-100 px-1.5 py-0.5 align-middle font-mono text-xs font-bold text-sky-800">
                 AI
               </span>

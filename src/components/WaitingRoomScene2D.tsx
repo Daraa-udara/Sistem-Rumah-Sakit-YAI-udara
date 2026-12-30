@@ -3,6 +3,10 @@
 import { memo } from "react";
 import { getStatusMeta, isAlertStatus } from "@/lib/status";
 import { formatClock } from "@/lib/clinicalMath";
+import { isEmergencyCommandEnabled } from "@/lib/emergency/config";
+import { useEmergencyStore } from "@/lib/emergency/useEmergencyStore";
+import { isSilentSosEnabled } from "@/lib/sos/config";
+import { useSosStaffStore } from "@/lib/sos/useSosStaffStore";
 import type { BayROI, SeatState, SimScene } from "@/lib/types";
 
 export const SCENE_W = 1000;
@@ -53,6 +57,31 @@ function WaitingRoomScene2D({
   const byId = new Map(seats.map((s) => [s.id, s]));
   const nurses = scene.nurses ?? [];
   const doctorCount = scene.doctorBaySeats.length;
+  const emergencyEnabled = isEmergencyCommandEnabled();
+  const sosEnabled = isSilentSosEnabled();
+  const sosRequests = useSosStaffStore((s) => s.requests);
+  const sosBySeat = new Map<string, { count: number; urgent: boolean }>();
+  if (sosEnabled) {
+    for (const r of sosRequests) {
+      if (r.status === "CLOSED") continue;
+      const cur = sosBySeat.get(r.seatId) ?? { count: 0, urgent: false };
+      cur.count += 1;
+      if (r.urgent) cur.urgent = true;
+      sosBySeat.set(r.seatId, cur);
+    }
+  }
+  const emergencyFocusSeatId = useEmergencyStore((s) => {
+    if (!emergencyEnabled) return null;
+    if (s.demo.active) {
+      return (
+        s.demo.episodes.find((e) => e.episodeToken === s.demo.focusedEpisodeToken)?.seatId ?? null
+      );
+    }
+    if (s.live.viewMode !== "expanded") return null;
+    return (
+      s.live.episodes.find((e) => e.episodeToken === s.live.focusedEpisodeToken)?.seatId ?? null
+    );
+  });
 
   return (
     <svg
@@ -159,7 +188,7 @@ function WaitingRoomScene2D({
           strokeWidth={1.4}
         />
         <text x={476} y={56} textAnchor="middle" fill="#6D28D9" fontSize="9.5" fontWeight={800} letterSpacing="0.14em">
-          AEGISMED OPTICAL TELEMETRY
+          WATCHGUARD OPTICAL TELEMETRY
         </text>
         <text x={476} y={76} textAnchor="middle" fill="#0F172A" fontSize="12" fontWeight={700} fontFamily="ui-monospace, monospace">
           {aiMode ? "AI EDGE ACTIVE · 60 FPS" : "MANUAL VISUAL CHECK"}
@@ -302,6 +331,22 @@ function WaitingRoomScene2D({
               </g>
             )}
 
+            {/* Emergency Command Focus Ring (distinct from selectedSeatId!) */}
+            {emergencyFocusSeatId === seat.id && (
+              <rect
+                x={b.x - 5}
+                y={b.y - 5}
+                width={b.w + 10}
+                height={b.h + 10}
+                rx={17}
+                fill="none"
+                stroke="#E11D48"
+                strokeWidth={2.6}
+                strokeDasharray="7 4"
+                pointerEvents="none"
+              />
+            )}
+
             {/* Clean Bright Seat Bay Frame */}
             <rect
               x={b.x}
@@ -315,6 +360,50 @@ function WaitingRoomScene2D({
               strokeOpacity={isSel ? 1 : alert ? 0.9 : 0.45}
               strokeWidth={isSel ? 3 : isCodeBlue ? 2.4 : 1.5}
             />
+
+            {/* Restrained High-Contrast Silent SOS Hand Marker (distinct from clinical status) */}
+            {(() => {
+              const sos = sosBySeat.get(seat.id);
+              if (!sos) return null;
+              const badgeColor = sos.urgent ? "#BE123C" : "#0F766E";
+              return (
+                <g
+                  data-sos-2d-marker={seat.id}
+                  transform={`translate(${b.x + b.w - 44} ${b.y - 10})`}
+                  pointerEvents="none"
+                >
+                  <rect
+                    x={0}
+                    y={0}
+                    width={46}
+                    height={20}
+                    rx={10}
+                    fill={badgeColor}
+                    stroke="#FFFFFF"
+                    strokeWidth={1.8}
+                  />
+                  {/* Simple crisp raised hand glyph */}
+                  <path
+                    d="M11 13 V7.5 M13.5 13 V6.5 M16 13 V7.2 M18.5 13 V8.5 M11 12.5 C11 14.5 18.5 14.5 18.5 12.5"
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth={1.4}
+                    strokeLinecap="round"
+                  />
+                  <text
+                    x={31}
+                    y={13.5}
+                    textAnchor="middle"
+                    fill="#FFFFFF"
+                    fontSize="9.5"
+                    fontWeight={800}
+                    fontFamily="ui-monospace, monospace"
+                  >
+                    {sos.count > 1 ? `×${sos.count}` : "SOS"}
+                  </text>
+                </g>
+              );
+            })()}
 
             {/* Clean Waiting Chair Geometry */}
             <rect

@@ -78,7 +78,7 @@ const WORKSPACE_MODULES = [
     icon: BarChart3,
     route: "/analytics",
     title: "Clinical Response Analytics",
-    desc: "Interactive clinical charts comparing Manual vs. AegisMed AI detection latency, Code Blue SLA compliance, and cumulative nurse triage minutes saved.",
+    desc: "Interactive clinical charts comparing Manual vs. WatchGuard AI detection latency, Code Blue SLA compliance, and cumulative nurse triage minutes saved.",
   },
   {
     icon: Smartphone,
@@ -555,7 +555,7 @@ export default function LandingPage() {
                   </div>
                   <div className="space-y-1">
                     <div className="flex justify-between font-mono font-semibold text-sky-700">
-                      <span>AegisMed Edge-AI (2.0s trigger + instant alert)</span>
+                      <span>WatchGuard Edge-AI (2.0s trigger + instant alert)</span>
                       <span className="tabular-nums">{impact.avgAiLatencySec}s</span>
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-sky-100">
@@ -698,7 +698,7 @@ export default function LandingPage() {
                   Hospital Triage Command Access
                 </span>
                 <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                  Ready to monitor your hospital waiting room with AegisMed AI?
+                  Ready to monitor your hospital waiting room with WatchGuard AI?
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
                   Test all 4 synchronized modes immediately: 2D Surge Simulation, real pre-recorded
@@ -748,7 +748,7 @@ export default function LandingPage() {
             <span className="grid h-6 w-6 place-items-center rounded-lg border border-sky-200 bg-sky-50 text-sky-600">
               <Activity className="h-3.5 w-3.5" />
             </span>
-            Aegis<span className="text-sky-600">Med</span> Vision AI
+            Watch<span className="text-sky-600">Guard</span> Hospital AI
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <a href="#tour" className="hover:text-sky-700">3D Tour</a>

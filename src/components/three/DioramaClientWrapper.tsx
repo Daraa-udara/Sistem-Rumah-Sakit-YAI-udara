@@ -35,6 +35,10 @@ import { getStatusMeta } from "@/lib/status";
 import type { HeroDemoPhase } from "./WardCharacters";
 import { SeatInspector, StatusLegend, SurgeTourControl, TourEventFeed } from "./TourPanels";
 import { reportWebGLVisibility, subscribeWebGLOwner } from "./webglVisibilityArbiter";
+import { isGuardianVisionEnabled } from "@/lib/guardian/config";
+import { useGuardianStore } from "@/lib/guardian/useGuardianStore";
+import { isEmergencyCommandEnabled } from "@/lib/emergency/config";
+import { useEmergencyStore } from "@/lib/emergency/useEmergencyStore";
 
 const HospitalDiorama = dynamic(() => import("./HospitalDiorama"), {
   ssr: false,
@@ -1037,6 +1041,21 @@ export function DashboardScene3D() {
   const selectedSeatId = useWardStore((s) => s.selectedSeatId);
   const selectSeat = useWardStore((s) => s.selectSeat);
   const seats = useWardStore((s) => s.seats);
+  const guardianEnabled = isGuardianVisionEnabled();
+  const guardian3DOverlayActive = useGuardianStore((s) => (guardianEnabled ? s.show3DOverlay : false));
+  const emergencyEnabled = isEmergencyCommandEnabled();
+  const emergencyFocusSeatId = useEmergencyStore((s) => {
+    if (!emergencyEnabled) return null;
+    if (s.demo.active) {
+      return (
+        s.demo.episodes.find((e) => e.episodeToken === s.demo.focusedEpisodeToken)?.seatId ?? null
+      );
+    }
+    if (s.live.viewMode !== "expanded") return null;
+    return (
+      s.live.episodes.find((e) => e.episodeToken === s.live.focusedEpisodeToken)?.seatId ?? null
+    );
+  });
   const [showLabels, setShowLabels] = useState(true);
   const [aiMesh, setAiMesh] = useState(true);
   const [roofOpen, setRoofOpen] = useState(true);
@@ -1059,9 +1078,14 @@ export function DashboardScene3D() {
             Drag to Rotate · Scroll to Zoom · Click Seat
           </span>
           <span className="font-mono text-xs text-slate-600">
-            Focused: <strong className="text-slate-900">{focused.label}</strong>{" "}
+            Selected seat: <strong className="text-slate-900">{focused.label}</strong>{" "}
             <span style={{ color: meta.hex }}>({meta.shortLabel})</span>
           </span>
+          {emergencyFocusSeatId && emergencyFocusSeatId !== selectedSeatId && (
+            <span className="chip border border-rose-200 bg-rose-50 font-mono text-rose-800">
+              Command focus: Seat {emergencyFocusSeatId}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -1094,6 +1118,8 @@ export function DashboardScene3D() {
               active={true}
               minimalMode={false}
               aiMeshOverride={aiMesh}
+              enableGuardianOverlay={guardianEnabled}
+              enableEmergencyOverlay={emergencyEnabled}
             />
           </WebGLErrorBoundary>
         ) : (
@@ -1104,6 +1130,14 @@ export function DashboardScene3D() {
         <div className="pointer-events-none absolute left-3 top-3 z-20">
           <StatusLegend />
         </div>
+
+        {/* Persistent Simulation Marker when Guardian 3D Coverage Overlay is Active */}
+        {guardianEnabled && guardian3DOverlayActive && (
+          <div className="pointer-events-none absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-teal-300 bg-white/95 px-2.5 py-1 font-mono text-[10px] font-bold text-teal-800 shadow-sm">
+            <span className="h-1.5 w-1.5 rounded-full bg-teal-600" />
+            SIMULATION · Virtual coverage overlay
+          </div>
+        )}
 
         {/* Bottom-Left Quick Scenario Injector for Clicked 3D Seat */}
         <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-[11px] shadow-md">

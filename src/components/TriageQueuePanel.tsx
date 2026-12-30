@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   FileText,
   HeartPulse,
+  History,
   ShieldCheck,
   Stethoscope,
 } from "lucide-react";
@@ -24,6 +25,8 @@ import {
 import { useWardStore } from "@/store/useWardStore";
 import { getStatusMeta, isAlertStatus, sortSeatsByUrgency } from "@/lib/status";
 import type { SeatState } from "@/lib/types";
+import { isRewindEnabled } from "@/lib/rewind/config";
+import { findCapturedIncidentForSeat, useRewindStore } from "@/lib/rewind/useRewindStore";
 
 const SbarReportModal = dynamic(() => import("./SbarReportModal"), { ssr: false });
 
@@ -37,6 +40,9 @@ function TriageQueuePanel() {
   const rawSeries = useWardStore((s) => s.biometricHistory[s.selectedSeatId]);
   const dispatchNurseToSeat = useWardStore((s) => s.dispatchNurseToSeat);
   const markSeatCheckedSleeping = useWardStore((s) => s.markSeatCheckedSleeping);
+  const rewindEnabled = isRewindEnabled();
+  const rewindIncidents = useRewindStore((s) => (rewindEnabled ? s.incidents : null));
+  const openRewindIncident = useRewindStore((s) => s.openIncident);
   const [sbarSeat, setSbarSeat] = useState<SeatState | null>(null);
 
   const focusedSeat = useMemo(
@@ -246,6 +252,23 @@ function TriageQueuePanel() {
                   >
                     <FileText className="h-3.5 w-3.5 text-violet-600" />
                   </button>
+                  {rewindEnabled &&
+                    rewindIncidents &&
+                    (() => {
+                      const matched = findCapturedIncidentForSeat(rewindIncidents, seat.id);
+                      if (!matched) return null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => openRewindIncident(matched.id, window.scrollY)}
+                          className="btn-ghost !border-sky-200 !bg-sky-50 !px-2 !py-1.5 !text-[10.5px] !text-sky-800 hover:!bg-sky-100"
+                          title="Open read-only 3D Rewind replay for this captured alert"
+                        >
+                          <History className="h-3.5 w-3.5 text-sky-600" />
+                          Replay incident
+                        </button>
+                      );
+                    })()}
                 </div>
               </div>
             );

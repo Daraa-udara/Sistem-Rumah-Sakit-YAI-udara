@@ -74,7 +74,7 @@ function ChartBox({
             <Line
               type="monotone"
               dataKey={keys.ai}
-              name="With AegisMed AI"
+              name="With WatchGuard AI"
               stroke={C_AI}
               strokeWidth={2.5}
               dot={false}
@@ -106,7 +106,7 @@ export default function TriageChart() {
         <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-700">
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-1 w-4 rounded bg-sky-600" />
-            With AegisMed AI
+            With WatchGuard AI
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-1 w-4 rounded bg-orange-600" />
